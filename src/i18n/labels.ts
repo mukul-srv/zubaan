@@ -1,0 +1,77 @@
+import type { Language } from '../types/pact'
+
+export type LabelSet = Record<Language, string>
+
+export const LABELS = {
+  appTagline: { hinglish: 'Zubaan hi Samjhauta', hindi: 'ज़ुबान ही समझौता', english: 'Your word is the agreement' },
+  agreement: { hinglish: 'Samjhauta', hindi: 'समझौता', english: 'Agreement' },
+  tapToRecord: { hinglish: 'Dabaiye aur boliye', hindi: 'दबाइए और बोलिए', english: 'Tap and speak' },
+  startRecording: { hinglish: 'Baatcheet record karein', hindi: 'बातचीत रिकॉर्ड करें', english: 'Record conversation' },
+  language: { hinglish: 'Bhasha', hindi: 'भाषा', english: 'Language' },
+  demo: { hinglish: 'Namoona baatcheet', hindi: 'नमूना बातचीत', english: 'Demo scenario' },
+  runDemo: { hinglish: 'Demo chalayein', hindi: 'डेमो चलाएँ', english: 'Run demo' },
+  demoMode: { hinglish: 'Demo Preset Mode', hindi: 'डेमो प्रीसेट मोड', english: 'Demo Preset Mode' },
+  listening: { hinglish: 'Sun raha hai…', hindi: 'सुन रहा है…', english: 'Listening…' },
+  liveTranscript: { hinglish: 'Live likhawat', hindi: 'लाइव लिखावट', english: 'Live transcript' },
+  finishParse: { hinglish: 'Khatam karein', hindi: 'ख़त्म करें', english: 'Finish & Parse' },
+  cancel: { hinglish: 'Radd karein', hindi: 'रद्द करें', english: 'Cancel' },
+  parsing: { hinglish: 'Shartein samajh raha hai', hindi: 'शर्तें समझ रहा है', english: 'Understanding the terms' },
+  draftPact: { hinglish: 'Kaccha Chittha', hindi: 'कच्चा चिट्ठा', english: 'Draft Pact' },
+  worker: { hinglish: 'Karigar', hindi: 'कारीगर', english: 'Worker' },
+  employer: { hinglish: 'Malik', hindi: 'मालिक', english: 'Employer' },
+  trade: { hinglish: 'Kaam', hindi: 'काम', english: 'Trade' },
+  rate: { hinglish: 'Mazdoori', hindi: 'मज़दूरी', english: 'Wage' },
+  rateUnit: { hinglish: 'Kis hisaab se', hindi: 'किस हिसाब से', english: 'Rate basis' },
+  duration: { hinglish: 'Muddat', hindi: 'मुद्दत', english: 'Duration' },
+  perks: { hinglish: 'Suvidhayein', hindi: 'सुविधाएँ', english: 'Perks' },
+  settlement: { hinglish: 'Hisaab ka din', hindi: 'हिसाब का दिन', english: 'Settlement day' },
+  pending: { hinglish: 'Aapasi sehmati baaki', hindi: 'आपसी सहमति बाकी', english: 'Pending mutual agreement' },
+  tapToEdit: { hinglish: 'Badalne ke liye dabaayein', hindi: 'बदलने के लिए दबाएँ', english: 'Tap to edit' },
+  readAgain: { hinglish: 'Dobara sunein', hindi: 'दोबारा सुनें', english: 'Read back again' },
+  consent: { hinglish: 'Dono ki sehmati', hindi: 'दोनों की सहमति', english: 'Dual consent' },
+  workerYes: { hinglish: 'Karigar: Haan', hindi: 'कारीगर: हाँ', english: 'Worker: Yes' },
+  employerYes: { hinglish: 'Malik: Haan', hindi: 'मालिक: हाँ', english: 'Employer: Yes' },
+  sayYes: { hinglish: "Bolkar 'Haan' kahein", hindi: "बोलकर 'हाँ' कहें", english: "Say 'Haan' aloud" },
+  fillPending: { hinglish: 'Pehle baaki shartein bharein', hindi: 'पहले बाकी शर्तें भरें', english: 'Fill pending terms first' },
+  confirmed: { hinglish: 'Samjhauta Pakka', hindi: 'समझौता पक्का', english: 'Agreement Sealed' },
+  certificate: { hinglish: 'Pramaan-patra', hindi: 'प्रमाण-पत्र', english: 'Certificate' },
+  download: { hinglish: 'Raseed download', hindi: 'रसीद डाउनलोड', english: 'Download Receipt' },
+  whatsapp: { hinglish: 'WhatsApp par bhejein', hindi: 'WhatsApp पर भेजें', english: 'Share via WhatsApp' },
+  playAudio: { hinglish: 'Recording sunein', hindi: 'रिकॉर्डिंग सुनें', english: 'Play recording' },
+  stopAudio: { hinglish: 'Rokein', hindi: 'रोकें', english: 'Stop' },
+  newPact: { hinglish: 'Naya samjhauta', hindi: 'नया समझौता', english: 'New agreement' },
+  history: { hinglish: 'Pichhle samjhaute', hindi: 'पिछले समझौते', english: 'Past agreements' },
+  settings: { hinglish: 'Settings', hindi: 'सेटिंग्स', english: 'Settings' },
+  verify: { hinglish: 'Jaanch karein', hindi: 'जाँच करें', english: 'Verify' },
+  noSpeech: { hinglish: 'Koi aawaz nahi suni gayi', hindi: 'कोई आवाज़ नहीं सुनी गई', english: 'No speech heard' },
+  speakAgain: { hinglish: 'Dobara bolein', hindi: 'दोबारा बोलें', english: 'Please speak again' },
+  resume: { hinglish: 'Phir se sunein', hindi: 'फिर से सुनें', english: 'Resume listening' },
+  fingerprint: { hinglish: 'Digital chhaap', hindi: 'डिजिटल छाप', english: 'Fingerprint' },
+  save: { hinglish: 'Save karein', hindi: 'सेव करें', english: 'Save' },
+  close: { hinglish: 'Band karein', hindi: 'बंद करें', english: 'Close' },
+  addPerk: { hinglish: 'Suvidha jodein', hindi: 'सुविधा जोड़ें', english: 'Add perk' },
+  transcript: { hinglish: 'Poori baatcheet', hindi: 'पूरी बातचीत', english: 'Full transcript' },
+} satisfies Record<string, LabelSet>
+
+export type LabelKey = keyof typeof LABELS
+
+/** Primary label in the chosen language, secondary in the other script so every label stays bilingual. */
+export function bilingual(key: LabelKey, language: Language): { primary: string; secondary: string } {
+  const set = LABELS[key]
+  if (language === 'english') return { primary: set.english, secondary: set.hinglish }
+  return { primary: set[language], secondary: set.english }
+}
+
+export function label(key: LabelKey, language: Language): string {
+  return LABELS[key][language]
+}
+
+export const LANGUAGE_OPTIONS: readonly { value: Language; short: string; name: string }[] = [
+  { value: 'hinglish', short: 'Hinglish', name: 'Hinglish' },
+  { value: 'hindi', short: 'हिंदी', name: 'Hindi' },
+  { value: 'english', short: 'English', name: 'English' },
+]
+
+export const RECOGNITION_LANG: Record<Language, string> = { hinglish: 'hi-IN', hindi: 'hi-IN', english: 'en-IN' }
+
+export const SYNTHESIS_LANG: Record<Language, string> = { hinglish: 'en-IN', hindi: 'hi-IN', english: 'en-IN' }
