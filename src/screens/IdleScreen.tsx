@@ -4,6 +4,7 @@ import { Bi } from '../components/Bi'
 import { Button } from '../components/Button'
 import { DEMO_PRESETS, presetTitle, type PresetId } from '../data/presets'
 import { formatRate, formatTimestamp } from '../i18n/format'
+import { label } from '../i18n/labels'
 import { useLanguage } from '../i18n/LanguageContext'
 import type { SealedPact } from '../types/pact'
 
@@ -38,13 +39,7 @@ export function IdleScreen({ demoMode, speechSupported, pacts, onRecord, onDemo,
           </button>
         </div>
         <Bi k="startRecording" stacked className="text-2xl font-bold text-slate-50" />
-        <p className="max-w-sm text-base text-slate-300">
-          {language === 'english'
-            ? 'Place the phone between worker and employer and talk naturally about the work, wage, duration and payment day.'
-            : language === 'hindi'
-              ? 'फ़ोन को कारीगर और मालिक के बीच रखें और काम, मज़दूरी, मुद्दत और हिसाब के दिन पर आराम से बात करें।'
-              : 'Phone ko karigar aur malik ke beech rakhein aur kaam, mazdoori, muddat aur hisaab ke din par aaram se baat karein.'}
-        </p>
+        <p dir="auto" className="max-w-sm text-base text-slate-300">{label('idleHint', language)}</p>
         {micDisabled && (
           <Button variant="secondary" onClick={onRecord} icon={<Mic className="size-5" />}>
             Mic dobara try karein / Retry mic

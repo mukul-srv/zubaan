@@ -53,6 +53,16 @@ export const LABELS = {
   close: { hinglish: 'Band karein', hindi: 'बंद करें', english: 'Close' },
   addPerk: { hinglish: 'Suvidha jodein', hindi: 'सुविधा जोड़ें', english: 'Add perk' },
   transcript: { hinglish: 'Poori baatcheet', hindi: 'पूरी बातचीत', english: 'Full transcript' },
+  speakPlaceholder: {
+    hinglish: 'Boliye — shabd yahan dikhenge…',
+    hindi: 'बोलिए — शब्द यहाँ दिखेंगे…',
+    english: 'Start talking — words will appear here…',
+  },
+  idleHint: {
+    hinglish: 'Phone ko karigar aur malik ke beech rakhein aur kaam, mazdoori, muddat aur hisaab ke din par aaram se baat karein.',
+    hindi: 'फ़ोन को कारीगर और मालिक के बीच रखें और काम, मज़दूरी, मुद्दत और हिसाब के दिन पर आराम से बात करें।',
+    english: 'Place the phone between worker and employer and talk naturally about the work, wage, duration and payment day.',
+  },
   conversationOver: { hinglish: 'Baat khatam?', hindi: 'बात ख़त्म?', english: 'Conversation over?' },
   keepListening: { hinglish: 'Aur sunein', hindi: 'और सुनें', english: 'Keep listening' },
   showTranscript: { hinglish: 'Likhawat dikhayein', hindi: 'लिखावट दिखाएँ', english: 'Show transcript' },

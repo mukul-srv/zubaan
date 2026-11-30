@@ -104,9 +104,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
             className="max-h-64 min-h-32 overflow-y-auto rounded-2xl border-2 border-slate-700 bg-slate-800/70 p-4 text-lg leading-relaxed"
           >
             {empty ? (
-              <span className="text-slate-500">
-                {language === 'english' ? 'Start talking — words will appear here…' : 'Boliye — shabd yahan dikhenge…'}
-              </span>
+              <span className="text-slate-500">{label('speakPlaceholder', language)}</span>
             ) : (
               <>
                 <span className="text-slate-50">{live.finalText}</span> <span className="text-slate-400 italic">{live.interim}</span>

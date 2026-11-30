@@ -47,10 +47,14 @@ type Key =
   | 'conversationOver'
   | 'keepListening'
   | 'handsFree'
+  | 'speakPlaceholder'
+  | 'idleHint'
 
 /** UI labels for Indian languages beyond Hinglish / Hindi / English. Missing keys fall back to English. */
 export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>>> = {
   bengali: {
+    speakPlaceholder: 'বলুন — শব্দগুলো এখানে দেখা যাবে…',
+    idleHint: 'ফোনটি কর্মী ও মালিকের মাঝে রাখুন এবং কাজ, মজুরি, মেয়াদ ও হিসাবের দিন নিয়ে স্বাভাবিকভাবে কথা বলুন।',
     appTagline: 'মুখের কথাই চুক্তি',
     agreement: 'চুক্তি',
     startRecording: 'কথোপকথন রেকর্ড করুন',
@@ -99,6 +103,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'ফোন রেখে স্বাভাবিকভাবে কথা বলুন। কথা শেষ হলে জুবান নিজেই বুঝে নেবে।',
   },
   marathi: {
+    speakPlaceholder: 'बोला — शब्द इथे दिसतील…',
+    idleHint: 'फोन कामगार आणि मालकाच्या मध्ये ठेवा आणि काम, मजुरी, कालावधी व हिशोबाचा दिवस यावर सहज बोला.',
     appTagline: 'शब्द हाच करार',
     agreement: 'करार',
     startRecording: 'संभाषण रेकॉर्ड करा',
@@ -147,6 +153,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'फोन ठेवा आणि सहज बोला. बोलणे संपताच झुबान स्वतः समजून घेईल.',
   },
   gujarati: {
+    speakPlaceholder: 'બોલો — શબ્દો અહીં દેખાશે…',
+    idleHint: 'ફોનને કારીગર અને માલિકની વચ્ચે રાખો અને કામ, મજૂરી, સમયગાળો અને હિસાબના દિવસ વિશે આરામથી વાત કરો.',
     appTagline: 'બોલેલો શબ્દ જ કરાર',
     agreement: 'કરાર',
     startRecording: 'વાતચીત રેકોર્ડ કરો',
@@ -195,6 +203,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'ફોન મૂકી દો અને આરામથી વાત કરો. વાત પૂરી થતાં જ ઝુબાન જાતે સમજી લેશે.',
   },
   punjabi: {
+    speakPlaceholder: 'ਬੋਲੋ — ਸ਼ਬਦ ਇੱਥੇ ਦਿਖਣਗੇ…',
+    idleHint: 'ਫ਼ੋਨ ਨੂੰ ਕਾਰੀਗਰ ਅਤੇ ਮਾਲਕ ਦੇ ਵਿਚਕਾਰ ਰੱਖੋ ਅਤੇ ਕੰਮ, ਮਜ਼ਦੂਰੀ, ਮਿਆਦ ਅਤੇ ਹਿਸਾਬ ਦੇ ਦਿਨ ਬਾਰੇ ਆਰਾਮ ਨਾਲ ਗੱਲ ਕਰੋ।',
     appTagline: 'ਜ਼ੁਬਾਨ ਹੀ ਸਮਝੌਤਾ',
     agreement: 'ਸਮਝੌਤਾ',
     startRecording: 'ਗੱਲਬਾਤ ਰਿਕਾਰਡ ਕਰੋ',
@@ -243,6 +253,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'ਫ਼ੋਨ ਰੱਖ ਦਿਓ ਤੇ ਆਰਾਮ ਨਾਲ ਗੱਲ ਕਰੋ। ਗੱਲ ਖ਼ਤਮ ਹੁੰਦੇ ਹੀ ਜ਼ੁਬਾਨ ਆਪ ਸਮਝ ਲਵੇਗਾ।',
   },
   tamil: {
+    speakPlaceholder: 'பேசுங்கள் — வார்த்தைகள் இங்கே தோன்றும்…',
+    idleHint: 'போனை தொழிலாளர் மற்றும் முதலாளிக்கு இடையில் வைத்து, வேலை, கூலி, காலம், கணக்கு நாள் பற்றி இயல்பாகப் பேசுங்கள்.',
     appTagline: 'சொன்ன சொல்லே ஒப்பந்தம்',
     agreement: 'ஒப்பந்தம்',
     startRecording: 'உரையாடலைப் பதிவு செய்',
@@ -291,6 +303,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'போனை வைத்துவிட்டு இயல்பாகப் பேசுங்கள். பேச்சு முடிந்ததும் சுபான் தானே புரிந்துகொள்ளும்.',
   },
   telugu: {
+    speakPlaceholder: 'మాట్లాడండి — పదాలు ఇక్కడ కనిపిస్తాయి…',
+    idleHint: 'ఫోన్\u200cను కార్మికుడు మరియు యజమాని మధ్య ఉంచి, పని, కూలీ, వ్యవధి, లెక్క రోజు గురించి సహజంగా మాట్లాడండి.',
     appTagline: 'మాటే ఒప్పందం',
     agreement: 'ఒప్పందం',
     startRecording: 'సంభాషణను రికార్డ్ చేయండి',
@@ -339,6 +353,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'ఫోన్ పెట్టి సహజంగా మాట్లాడండి. మాట ముగియగానే జుబాన్ తానే అర్థం చేసుకుంటుంది.',
   },
   kannada: {
+    speakPlaceholder: 'ಮಾತನಾಡಿ — ಪದಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ…',
+    idleHint: 'ಫೋನ್ ಅನ್ನು ಕಾರ್ಮಿಕ ಮತ್ತು ಮಾಲೀಕರ ನಡುವೆ ಇಟ್ಟು, ಕೆಲಸ, ಕೂಲಿ, ಅವಧಿ ಮತ್ತು ಲೆಕ್ಕದ ದಿನದ ಬಗ್ಗೆ ಸಹಜವಾಗಿ ಮಾತನಾಡಿ.',
     appTagline: 'ಮಾತೇ ಒಪ್ಪಂದ',
     agreement: 'ಒಪ್ಪಂದ',
     startRecording: 'ಸಂಭಾಷಣೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ',
@@ -387,6 +403,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'ಫೋನ್ ಇಟ್ಟು ಸಹಜವಾಗಿ ಮಾತನಾಡಿ. ಮಾತು ಮುಗಿದ ತಕ್ಷಣ ಜುಬಾನ್ ತಾನೇ ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತದೆ.',
   },
   malayalam: {
+    speakPlaceholder: 'സംസാരിക്കൂ — വാക്കുകൾ ഇവിടെ കാണാം…',
+    idleHint: 'ഫോൺ തൊഴിലാളിക്കും ഉടമയ്ക്കും ഇടയിൽ വെച്ച് ജോലി, കൂലി, കാലാവധി, കണക്ക് ദിവസം എന്നിവയെക്കുറിച്ച് സ്വാഭാവികമായി സംസാരിക്കൂ.',
     appTagline: 'വാക്കാണ് കരാർ',
     agreement: 'കരാർ',
     startRecording: 'സംഭാഷണം റെക്കോർഡ് ചെയ്യുക',
@@ -435,6 +453,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'ഫോൺ വെച്ച് സ്വാഭാവികമായി സംസാരിക്കൂ. സംസാരം കഴിയുമ്പോൾ സുബാൻ സ്വയം മനസ്സിലാക്കും.',
   },
   odia: {
+    speakPlaceholder: 'କୁହନ୍ତୁ — ଶବ୍ଦ ଏଠାରେ ଦେଖାଯିବ…',
+    idleHint: 'ଫୋନକୁ ଶ୍ରମିକ ଓ ମାଲିକଙ୍କ ମଝିରେ ରଖି କାମ, ମଜୁରି, ଅବଧି ଓ ହିସାବ ଦିନ ବିଷୟରେ ସହଜରେ କଥା ହୁଅନ୍ତୁ।',
     appTagline: 'କଥା ହିଁ ଚୁକ୍ତି',
     agreement: 'ଚୁକ୍ତି',
     startRecording: 'କଥାବାର୍ତ୍ତା ରେକର୍ଡ କରନ୍ତୁ',
@@ -483,6 +503,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'ଫୋନ ରଖି ସହଜରେ କଥା ହୁଅନ୍ତୁ। କଥା ଶେଷ ହେଲେ ଜୁବାନ ନିଜେ ବୁଝିନେବ।',
   },
   urdu: {
+    speakPlaceholder: 'بولیے — الفاظ یہاں نظر آئیں گے…',
+    idleHint: 'فون کو کاریگر اور مالک کے درمیان رکھیں اور کام، مزدوری، مدت اور حساب کے دن پر آرام سے بات کریں۔',
     appTagline: 'زبان ہی سمجھوتا',
     agreement: 'سمجھوتا',
     startRecording: 'بات چیت ریکارڈ کریں',
@@ -531,6 +553,8 @@ export const INDIC_LABELS: Partial<Record<Language, Partial<Record<Key, string>>
     handsFree: 'فون رکھ دیجیے اور آرام سے بات کیجیے۔ بات ختم ہوتے ہی زبان خود سمجھ لے گا۔',
   },
   assamese: {
+    speakPlaceholder: 'কওক — শব্দবোৰ ইয়াত দেখা যাব…',
+    idleHint: 'ফোনটো শ্ৰমিক আৰু মালিকৰ মাজত ৰাখি কাম, মজুৰি, ম্যাদ আৰু হিচাপৰ দিনৰ বিষয়ে সহজভাৱে কথা পাতক।',
     appTagline: 'মুখৰ কথাই চুক্তি',
     agreement: 'চুক্তি',
     startRecording: 'কথা-বতৰা ৰেকৰ্ড কৰক',
