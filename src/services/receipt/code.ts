@@ -1,4 +1,3 @@
-import QRCode from 'qrcode'
 import type { LedgerEntry, SealedPact } from '../../types/pact'
 import { verifyChain, type ChainCheck } from '../ledger/chain'
 import { fingerprintPayload, sha256Hex } from '../certificate/seal'
@@ -275,6 +274,8 @@ export function shortCode(fingerprint: string): string {
  */
 export async function receiptQrDataUrl(code: string): Promise<string> {
   const opts = { errorCorrectionLevel: 'M', margin: 1 } as const
+  // Loaded on first use: most screens never draw a QR code.
+  const { default: QRCode } = await import('qrcode')
   try {
     return await QRCode.toDataURL(code, opts)
   } catch {

@@ -3,12 +3,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { loadAllLocales, loadLocale } from './i18n/locales'
+import { loadSettings } from './services/storage/local'
 
 async function bootstrap() {
   if (Capacitor.isNativePlatform()) {
     const { installNativeAdapters } = await import('./platform/native')
     installNativeAdapters()
   }
+  // The phone's own language first (a few KB), the other ten in idle time (shared receipts, per-party prompts).
+  await loadLocale(loadSettings().language).catch(() => undefined)
+  const idle = (fn: () => void) => ('requestIdleCallback' in window ? window.requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500))
+  idle(() => void loadAllLocales().catch(() => undefined))
   const root = document.getElementById('root')
   if (!root) throw new Error('Root element #root not found')
   createRoot(root).render(

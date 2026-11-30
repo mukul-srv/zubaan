@@ -1,10 +1,9 @@
 import { Languages, Mic, Settings } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { BottomNav, type NavTab } from './components/BottomNav'
 import { Button } from './components/Button'
 import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
-import { SettingsModal } from './components/SettingsModal'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { routeFromHash, stateForRoute, type DemoRoute } from './demoRoutes'
 import { Announcer, ConfirmDialog, Txt } from './components/ui'
@@ -14,6 +13,7 @@ import { useSettings } from './hooks/useSettings'
 import { formatRate } from './i18n/format'
 import { languageInfo, synthesisLang } from './i18n/languages'
 import { LanguageContext } from './i18n/LanguageContext'
+import { loadLocale, localeReady } from './i18n/locales'
 import { t } from './i18n/ui'
 import {
   finalizeContract,
@@ -26,9 +26,7 @@ import {
   type MicFailure,
 } from './machine/pactMachine'
 import { AgreeScreen } from './screens/AgreeScreen'
-import { AskScreen } from './screens/AskScreen'
 import { HisaabScreen } from './screens/HisaabScreen'
-import { PaperScreen } from './screens/PaperScreen'
 import { AgreementsScreen } from './screens/AgreementsScreen'
 import { CheckScreen } from './screens/CheckScreen'
 import { ConfirmedScreen } from './screens/ConfirmedScreen'
@@ -39,9 +37,13 @@ import { LockScreen } from './screens/LockScreen'
 import { ParsingScreen } from './screens/ParsingScreen'
 import { PracticeScreen } from './screens/PracticeScreen'
 import { SealingScreen } from './screens/SealingScreen'
-import { VerifyScreen } from './screens/VerifyScreen'
-import { VoiceTestScreen } from './screens/VoiceTestScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
+// Screens most sessions never open are separate downloads.
+const SettingsModal = lazy(() => import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })))
+const AskScreen = lazy(() => import('./screens/AskScreen').then((m) => ({ default: m.AskScreen })))
+const VoiceTestScreen = lazy(() => import('./screens/VoiceTestScreen').then((m) => ({ default: m.VoiceTestScreen })))
+const VerifyScreen = lazy(() => import('./screens/VerifyScreen').then((m) => ({ default: m.VerifyScreen })))
+const PaperScreen = lazy(() => import('./screens/PaperScreen').then((m) => ({ default: m.PaperScreen })))
 import { digestBlob, sealPact } from './services/certificate/seal'
 import { deviceKeys, signFingerprint } from './services/receipt/signing'
 import { shareText, type ShareVia } from './services/share/platform'
@@ -187,6 +189,12 @@ export default function App() {
     window.addEventListener('hashchange', apply)
     return () => window.removeEventListener('hashchange', apply)
   }, [])
+
+  // Switching to a language whose words have not downloaded yet: fetch them, then draw again.
+  const [, setLocaleTick] = useState(0)
+  useEffect(() => {
+    if (!localeReady(language)) void loadLocale(language).then(() => setLocaleTick((n) => n + 1))
+  }, [language])
 
   useEffect(() => {
     document.documentElement.lang = languageInfo(language).bcp47
@@ -455,7 +463,12 @@ export default function App() {
           }}
           onPaper={() => setView('paper')}
           onShare={(h) =>
-            void buildStatement(focusPact, ledger[focusPact.id] ?? [], h, focusPact.recordingConsent?.languages?.worker ?? language).then(({ text }) => shareText(text))
+            void (async () => {
+              const lang = focusPact.recordingConsent?.languages?.worker ?? language
+              await loadLocale(lang)
+              const { text } = await buildStatement(focusPact, ledger[focusPact.id] ?? [], h, lang)
+              await shareText(text)
+            })()
           }
           onBack={() => (hisaabFrom === 'session' ? goHome() : setView(hisaabFrom))}
         />
@@ -652,7 +665,7 @@ export default function App() {
 
           <main className="flex-1">
             <ErrorBoundary key={`${state.status}:${view}`} onHome={goHome}>
-              {body}
+              <Suspense fallback={<p className="py-10 text-center text-lg" role="status">…</p>}>{body}</Suspense>
             </ErrorBoundary>
           </main>
           {showNav && (
@@ -672,6 +685,7 @@ export default function App() {
         <Announcer message={announcement.screen === screenKey ? announcement.text : ''} />
 
         {settingsOpen && (
+          <Suspense fallback={null}>
           <SettingsModal
             settings={settings}
             pactCount={pacts.length}
@@ -687,6 +701,7 @@ export default function App() {
             }}
             onClose={() => setSettingsOpen(false)}
           />
+          </Suspense>
         )}
 
         {languageOpen && (

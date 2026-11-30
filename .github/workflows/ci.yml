@@ -30,7 +30,19 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - name: Parser accuracy (labelled + unseen holdout sets)
+        run: |
+          npm run eval
+          {
+            echo "### Rule parser accuracy"
+            grep -m1 "All fields" docs/eval/parser-results.md | sed 's/^/labelled set /'
+            grep -m1 "All fields" docs/eval/holdout-results.md | sed 's/^/holdout set /'
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
+      - name: First-load JavaScript size
+        run: |
+          main=$(ls dist/assets/index-*.js)
+          echo "main bundle gzip: $(gzip -9 -c "$main" | wc -c) bytes" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Test seams are not in the real build
         run: "! grep -rl '__ZUBAAN_TEST_VOICE__' dist"
       - uses: actions/upload-artifact@v4
@@ -48,18 +60,39 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Build and start the container (no .env, no keys; test seam on for browser tests only)
-        env:
-          VITE_E2E: '1'
-        run: docker compose up -d --build
-      - name: Wait for the app on port 3000
+      - name: No .env, no keys
+        run: test ! -f .env
+      - name: Cold build of the production image, then start it and wait for the health check
+        id: prod
         run: |
-          for i in $(seq 1 30); do
-            curl -fsS http://localhost:3000/healthz && break
-            sleep 2
-          done
+          s=$(date +%s); GIT_SHA=${GITHUB_SHA::7} docker compose build; b=$(( $(date +%s) - s ))
+          s=$(date +%s); GIT_SHA=${GITHUB_SHA::7} docker compose up -d --wait --wait-timeout 60; u=$(( $(date +%s) - s ))
+          size=$(docker image inspect zubaan:latest --format '{{.Size}}')
+          echo "build=$b" >> "$GITHUB_OUTPUT"; echo "up=$u" >> "$GITHUB_OUTPUT"; echo "size=$((size / 1000000))" >> "$GITHUB_OUTPUT"
+      - name: Smoke test the production container
+        run: |
+          curl -fsS http://localhost:3000/healthz
           curl -fsS http://localhost:3000/ | grep -q "<title>Zubaan"
           curl -fsS -o /dev/null http://localhost:3000/any/deep/link
+          curl -fsS http://localhost:3000/version.json | grep -q "${GITHUB_SHA::7}"
+          curl -fsSI http://localhost:3000/ | grep -qi "content-security-policy"
+          test "$(docker exec zubaan id -u)" = "101"
+          ! docker exec zubaan sh -c 'grep -l __ZUBAAN_TEST_VOICE__ /usr/share/nginx/html/assets/*.js'
+          docker compose down
+      - name: Summary
+        run: |
+          {
+            echo "### docker compose up, no .env, no keys"
+            echo "| step | result |"
+            echo "| --- | --- |"
+            echo "| cold build | ${{ steps.prod.outputs.build }} s |"
+            echo "| up --wait (healthy) | ${{ steps.prod.outputs.up }} s |"
+            echo "| image size | ${{ steps.prod.outputs.size }} MB |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Start the test build (fake-voice seam on, for browser tests only)
+        env:
+          VITE_E2E: '1'
+        run: docker compose up -d --build --wait --wait-timeout 60
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Run Playwright against the container

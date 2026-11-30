@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { LABELS, type LabelKey } from '../labels'
 import { t, UI_KEYS } from '../ui'
-import { LOCALES } from '.'
+import { loadAllLocales, LOCALES } from '.'
+
+await loadAllLocales()
 
 /** Labels whose meaning changed in the UX overhaul; every locale must re-translate them. */
 const CHANGED_LABELS: LabelKey[] = ['draftPact', 'trade', 'rate', 'rateUnit', 'duration', 'perks', 'settlement', 'addPerk', 'confirmed', 'consent', 'basicExtraction']

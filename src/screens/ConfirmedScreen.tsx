@@ -8,6 +8,7 @@ import { buildReadback, fieldLabel, formatRate, formatTimestamp } from '../i18n/
 import { label } from '../i18n/labels'
 import { synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
+import { loadLocale } from '../i18n/locales'
 import { t, type UiKey } from '../i18n/ui'
 import { PENDING_TERM } from '../machine/pactMachine'
 import { renderCertificate, type CertificateOptions } from '../services/certificate/render'
@@ -132,7 +133,9 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
     if (!extras) return
     void run(async () => {
       // The copy goes to the worker, so it is written in the worker's language.
-      await shareReceipt(pact, via, { ...extras, phone: normalised, language: pact.recordingConsent?.languages?.worker ?? pact.language })
+      const workerLanguage = pact.recordingConsent?.languages?.worker ?? pact.language
+      await loadLocale(workerLanguage)
+      await shareReceipt(pact, via, { ...extras, phone: normalised, language: workerLanguage })
       onCopySent(via)
     })
   }

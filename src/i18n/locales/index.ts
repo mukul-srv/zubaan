@@ -1,34 +1,46 @@
 import type { Language } from '../../types/pact'
 import type { LabelKey } from '../labels'
 import type { UiKey } from '../ui'
-import * as assamese from './assamese'
-import * as bengali from './bengali'
-import * as gujarati from './gujarati'
-import * as kannada from './kannada'
-import * as malayalam from './malayalam'
-import * as marathi from './marathi'
-import * as odia from './odia'
-import * as punjabi from './punjabi'
-import * as tamil from './tamil'
-import * as telugu from './telugu'
-import * as urdu from './urdu'
-
 interface Locale {
   ui: Partial<Record<UiKey, string>>
   labels: Partial<Record<LabelKey, string>>
 }
 
-/** Translations beyond the three core languages (Hinglish, Hindi, English live inline in ui.ts / labels.ts). */
-export const LOCALES: Partial<Record<Language, Locale>> = {
-  assamese,
-  bengali,
-  gujarati,
-  kannada,
-  malayalam,
-  marathi,
-  odia,
-  punjabi,
-  tamil,
-  telugu,
-  urdu,
+/**
+ * Translations beyond the three core languages (Hinglish, Hindi, English live inline in ui.ts / labels.ts).
+ * Each is its own chunk: a phone downloads the language it uses first, the others later in idle time, so the
+ * first screen is not held up by ten languages it will not show. Missing keys fall back to English meanwhile.
+ */
+export const LOCALES: Partial<Record<Language, Locale>> = {}
+
+const LOADERS: Partial<Record<Language, () => Promise<Locale>>> = {
+  assamese: () => import('./assamese'),
+  bengali: () => import('./bengali'),
+  gujarati: () => import('./gujarati'),
+  kannada: () => import('./kannada'),
+  malayalam: () => import('./malayalam'),
+  marathi: () => import('./marathi'),
+  odia: () => import('./odia'),
+  punjabi: () => import('./punjabi'),
+  tamil: () => import('./tamil'),
+  telugu: () => import('./telugu'),
+  urdu: () => import('./urdu'),
+}
+
+export const LOCALE_LANGUAGES = Object.keys(LOADERS) as Language[]
+
+/** True when the language needs no download or has already arrived. */
+export function localeReady(language: Language): boolean {
+  return !LOADERS[language] || !!LOCALES[language]
+}
+
+export async function loadLocale(language: Language): Promise<void> {
+  const load = LOADERS[language]
+  if (!load || LOCALES[language]) return
+  const mod = await load()
+  LOCALES[language] = { ui: mod.ui, labels: mod.labels }
+}
+
+export function loadAllLocales(): Promise<void> {
+  return Promise.all(LOCALE_LANGUAGES.map(loadLocale)).then(() => undefined)
 }
