@@ -48,7 +48,8 @@ export interface LiveCapture {
   finalText: string
   interim: string
   elapsedMs: number
-  analyser: AnalyserNode | null
+  /** Real microphone loudness reader for the waveform, or null when no audio level is available. */
+  readLevel: (() => number) | null
   silenced: boolean
   recording: boolean
   demoDone: boolean
@@ -68,7 +69,9 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
   const [finalText, setFinalText] = useState('')
   const [interim, setInterim] = useState('')
   const [elapsedMs, setElapsedMs] = useState(0)
-  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
+  const [hasLevels, setHasLevels] = useState(false)
+  const levelRef = useRef({ value: 0, at: 0 })
+  const hasLevelsRef = useRef(false)
   const [silenced, setSilenced] = useState(false)
   const [recording, setRecording] = useState(false)
   const [demoDone, setDemoDone] = useState(false)
@@ -105,6 +108,22 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
     setInterim(text)
   }, [])
 
+  const pushLevel = useCallback((value: number) => {
+    levelRef.current = { value, at: performance.now() }
+    if (!hasLevelsRef.current) {
+      hasLevelsRef.current = true
+      setHasLevels(true)
+    }
+  }, [])
+
+  const readLevel = useCallback((): number => {
+    const capture = captureRef.current
+    if (capture) return capture.level()
+    const { value, at } = levelRef.current
+    const age = performance.now() - at
+    return age > 500 ? 0 : value * (1 - age / 500)
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     finishedRef.current = false
@@ -121,6 +140,8 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
         setInterval(() => {
           setElapsedMs(performance.now() - startedAt.current)
           if (demoIndex.current >= demoWords.current.length) return
+          const word = demoWords.current[demoIndex.current]
+          pushLevel(0.3 + Math.min(0.6, word.length / 12))
           demoIndex.current++
           setFinal(demoWords.current.slice(0, demoIndex.current).join(' '))
           if (demoIndex.current === demoWords.current.length) {
@@ -150,6 +171,9 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
           setFinal(`${baseRef.current} ${text}`.trim())
           setInterimText(partial)
         },
+        onLevel: (level) => {
+          if (!cancelled) pushLevel(level)
+        },
         onError: (code) => {
           if (cancelled) return
           if (code === 'not-allowed') callbacks.current.onMicFailure('denied')
@@ -159,7 +183,6 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
             const capture = captureRef.current
             captureRef.current = null
             setRecording(false)
-            setAnalyser(null)
             void capture.stop()
             baseRef.current = finalRef.current
             startRecognition()
@@ -183,8 +206,8 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
             return
           }
           captureRef.current = capture
-          setAnalyser(capture.getAnalyser())
           setRecording(true)
+          pushLevel(0)
         } catch (error) {
           if (cancelled) return
           callbacks.current.onMicFailure(error instanceof MicError ? error.kind : 'error')
@@ -249,7 +272,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
         captureRef.current = null
       }
     }
-  }, [source, presetTranscript, language, speechRate, setFinal, setInterimText])
+  }, [source, presetTranscript, language, speechRate, setFinal, setInterimText, pushLevel])
 
   const keepListening = useCallback(() => {
     lastSpeechAt.current = performance.now()
@@ -296,5 +319,17 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
     return { transcript, source, recordingId, peaks: output.peaks, durationMs: output.durationMs || durationMs }
   }, [source])
 
-  return { finalText, interim, elapsedMs, analyser, silenced, recording, demoDone, endingIn, keepListening, resume, finish }
+  return {
+    finalText,
+    interim,
+    elapsedMs,
+    readLevel: hasLevels ? readLevel : null,
+    silenced,
+    recording,
+    demoDone,
+    endingIn,
+    keepListening,
+    resume,
+    finish,
+  }
 }

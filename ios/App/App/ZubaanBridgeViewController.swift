@@ -5,5 +5,6 @@ import UIKit
 class ZubaanBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(OnDeviceAIPlugin())
+        bridge?.registerPluginInstance(ZubaanSpeechPlugin())
     }
 }

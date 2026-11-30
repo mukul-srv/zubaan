@@ -2,20 +2,25 @@ import { AppLauncher } from '@capacitor/app-launcher'
 import type { PluginListenerHandle } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-import { SpeechRecognition } from '@capacitor-community/speech-recognition'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { setShareAdapter } from '../services/share/platform'
-import { setSpeechEngine, type SpeechEngine } from '../services/speech/recognition'
+import { setSpeechEngine, type RecognitionErrorCode, type SpeechEngine } from '../services/speech/recognition'
+import { ZubaanSpeech } from './nativeSpeech'
 import { setSynthesisAdapter } from '../services/speech/synthesis'
 
-const RESTART_DELAY_MS = 250
+function mapError(code: string | undefined): RecognitionErrorCode {
+  if (code === 'not-allowed') return 'not-allowed'
+  if (code === 'unsupported' || code === 'language') return 'unsupported'
+  return 'other'
+}
 
 /**
- * Native recogniser (Android SpeechRecognizer / iOS SFSpeechRecognizer). Each native session ends
- * after a pause, so it is restarted until stop() and partial results are committed between sessions.
+ * Zubaan's own native recogniser (Android SpeechRecognizer / iOS SFSpeechRecognizer). The plugin keeps
+ * restarting utterances until stop(); finished utterances arrive as "final", the current one as "partial",
+ * and real microphone loudness as "level" for the waveform.
  */
 export const nativeSpeechEngine: SpeechEngine = {
-  name: 'capacitor-speech',
+  name: 'zubaan-native-speech',
   exclusiveMic: true,
   isSupported: () => true,
   start(lang, handlers) {
@@ -24,60 +29,35 @@ export const nativeSpeechEngine: SpeechEngine = {
     let current = ''
     const listeners: PluginListenerHandle[] = []
 
-    const commit = () => {
-      if (!current) return
-      committed = `${committed} ${current}`.trim()
-      current = ''
-    }
-
-    const listen = async () => {
-      if (stopped) return
-      try {
-        await SpeechRecognition.start({ language: lang, partialResults: true, popup: false, maxResults: 1 })
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        if (/permission/i.test(message)) {
-          stopped = true
-          handlers.onError('not-allowed')
-        } else if (!stopped) {
-          setTimeout(() => void listen(), RESTART_DELAY_MS * 2)
-        }
-      }
-    }
-
     const boot = async () => {
-      const { available } = await SpeechRecognition.available().catch(() => ({ available: false }))
-      if (!available) {
-        handlers.onError('unsupported')
-        return
-      }
-      let permission = await SpeechRecognition.checkPermissions()
-      if (permission.speechRecognition !== 'granted') permission = await SpeechRecognition.requestPermissions()
-      if (permission.speechRecognition !== 'granted') {
-        handlers.onError('not-allowed')
-        return
-      }
       listeners.push(
-        await SpeechRecognition.addListener('partialResults', (data) => {
+        await ZubaanSpeech.addListener('partial', ({ text }) => {
           if (stopped) return
-          current = data.matches?.[0] ?? current
+          current = text
           handlers.onResult(committed, current)
         }),
-      )
-      listeners.push(
-        await SpeechRecognition.addListener('listeningState', (data) => {
-          if (data.status !== 'stopped') return
-          commit()
+        await ZubaanSpeech.addListener('final', ({ text }) => {
+          if (stopped) return
+          committed = `${committed} ${text}`.trim()
+          current = ''
           handlers.onResult(committed, '')
-          if (stopped) handlers.onEnd?.()
-          else setTimeout(() => void listen(), RESTART_DELAY_MS)
+        }),
+        await ZubaanSpeech.addListener('level', ({ level }) => {
+          if (!stopped) handlers.onLevel?.(level)
+        }),
+        await ZubaanSpeech.addListener('error', ({ code }) => {
+          if (!stopped) handlers.onError(mapError(code))
         }),
       )
       if (stopped) {
         listeners.forEach((l) => void l.remove())
         return
       }
-      await listen()
+      try {
+        await ZubaanSpeech.start({ language: lang, preferOffline: true })
+      } catch (error) {
+        if (!stopped) handlers.onError(mapError((error as { code?: string }).code))
+      }
     }
 
     void boot().catch(() => handlers.onError('other'))
@@ -86,10 +66,14 @@ export const nativeSpeechEngine: SpeechEngine = {
       stop: () => {
         if (stopped) return
         stopped = true
-        commit()
+        if (current) {
+          committed = `${committed} ${current}`.trim()
+          current = ''
+        }
         handlers.onResult(committed, '')
-        void SpeechRecognition.stop().catch(() => undefined)
+        void ZubaanSpeech.stop().catch(() => undefined)
         listeners.forEach((l) => void l.remove())
+        handlers.onEnd?.()
       },
     }
   },

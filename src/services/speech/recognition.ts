@@ -2,6 +2,8 @@ export type RecognitionErrorCode = 'not-allowed' | 'no-speech' | 'network' | 'au
 
 export interface RecognitionHandlers {
   onResult: (finalText: string, interimText: string) => void
+  /** Live microphone loudness in [0, 1], for engines that can report it (native recognisers). */
+  onLevel?: (level: number) => void
   onError: (code: RecognitionErrorCode) => void
   onEnd?: () => void
 }

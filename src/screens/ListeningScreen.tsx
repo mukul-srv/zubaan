@@ -76,7 +76,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
         <p className="text-xl font-bold text-amber-300">{live.silenced ? <Bi k="noSpeech" /> : <Bi k="listening" />}</p>
         <p className="max-w-sm text-base text-slate-300">{label('handsFree', language)}</p>
         <div className="w-full rounded-3xl border-2 border-slate-800 bg-slate-950/60 px-4 py-2">
-          <Waveform analyser={live.analyser} active={active} synthetic={isDemo || !live.analyser} className="h-20 w-full" />
+          <Waveform readLevel={live.readLevel} active={active} bars={40} className="h-20 w-full" />
         </div>
       </section>
 
@@ -124,9 +124,8 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
       <ListeningPill
         badge={badge}
         elapsedMs={live.elapsedMs}
-        analyser={live.analyser}
+        readLevel={live.readLevel}
         active={active}
-        synthetic={isDemo || !live.analyser}
         lastWords={lastWords}
         endingIn={isDemo ? null : live.endingIn}
         expanded={expanded}

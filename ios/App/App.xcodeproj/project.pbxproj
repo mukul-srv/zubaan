@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F6070809000005 /* ZubaanSpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6070809000006 /* ZubaanSpeechPlugin.swift */; };
 		A1B2C3D4E5F6070809000003 /* ZubaanBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6070809000004 /* ZubaanBridgeViewController.swift */; };
 		A1B2C3D4E5F6070809000001 /* OnDeviceAIPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6070809000002 /* OnDeviceAIPlugin.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -21,6 +22,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F6070809000006 /* ZubaanSpeechPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZubaanSpeechPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6070809000004 /* ZubaanBridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZubaanBridgeViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6070809000002 /* OnDeviceAIPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceAIPlugin.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -71,6 +73,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				A1B2C3D4E5F6070809000006 /* ZubaanSpeechPlugin.swift */,
 				A1B2C3D4E5F6070809000004 /* ZubaanBridgeViewController.swift */,
 				A1B2C3D4E5F6070809000002 /* OnDeviceAIPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -165,6 +168,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				A1B2C3D4E5F6070809000005 /* ZubaanSpeechPlugin.swift in Sources */,
 				A1B2C3D4E5F6070809000003 /* ZubaanBridgeViewController.swift in Sources */,
 				A1B2C3D4E5F6070809000001 /* OnDeviceAIPlugin.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,

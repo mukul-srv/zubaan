@@ -82,10 +82,6 @@ export class AudioCapture {
     this.peakTimer = setInterval(() => this.peaks.push(this.level()), PEAK_INTERVAL_MS)
   }
 
-  getAnalyser(): AnalyserNode | null {
-    return this.analyser
-  }
-
   /** RMS loudness in [0, 1]. */
   level(): number {
     if (!this.analyser) return 0
