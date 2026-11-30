@@ -9,18 +9,19 @@ import { FIELDS, scoreCorpus, toMarkdown, type EvalField, type Tally } from './s
  * a whole percent. This is a regression guard, not a target: raise the floors when the parser improves, never
  * edit corpus expectations to make it pass. `npm run eval` also writes docs/eval/parser-results.md.
  */
+// Raised on 2026-12-01 after the parser fixes (first measurement: 87.5% overall, 14 wrong amounts).
 const FLOOR_PERCENT: { overall: number } & Record<EvalField, number> = {
-  overall: 87,
-  worker_name: 68,
+  overall: 92,
+  worker_name: 70,
   employer_name: 91,
-  trade: 96,
-  rate_amount: 77,
+  trade: 98,
+  rate_amount: 100,
   rate_unit: 98,
-  duration: 93,
-  perks: 78,
-  settlement_day: 95,
+  duration: 96,
+  perks: 88,
+  settlement_day: 96,
 }
-const MAX_WRONG_AMOUNTS = 14
+const MAX_WRONG_AMOUNTS = 0
 
 const percent = (t: Tally) => (100 * t.correct) / t.total
 

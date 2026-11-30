@@ -52,7 +52,7 @@ export const TRADES: readonly TradeEntry[] = [
   },
   {
     key: 'gardening',
-    pattern: /\b(mali|garden|gardening|bagicha|paudhe)\b/g,
+    pattern: /\b(mali|garden|gardener|gardening|bagicha|paudhe)\b/g,
     label: { hinglish: 'Bagvani (Mali)', hindi: 'बाग़वानी (माली)', english: 'Gardening' },
   },
   {
@@ -96,7 +96,7 @@ export const UNIT_CUES: readonly { unit: RateUnit; pattern: RegExp }[] = [
 
 export const AGREEMENT_CUE = /\b(paka|final|fainal|thik hai|done|deal|chalega|manjur|confirmed|confirm|agred|set hai|fix|fiks)\b/
 
-export const ADVANCE_CUE = /\b(advance|adva?ns|edava?ns|peshgi)\b/
+export const ADVANCE_CUE = /\b(advance|adva?ns|edava?ns|peshgi|eadvans)\b/
 
 export const DURATION_UNITS: readonly { kind: DurationKind; pattern: RegExp }[] = [
   { kind: 'day', pattern: /^(din|dino|dinon|day|days)$/ },
@@ -109,7 +109,7 @@ export type DurationKind = 'day' | 'week' | 'month' | 'year'
 
 export const NOT_A_DURATION_AFTER = /^\s*(ka |ki |se |of )?(experience|expiriens|anubhav|tajurba|purana|old|ago|pahle|pehle|chhuti|chuti|off|leave)/
 
-export const ONGOING_CUE = /\b(regular|permanent|lagatar|jab tak|ongoing|long term|pakki naukri|har mahine kam)\b/
+export const ONGOING_CUE = /\b(regular|permanent|lagatar|jab tak|ongoing|long term|paki naukri|har mahine kam|hamesha ke liye)\b/
 
 type DurationLabel = (n: string, plural: boolean) => string
 
@@ -219,7 +219,7 @@ export const SETTLEMENT_PATTERNS: readonly { pattern: RegExp; label: Localized }
     label: { hinglish: 'Kaam khatam hone par', hindi: 'काम पूरा होने पर', english: 'On job completion' },
   },
   {
-    pattern: /\b(mahine ke ant|mahine ke akhir|mahina khatam|end of (the )?month|month end)\b/,
+    pattern: /\b(mahine ke (ant|akhir|end)|mahina khatam|end of (the )?month|month end)\b/,
     label: { hinglish: 'Mahine ke aakhir mein', hindi: 'महीने के आख़िर में', english: 'End of the month' },
   },
   {
@@ -251,7 +251,7 @@ export interface PerkEntry {
 export const PERKS: readonly PerkEntry[] = [
   {
     key: 'meals',
-    pattern: /\b(khana (bhi )?(milega|denge|dege|dunga|dungi|free|ghar ka|yahin)|dopahar ka khana|lunch|bhojan|meals?|free food)\b/,
+    pattern: /\b(khana (bhi )?(milega|denge|dege|dunga|dungi|free|ghar ka|yahin|ham denge|hum denge|mai dunga|main dunga)|dopahar ka khana|lunch|bhojan|meals?|free food|food (vil be|is) (provided|included|given))\b/,
     label: { hinglish: 'Khana milega', hindi: 'खाना मिलेगा', english: 'Meals included' },
   },
   {
@@ -271,7 +271,7 @@ export const PERKS: readonly PerkEntry[] = [
   },
   {
     key: 'stay',
-    pattern: /\b(rahne ki jagah|rehne ki jagah|kamra milega|room milega|acomodation)\b/,
+    pattern: /\b(raha?ne ki jagah|reha?ne ki jagah|kamra (bhi )?milega|room (bhi )?milega|acomodation|accommodation|room vil be provided|a room)\b/,
     label: { hinglish: 'Rehne ki jagah', hindi: 'रहने की जगह', english: 'Accommodation' },
   },
   {
@@ -281,12 +281,12 @@ export const PERKS: readonly PerkEntry[] = [
   },
   {
     key: 'overtime',
-    pattern: /\b(overtime|ovartaim|over time|extra ghante)\b/,
+    pattern: /\b(overtime|ova?ra?taim|over time|extra ghante)\b/,
     label: { hinglish: 'Overtime alag se', hindi: 'ओवरटाइम अलग से', english: 'Overtime paid extra' },
   },
 ]
 
-export const LEAVE_CUE = /\b(chhuti|chuti|chhutiyan|leaves?|days? off|vik off)\b/g
+export const LEAVE_CUE = /\b(chhuti|chuti|chhutiyan|leaves?|days? off|vik off)\b|(?<=(?:day|var) )off\b/g
 
 export const LEAVE_LABEL: Localized<(count: number | null, perMonth: boolean, weekday: string | null) => string> = {
   hinglish: (count, perMonth, weekday) =>

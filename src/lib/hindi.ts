@@ -126,9 +126,13 @@ const UNIT_WORDS: Record<string, number> = foldKeys({
   ek: 1, one: 1, do: 2, two: 2, teen: 3, three: 3, char: 4, chaar: 4, four: 4,
   paanch: 5, panch: 5, five: 5, chhe: 6, chhah: 6, chheh: 6, six: 6, saat: 7, seven: 7,
   aath: 8, eight: 8, nau: 9, nine: 9, das: 10, dus: 10, ten: 10,
-  gyaarah: 11, gyarah: 11, eleven: 11, baarah: 12, barah: 12, twelve: 12, terah: 13, chaudah: 14,
+  gyaarah: 11, gyarah: 11, baarah: 12, barah: 12, twelve: 12, terah: 13, chaudah: 14,
   pandrah: 15, pandraah: 15, fifteen: 15, solah: 16, satrah: 17, athaarah: 18, atharah: 18,
-  unnees: 19, bees: 20, twenty: 20, pachchees: 25, pachees: 25, tees: 30, thirty: 30,
+  unnees: 19, unnis: 19, bees: 20, twenty: 20, ikkees: 21, ikkis: 21, baees: 22, bais: 22, teis: 23, tees: 30, thirty: 30,
+  chaubees: 24, chaubis: 24, pachchees: 25, pachees: 25, pachis: 25, chhabbees: 26, chhabbis: 26, sattaees: 27, sattais: 27,
+  atthaees: 28, atthais: 28, untees: 29, untis: 29, paintees: 35, paintis: 35, pachpan: 55, pachhattar: 75,
+  atthara: 18, athara: 18, pandra: 15, sola: 16, satra: 17, eleven: 11, thirteen: 13, fourteen: 14, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19,
   chaalees: 40, chalees: 40, chalis: 40, forty: 40, pachaas: 50, pachas: 50, fifty: 50,
   saath: 60, sixty: 60, sattar: 70, seventy: 70, assi: 80, eighty: 80, nabbe: 90, ninety: 90,
 })
@@ -238,6 +242,21 @@ export function findNumbers(text: string): NumberToken[] {
         current = unit
         k++
         continue
+      }
+      // "aath sau pachaas" (850), "eight hundred and fifty", "do hazaar paanch sau": tens/units after "sau".
+      const afterAnd = words[k].w === 'and' && k + 1 < words.length ? UNIT_WORDS[words[k + 1].w] : undefined
+      const tail = unit ?? afterAnd
+      if (tail !== undefined && sawMultiplier && current > 0 && current % 100 === 0 && tail < 100 && !(k + 1 < words.length && MULTIPLIER_WORDS[words[k + 1].w] !== undefined && unit !== undefined)) {
+        current += tail
+        end = words[k + (unit !== undefined ? 0 : 1)].end
+        k += unit !== undefined ? 1 : 2
+        break
+      }
+      if (tail !== undefined && sawMultiplier && current === 0 && total > 0 && tail < 100 && !(k + 1 < words.length && MULTIPLIER_WORDS[words[k + 1].w] !== undefined)) {
+        current = tail
+        end = words[k + (unit !== undefined ? 0 : 1)].end
+        k += unit !== undefined ? 1 : 2
+        break
       }
       break
     }

@@ -58,8 +58,14 @@ function isNegated(text: string, start: number, end: number): boolean {
 
 function advanceTokens(ctx: Context): NumberToken[] {
   return ctx.numbers.filter((n) => {
+    if (n.value < 50) return false
     const before = ctx.text.slice(Math.max(0, n.start - 30), n.start)
-    return ADVANCE_CUE.test(before) && n.value >= 50
+    // The cue just before may belong to an earlier number ("advance 1000, aur roz 800"): only if no number sits between.
+    const between = before.slice(before.search(ADVANCE_CUE) >= 0 ? before.search(ADVANCE_CUE) : before.length)
+    const cueBefore = ADVANCE_CUE.test(before) && !/\d|\b(sau|hajar|hundred|thousand)\b/.test(between.replace(ADVANCE_CUE, ''))
+    const after = ctx.text.slice(n.end, n.end + 22)
+    const cueAfter = new RegExp(`^\\s*(rs |rupaye |rupae |rupees |rupe |ka |ki |ke )?${ADVANCE_CUE.source}`).test(after)
+    return cueBefore || cueAfter
   })
 }
 
@@ -85,8 +91,29 @@ interface RateResult {
   token: NumberToken | null
 }
 
+/** A number that is a count of days/months or a date, not money. */
+function isCountOrDate(ctx: Context, n: NumberToken): boolean {
+  const [next] = wordsAfter(ctx.text, n.end, 1)
+  if (!next) return false
+  return DURATION_UNITS.some((u) => u.pattern.test(next)) || /^(tarikh|tareekh|date|baje|ghante|ghanta|log|admi|kamre|room|rooms|floor|saal|sal|years?)$/.test(next)
+}
+
+function saidAsAgreed(ctx: Context, n: NumberToken): boolean {
+  const next = ctx.numbers.find((m) => m.start > n.end)
+  const sentenceEnd = ctx.text.indexOf(' . ', n.end)
+  const stop = Math.min(next ? next.start : Infinity, sentenceEnd === -1 ? Infinity : sentenceEnd)
+  const tail = ctx.text.slice(n.end, Number.isFinite(stop) ? stop : undefined).split(' ').slice(0, 6).join(' ')
+  const head = ctx.text.slice(Math.max(0, n.start - 16), n.start)
+  return FIRM_AGREEMENT.test(tail) || FIRM_AGREEMENT.test(head) || NATIVE_AGREEMENT.test(tail)
+}
+
 function wageCandidates(ctx: Context, excluded: NumberToken[]): NumberToken[] {
-  return ctx.numbers.filter((n) => n.value >= 50 && !excluded.includes(n) && (hasCurrency(ctx, n) || unitNear(ctx, n) !== null))
+  return ctx.numbers.filter(
+    (n) =>
+      n.value >= 50 &&
+      !excluded.includes(n) &&
+      (hasCurrency(ctx, n) || unitNear(ctx, n) !== null || (n.value >= 100 && !isCountOrDate(ctx, n) && saidAsAgreed(ctx, n))),
+  )
 }
 
 function agreedCandidates(ctx: Context, candidates: NumberToken[]): NumberToken[] {
@@ -106,6 +133,8 @@ function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
   const chosen = (agreed.length > 0 ? agreed : candidates)[(agreed.length > 0 ? agreed : candidates).length - 1]
 
   let unit = unitNear(ctx, chosen)
+  // "Poore kaam ka 2000? ... 1800 final": the agreed figure keeps the basis the offers were made on.
+  if (!unit) unit = candidates.filter((n) => n !== chosen).map((n) => unitNear(ctx, n)).filter((u): u is RateUnit => u !== null).at(-1) ?? null
   if (!unit) {
     const present = [...UNIT_CUES, ...NATIVE_UNIT_CUES].filter((cue) => cue.pattern.test(ctx.text))
     if (present.length === 1) unit = present[0].unit
@@ -127,6 +156,7 @@ function extractDuration(ctx: Context, rateToken: NumberToken | null, rateUnit: 
     if (NOT_A_DURATION_AFTER.test(ctx.text.slice(unitEnd))) continue
     const before = wordsBefore(ctx.text, n.start, 1)[0] ?? ''
     if (/^(har|per|every|prati|each|a)$/.test(before)) continue
+    if (/\b(hafte|hafta|vik|mahine|mahina|month)\s+(mein|me|main|in|a)\s*$/.test(ctx.text.slice(Math.max(0, n.start - 18), n.start))) continue
     if (rateToken && n.value === 1 && Math.abs(n.start - rateToken.end) < 24) continue
     if (rateToken && Math.abs(n.start - rateToken.end) < 4) continue
     found.push({ n, label: localize(DURATION_LABELS[unit.kind], ctx.language)(formatCount(n.value), n.value !== 1) })
@@ -244,9 +274,16 @@ const INTRO_PATTERNS: readonly RegExp[] = [
   /\b(?:mera naam|mera nam|my name is|my name's)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)(?:\s+([A-Z][a-z]+))?/gi,
   /\b(?:main|mai|i am|i'm)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)(?=\s*(?:[,.!?]|\bhoon\b|\bhun\b|\bhu\b|\bji\b|$))/gi,
   /\b()([A-Za-z]+)\s+(?:naam hai|nam hai|is my name)\b/gi,
+  /\b(?:naam|nam)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)\s+(?:hai|he)\b/gi,
+  /\b(?:naam hai|nam hai|naam he)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)\b/gi,
+  /\b(?:mujhe|mujhko|hume)\s+()([A-Za-z]+)\s+(?:bolte|kehte|kahte|bulate)\b/gi,
+  /\b(?:this is|i am|i'm|myself)\s+((?:Mr|Mrs|Ms)\.?\s+)?([A-Z][a-z]{2,})\b/g,
   new RegExp(`(?:मेरा नाम)\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})`, 'g'),
   new RegExp(`(?:मैं)\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})(?=\\s*(?:[,।.!?]|हूँ|हूं|जी|$))`, 'g'),
   new RegExp(`()(${DEVA_WORD})\\s+नाम है`, 'g'),
+  new RegExp(`(?:^|\\s)नाम\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})(?:\\s+है)`, 'g'),
+  new RegExp(`नाम है\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})`, 'g'),
+  new RegExp(`मुझे\\s+()(${DEVA_WORD})\\s+(?:बोलते|कहते|बुलाते)`, 'g'),
 ]
 
 const ADDRESS_PATTERNS: readonly { pattern: RegExp; role: Role }[] = [

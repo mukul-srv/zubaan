@@ -1,8 +1,11 @@
+# One command, no .env and no keys needed:   docker compose up --build   ->   http://localhost:3000
+# `docker compose up --build --wait` returns once the health check passes.
 services:
   zubaan:
     build:
       context: .
       args:
+        GIT_SHA: ${GIT_SHA:-dev}
         VITE_GROQ_API_KEY: ${VITE_GROQ_API_KEY:-}
         VITE_OPENAI_API_KEY: ${VITE_OPENAI_API_KEY:-}
         VITE_DEFAULT_LLM_PROVIDER: ${VITE_DEFAULT_LLM_PROVIDER:-none}
@@ -13,3 +16,19 @@ services:
     ports:
       - "3000:3000"
     restart: unless-stopped
+    # The server only reads files: run it locked down.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+      start_interval: 1s
