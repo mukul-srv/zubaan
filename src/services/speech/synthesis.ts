@@ -1,5 +1,5 @@
 import { hinglishToSpoken } from '../../i18n/spoken'
-import { cloudVoiceSupports, speakCloud, stopCloudVoice } from './cloudVoice'
+import { audioUnlocked, cloudVoiceSupports, replayOnFirstTap, speakCloud, stopCloudVoice } from './cloudVoice'
 /** Native shells can provide their own text-to-speech (Android WebView lacks speechSynthesis). */
 export interface SynthesisAdapter {
   speak: (text: string, lang: string, rate: number) => Promise<void>
@@ -91,7 +91,12 @@ export async function speak(rawText: string, { lang, rate = 0.95, signal }: Spea
     try {
       await speakCloud(text, lang, rate, signal)
       return
-    } catch {
+    } catch (error) {
+      // Blocked because nobody has tapped the page yet: play it on the first tap instead of going silent.
+      if (error instanceof DOMException && error.name === 'NotAllowedError' && !audioUnlocked()) {
+        replayOnFirstTap(() => void speakCloud(text, lang, rate).catch(() => undefined))
+        return
+      }
       // offline or service error: use the device voice
     }
   }
@@ -106,6 +111,11 @@ export async function speak(rawText: string, { lang, rate = 0.95, signal }: Spea
     return
   }
   if (!hasWebSynthesis()) return
+  if (!audioUnlocked()) {
+    // Device speech is also blocked before the first tap (silently): queue it for that tap.
+    replayOnFirstTap(() => void speak(rawText, { lang, rate }))
+    return
+  }
   const voices = await loadVoices()
   if (signal?.aborted) return
   const synth = window.speechSynthesis
@@ -115,7 +125,13 @@ export async function speak(rawText: string, { lang, rate = 0.95, signal }: Spea
     utterance.lang = lang
     utterance.rate = rate
     const voice = pickVoice(voices, lang)
-    if (voice) utterance.voice = voice
+    if (!voice) {
+      // No genuine voice for this language on the device. Letting the browser pick its default (often a British
+      // or American English voice) would mangle every word, so stay silent; the text is always on screen.
+      resolve()
+      return
+    }
+    utterance.voice = voice
     utterance.pitch = 1
     const estimatedMs = Math.max(4000, (text.length / Math.max(rate, 0.5)) * 90)
     const watchdog = setTimeout(done, estimatedMs + 4000)

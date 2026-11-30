@@ -17,6 +17,48 @@ let health: Promise<Health | null> | null = null
 const cache = new Map<string, string>()
 let current: HTMLAudioElement | null = null
 
+/**
+ * Browsers (Safari above all) refuse audio until the person has tapped the page, and Safari also refuses
+ * play() that starts after a network fetch. So one audio element is reused for everything and "unlocked" with
+ * a silent clip on the first tap; anything that was blocked before that tap is replayed right after it.
+ */
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+let player: HTMLAudioElement | null = null
+let unlocked = false
+let pending: (() => void) | null = null
+
+function getPlayer(): HTMLAudioElement {
+  player ??= new Audio()
+  return player
+}
+
+if (typeof window !== 'undefined') {
+  const unlock = () => {
+    if (!unlocked) {
+      unlocked = true
+      const audio = getPlayer()
+      audio.src = SILENT_WAV
+      void audio.play().catch(() => undefined)
+      // Safari also needs one (empty) utterance inside a tap before speechSynthesis will talk.
+      if ('speechSynthesis' in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(''))
+    }
+    const replay = pending
+    pending = null
+    if (replay) setTimeout(replay, 50)
+  }
+  window.addEventListener('pointerdown', unlock, { capture: true })
+  window.addEventListener('keydown', unlock, { capture: true })
+}
+
+/** Remember the last blocked sentence so the first tap plays it. */
+export function replayOnFirstTap(fn: () => void): void {
+  pending = fn
+}
+
+export function audioUnlocked(): boolean {
+  return unlocked
+}
+
 export function setCloudVoiceEnabled(on: boolean): void {
   enabled = on
 }
@@ -34,7 +76,7 @@ function endpoint(): string | null {
 function checkHealth(): Promise<Health | null> {
   const url = endpoint()
   if (!url) return Promise.resolve(null)
-  health ??= fetch(url, { method: 'GET' })
+  health ??= fetch(url, { method: 'GET', cache: 'no-store' })
     .then(async (r) => (r.ok ? ((await r.json()) as Health) : null))
     .catch(() => null)
   return health
@@ -80,7 +122,8 @@ export async function speakCloud(text: string, lang: string, rate: number, signa
   }
   if (signal?.aborted) return
   stopCloudVoice()
-  const audio = new Audio(src)
+  const audio = getPlayer()
+  audio.src = src
   current = audio
   await new Promise<void>((resolve, reject) => {
     const finish = () => {

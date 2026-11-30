@@ -122,7 +122,7 @@ export function OPTIONS(request: Request): Response {
 
 export function GET(request: Request): Response {
   const langs = languages()
-  return Response.json({ ok: langs.length > 0, languages: langs }, { headers: { ...cors(request.headers.get('origin')), 'Cache-Control': 'public, max-age=300' } })
+  return Response.json({ ok: langs.length > 0, languages: langs }, { headers: { ...cors(request.headers.get('origin')), 'Cache-Control': 'no-store' } })
 }
 
 export async function POST(request: Request): Promise<Response> {
