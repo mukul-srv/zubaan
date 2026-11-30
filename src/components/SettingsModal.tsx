@@ -17,11 +17,12 @@ interface SettingsModalProps {
   onSave: (patch: Partial<AppSettings>) => void
   onClearAll: () => void
   onRestored: () => void
+  onVoiceTest: () => void
   onClose: () => void
 }
 
 const PROVIDERS: { value: LlmProvider; title: string }[] = [
-  { value: 'none', title: 'Cloud band / Off' },
+  { value: 'none', title: '' },
   { value: 'groq', title: 'Groq · Llama 3.3 70B' },
   { value: 'openai', title: 'OpenAI · GPT-4o mini' },
 ]
@@ -33,7 +34,7 @@ const SPEEDS = [
 ] as const
 
 /** Settings apply immediately. Basic options first; engine, cloud and data tools under "Advanced". */
-export function SettingsModal({ settings, pactCount, onSave, onClearAll, onRestored, onClose }: SettingsModalProps) {
+export function SettingsModal({ settings, pactCount, onSave, onClearAll, onRestored, onVoiceTest, onClose }: SettingsModalProps) {
   const language = useLanguage()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [pendingProvider, setPendingProvider] = useState<LlmProvider | null>(null)
@@ -98,7 +99,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
 
           <label className="flex min-h-12 items-center gap-3 text-lg">
             <input type="checkbox" checked={settings.showEnglish} onChange={(e) => onSave({ showEnglish: e.target.checked })} className="size-6" />
-            {language === 'english' ? t('showEnglish', 'english') : <Txt k="showEnglish" />}
+            <Txt k="showEnglish" />
           </label>
           <label className="flex min-h-12 items-center gap-3 text-lg">
             <input type="checkbox" checked={settings.voicePrompts} onChange={(e) => onSave({ voicePrompts: e.target.checked })} className="size-6" />
@@ -235,8 +236,14 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
           <div className="mt-4 flex flex-col gap-6">
             <UnderstandingSettings draft={settings} onChange={onSave} />
 
+            <Button variant="secondary" block onClick={onVoiceTest}>
+              <Txt k="vtOpen" />
+            </Button>
+
             <fieldset className="flex flex-col gap-3" disabled={settings.understandingMode === 'basic'}>
-              <legend className="mb-2 text-lg font-bold">Cloud AI (optional)</legend>
+              <legend className="mb-2 text-lg font-bold">
+                <Txt k="cloudOptional" />
+              </legend>
               {PROVIDERS.map((p) => (
                 <label key={p.value} className="flex min-h-14 items-center gap-3 text-lg">
                   <input
@@ -247,7 +254,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     onChange={() => (p.value === 'none' ? onSave({ llmProvider: 'none' }) : setPendingProvider(p.value))}
                     className="size-6"
                   />
-                  {p.title}
+                  {p.value === 'none' ? <Txt k="cloudOff" /> : p.title}
                 </label>
               ))}
             </fieldset>
@@ -269,7 +276,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                   className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 font-mono text-base"
                 />
                 <p id="api-key-status" className="text-base">
-                  {keySet ? 'Key set hai / Key is set' : 'Key not set — offline parser use hoga / offline parser will be used'}
+                  {keySet ? <Txt k="keySet" /> : <Txt k="keyNotSet" />}
                 </p>
                 <p className="text-base">
                   <Txt k="cloudDisclosure" vars={{ p: settings.llmProvider }} />
@@ -369,7 +376,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
         <ConfirmDialog
           title={PROVIDERS.find((p) => p.value === pendingProvider)?.title ?? ''}
           body={t('cloudDisclosure', language, { p: pendingProvider })}
-          confirmLabel="OK"
+          confirmLabel={t('ok', language)}
           cancelLabel={t('cancel', language)}
           onConfirm={() => {
             onSave({ llmProvider: pendingProvider })

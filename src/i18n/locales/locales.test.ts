@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { LABELS, type LabelKey } from '../labels'
+import { t, UI_KEYS } from '../ui'
+import { LOCALES } from '.'
+
+/** Labels whose meaning changed in the UX overhaul; every locale must re-translate them. */
+const CHANGED_LABELS: LabelKey[] = ['draftPact', 'trade', 'rate', 'rateUnit', 'duration', 'perks', 'settlement', 'addPerk', 'confirmed', 'consent', 'basicExtraction']
+
+const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+
+describe.each(Object.entries(LOCALES))('%s locale', (_name, locale) => {
+  it('translates every UI string', () => {
+    expect(UI_KEYS.filter((k) => !locale!.ui[k]?.trim())).toEqual([])
+  })
+
+  it('keeps {placeholders}, option counts and the typed confirmation word', () => {
+    for (const key of UI_KEYS) {
+      const english = t(key, 'english')
+      const translated = locale!.ui[key] ?? ''
+      expect(placeholders(translated), key).toEqual(placeholders(english))
+      expect(translated.split('|').length, key).toBe(english.split('|').length)
+    }
+    expect(locale!.ui.deleteAllConfirm).toContain('MITAO')
+  })
+
+  it('re-translates labels whose wording changed', () => {
+    expect(CHANGED_LABELS.filter((k) => !locale!.labels[k]?.trim())).toEqual([])
+    expect(Object.keys(locale!.labels).every((k) => k in LABELS)).toBe(true)
+  })
+})

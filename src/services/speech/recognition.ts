@@ -10,6 +10,11 @@ export interface RecognitionHandlers {
 
 export interface RecognitionSession {
   stop: () => void
+  /**
+   * Engines that hold the microphone exclusively (native recognisers) may record what they heard.
+   * Resolves after stop() with that audio (e.g. WAV), or null when the engine could not record it.
+   */
+  audio?: () => Promise<Blob | null>
 }
 
 /** Platform-neutral speech-to-text engine. Web uses the Web Speech API; native shells can swap in a plugin. */

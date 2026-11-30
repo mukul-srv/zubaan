@@ -1,4 +1,5 @@
 import type { PresetId } from '../data/presets'
+import { findAmountConflict, type AmountOption } from '../services/parser/heuristic'
 import type { VoiceSignature } from '../services/voice/signature'
 import {
   MANDATORY_FIELDS,
@@ -31,6 +32,9 @@ export interface Notice {
   tone: NoticeTone
   title: string
   body: string
+  /** Copy keys (src/i18n/ui.ts); when set, the banner shows them in the current language instead of title/body. */
+  titleKey?: string
+  bodyKey?: string
 }
 
 /** Voices enrolled at the start; null on devices that cannot capture raw audio next to speech recognition. */
@@ -57,6 +61,8 @@ export interface ReviewData extends SessionBase {
   insights: PactInsights
   /** Both people chose to decide the payment day later. */
   settlementLater: boolean
+  /** Different amounts were each agreed (or none was): people must pick one before agreeing. null once resolved. */
+  amountConflict: AmountOption[] | null
 }
 
 export type MachineState =
@@ -91,6 +97,7 @@ export type MachineEvent =
   | { type: 'PARSED'; outcome: ParseOutcome }
   | { type: 'EDIT'; edit: FieldEdit }
   | { type: 'SETTLEMENT_LATER'; on: boolean }
+  | { type: 'CHOOSE_AMOUNT'; value: number }
   | { type: 'PROCEED' }
   | { type: 'BACK_TO_CHECK' }
   | { type: 'CONSENT'; party: Party; record: ConsentRecord; at: number }
@@ -116,7 +123,7 @@ export const TRANSITIONS: Record<Status, readonly EventType[]> = {
   ENROLL: ['ENROLLED', 'MIC_UNAVAILABLE', 'CANCEL'],
   LISTENING: ['FINISH', 'MIC_UNAVAILABLE', 'CANCEL'],
   PARSING: ['PARSED', 'RELISTEN', 'CANCEL'],
-  CHECK: ['EDIT', 'SETTLEMENT_LATER', 'PROCEED', 'CANCEL'],
+  CHECK: ['EDIT', 'SETTLEMENT_LATER', 'CHOOSE_AMOUNT', 'PROCEED', 'CANCEL'],
   AGREE: ['CONSENT', 'REVOKE', 'BACK_TO_CHECK', 'CANCEL'],
   SEALING: ['UNDO_SEAL', 'SEALED', 'SEAL_FAILED'],
   CONFIRMED: ['OPEN_PACT', 'START'],
@@ -150,8 +157,8 @@ export function settlementDecided(draft: PactDraft, settlementLater: boolean): b
   return settlementLater || !isFieldMissing(draft, 'settlement_day')
 }
 
-export function readyToAgree(draft: PactDraft, settlementLater: boolean): boolean {
-  return missingMandatory(draft).length === 0 && settlementDecided(draft, settlementLater)
+export function readyToAgree(draft: PactDraft, settlementLater: boolean, amountConflict: AmountOption[] | null = null): boolean {
+  return missingMandatory(draft).length === 0 && settlementDecided(draft, settlementLater) && !amountConflict
 }
 
 /** Builds the strict contract; returns null while any mandatory term is pending. */
@@ -209,17 +216,23 @@ function withEnrolledNames(draft: PactDraft, consent: RecordingConsent | null): 
 const MIC_NOTICES: Record<MicFailure, Notice> = {
   denied: {
     tone: 'warning',
-    title: 'Mic band hai / Microphone is blocked',
+    titleKey: 'micBlockedTitle',
+    bodyKey: 'micBlockedBody',
+    title: 'Microphone is blocked',
     body: 'Phone ki settings mein Zubaan ko mic ki anumati dein, phir "Mic dobara try karein" dabayein. Allow the microphone in phone settings, then tap "Try mic again".',
   },
   unsupported: {
     tone: 'warning',
-    title: 'Is browser mein awaaz-pehchaan nahi / Speech recognition unavailable here',
+    titleKey: 'micUnsupportedTitle',
+    bodyKey: 'micUnsupportedBody',
+    title: 'Speech recognition is not available here',
     body: 'Chrome ya Safari mein kholein. Tab tak Practice kar sakte hain. Open in Chrome or Safari; you can practise meanwhile.',
   },
   error: {
     tone: 'error',
-    title: 'Mic shuru nahi hua / Microphone failed to start',
+    titleKey: 'micErrorTitle',
+    bodyKey: 'micErrorBody',
+    title: 'Microphone failed to start',
     body: 'Dobara koshish karein. Try again.',
   },
 }
@@ -232,8 +245,8 @@ function sessionOf(state: MachineState): SessionBase | null {
 
 function reviewOf(state: MachineState): ReviewData | null {
   if (state.status !== 'CHECK' && state.status !== 'AGREE' && state.status !== 'SEALING') return null
-  const { capture, draft, engine, tier, insights, settlementLater } = state
-  return { ...sessionOf(state)!, capture, draft, engine, tier, insights, settlementLater }
+  const { capture, draft, engine, tier, insights, settlementLater, amountConflict } = state
+  return { ...sessionOf(state)!, capture, draft, engine, tier, insights, settlementLater, amountConflict }
 }
 
 function transition(machine: AppMachine, event: MachineEvent): AppMachine {
@@ -281,7 +294,7 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       if (state.status !== 'PARSING') return machine
       const base = sessionOf(state)!
       const notice: Notice | null = event.outcome.warning
-        ? { tone: 'warning', title: 'AI', body: event.outcome.warning }
+        ? { tone: 'warning', titleKey: 'aiNotice', title: 'AI warning', body: event.outcome.warning }
         : machine.notice
       let draft = withEnrolledNames(event.outcome.draft, base.recordingConsent)
       if (base.renewOf) draft = mergeRenewal(draft, base.renewOf.contract)
@@ -297,6 +310,8 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
           tier: event.outcome.tier,
           insights: event.outcome.insights,
           settlementLater: false,
+          // A renewal only speaks about changes, so its amounts are not compared with each other.
+          amountConflict: base.renewOf ? null : findAmountConflict(state.capture.transcript, 'hinglish'),
         },
       }
     }
@@ -304,7 +319,13 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       if (state.status !== 'CHECK') return machine
       const draft = { ...state.draft, [event.edit.field]: event.edit.value } as PactDraft
       const settlementLater = event.edit.field === 'settlement_day' ? false : state.settlementLater
-      return { ...machine, state: { ...state, draft, settlementLater } }
+      // Typing the wage by hand is an explicit choice that settles a conflict.
+      const amountConflict = event.edit.field === 'rate_amount' ? null : state.amountConflict
+      return { ...machine, state: { ...state, draft, settlementLater, amountConflict } }
+    }
+    case 'CHOOSE_AMOUNT': {
+      if (state.status !== 'CHECK' || !state.amountConflict?.some((o) => o.value === event.value)) return machine
+      return { ...machine, state: { ...state, draft: { ...state.draft, rate_amount: event.value }, amountConflict: null } }
     }
     case 'SETTLEMENT_LATER': {
       if (state.status !== 'CHECK') return machine
@@ -312,7 +333,7 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       return { ...machine, state: { ...state, draft, settlementLater: event.on } }
     }
     case 'PROCEED': {
-      if (state.status !== 'CHECK' || !readyToAgree(state.draft, state.settlementLater)) return machine
+      if (state.status !== 'CHECK' || !readyToAgree(state.draft, state.settlementLater, state.amountConflict)) return machine
       return { ...machine, state: { ...state, status: 'AGREE', consent: EMPTY_CONSENT } }
     }
     case 'BACK_TO_CHECK': {
@@ -338,7 +359,7 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       if (state.status !== 'SEALING') return machine
       return {
         ...machine,
-        notice: { tone: 'info', title: 'Ruk gaya / Stopped', body: 'Samjhauta pakka nahi hua. Dono ko dobara Haan kehna hoga. Not saved; both need to say yes again.' },
+        notice: { tone: 'info', titleKey: 'undoTitle', bodyKey: 'undoBody', title: 'Stopped', body: 'Nothing was saved. Both need to say yes again.' },
         state: { ...reviewOf(state)!, status: 'AGREE', consent: EMPTY_CONSENT },
       }
     }

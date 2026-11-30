@@ -1,5 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { LANGUAGE_INFO } from '../i18n/languages'
+import { useLanguage } from '../i18n/LanguageContext'
+import { t } from '../i18n/ui'
 import type { Language } from '../types/pact'
 
 interface LanguageToggleProps {
@@ -11,6 +13,7 @@ interface LanguageToggleProps {
 /** Indian languages, each written in its own script; a radio group with arrow-key support. */
 export function LanguageToggle({ value, onChange, disabled = false }: LanguageToggleProps) {
   const activeRef = useRef<HTMLButtonElement>(null)
+  const uiLanguage = useLanguage()
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
@@ -26,7 +29,7 @@ export function LanguageToggle({ value, onChange, disabled = false }: LanguageTo
   }
 
   return (
-    <div role="radiogroup" aria-label="Bhasha / Language" onKeyDown={onKeyDown} className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-label={t('languageGroup', uiLanguage)} onKeyDown={onKeyDown} className="flex flex-wrap gap-2">
       {LANGUAGE_INFO.map((option) => {
         const active = option.id === value
         return (

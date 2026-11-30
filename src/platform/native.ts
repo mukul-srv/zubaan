@@ -1,5 +1,5 @@
 import { AppLauncher } from '@capacitor/app-launcher'
-import type { PluginListenerHandle } from '@capacitor/core'
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
@@ -18,6 +18,9 @@ function mapError(code: string | undefined): RecognitionErrorCode {
  * Zubaan's own native recogniser (Android SpeechRecognizer / iOS SFSpeechRecognizer). The plugin keeps
  * restarting utterances until stop(); finished utterances arrive as "final", the current one as "partial",
  * and real microphone loudness as "level" for the waveform.
+ *
+ * session.audio() returns the WAV the plugin recorded (Android 13+ / iOS) and clears the plugin's buffer.
+ * The plugin accumulates across start()/stop(), so audio() returns everything since the previous take.
  */
 export const nativeSpeechEngine: SpeechEngine = {
   name: 'zubaan-native-speech',
@@ -60,9 +63,26 @@ export const nativeSpeechEngine: SpeechEngine = {
       }
     }
 
-    void boot().catch(() => handlers.onError('other'))
+    const booted = boot().catch(() => handlers.onError('other'))
+    let stopDone: Promise<unknown> | null = null
+    let audio: Promise<Blob | null> | null = null
 
     return {
+      audio: () => {
+        // Only meaningful after stop(); memoised because takeAudio() clears the native buffer.
+        if (!stopDone) return Promise.resolve(null)
+        const done = stopDone
+        audio ??= (async () => {
+          try {
+            await booted
+            await done
+            return await takeNativeAudio()
+          } catch {
+            return null
+          }
+        })()
+        return audio
+      },
       stop: () => {
         if (stopped) return
         stopped = true
@@ -71,12 +91,35 @@ export const nativeSpeechEngine: SpeechEngine = {
           current = ''
         }
         handlers.onResult(committed, '')
-        void ZubaanSpeech.stop().catch(() => undefined)
+        stopDone = booted.then(() => ZubaanSpeech.stop()).catch(() => undefined)
         listeners.forEach((l) => void l.remove())
         handlers.onEnd?.()
       },
     }
   },
+}
+
+function base64ToWav(base64: string): Blob {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return new Blob([bytes], { type: 'audio/wav' })
+}
+
+/** Collects the plugin's recording: base64 for short clips, a cache-dir WAV file (read, then deleted) for long ones. */
+async function takeNativeAudio(): Promise<Blob | null> {
+  const { base64, path } = await ZubaanSpeech.takeAudio()
+  if (base64) return base64ToWav(base64)
+  if (!path) return null
+  const uri = path.startsWith('file://') ? path : `file://${path}`
+  try {
+    const response = await fetch(Capacitor.convertFileSrc(uri)).catch(() => null)
+    if (response?.ok) return new Blob([await response.arrayBuffer()], { type: 'audio/wav' })
+    const { data } = await Filesystem.readFile({ path: uri })
+    return typeof data === 'string' ? base64ToWav(data) : new Blob([data], { type: 'audio/wav' })
+  } finally {
+    void Filesystem.deleteFile({ path: uri }).catch(() => undefined)
+  }
 }
 
 function blobToBase64(blob: Blob): Promise<string> {

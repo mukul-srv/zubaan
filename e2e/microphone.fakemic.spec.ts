@@ -21,7 +21,7 @@ async function enrolAndTalk(page: Page) {
   await page.getByRole('button', { name: 'Ab baat shuru karein' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Sun raha hai' })).toBeVisible()
   await expect(page.getByText('REC')).toBeVisible()
-  await expect(page.getByText(/Kaam khatam hone ke baad paisa/)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText(/Kaam khatam hone ke baad paisa/).first()).toBeVisible({ timeout: 10_000 })
   await page.getByRole('button', { name: 'Ho gaya' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Shartein jaanchiye' })).toBeVisible({ timeout: 20_000 })
 }
@@ -220,4 +220,75 @@ test('"Next agreement" on the done screen starts the next recording', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: /Samjhauta pakka.*ZBN/ })).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Agla samjhauta' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Recording ki anumati' })).toBeVisible()
+})
+
+test('two different agreed amounts must be resolved before anyone can agree', async ({ page }) => {
+  test.setTimeout(90_000)
+  await seedSettings(page)
+  await installSpeechSessions(page, [
+    ENROL_WORKER,
+    ENROL_EMPLOYER,
+    ['Bathroom ki safai karni hai, do din ka kaam.', 'Poore kaam ka 1200 rupaye pakka.', 'Nahi bhai, 1500 rupaye poore kaam ka pakka.', 'Kaam khatam hone ke baad paisa.'],
+  ])
+  await installVoices(page, ['W', 'E'])
+  await enrolAndTalk(page)
+  const conflict = page.getByRole('group', { name: 'Do alag rakam boli gayi — kaunsi sahi hai?' })
+  await expect(conflict).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sab sahi hai — aage' })).toBeDisabled()
+  await expect(page.getByText(/Pehle baaki shartein bharein: sahi rakam/)).toBeVisible()
+  await expectNoA11yViolations(page)
+  await conflict.getByRole('button', { name: /₹1,200/ }).click()
+  await expect(conflict).toHaveCount(0)
+  await expect(page.locator('article')).toContainText('₹1,200')
+  await expect(page.getByRole('button', { name: 'Sab sahi hai — aage' })).toBeEnabled()
+})
+
+test('voice match field test records genuine and impostor attempts without audio', async ({ page }) => {
+  test.setTimeout(90_000)
+  await seedSettings(page)
+  await installSpeechSessions(page, [ENROL_WORKER, ENROL_EMPLOYER, YES, YES])
+  // Person 1 enrols as W, person 2 as E; then a genuine attempt (W on person 1's turn) and an impostor (E on person 1's turn).
+  await installVoices(page, ['W', 'E', 'W', 'E'])
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByText('Advanced / Technical').click()
+  await page.getByRole('button', { name: 'Awaaz-pehchaan jaanch (field test)' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Awaaz-pehchaan jaanch' })).toBeVisible()
+  await page.getByRole('button', { name: /Vyakti 1: apna naam boliye/ }).click()
+  await expect(page.getByRole('button', { name: /✓ Vyakti 1/ })).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: /Vyakti 2: apna naam boliye/ }).click()
+  await expect(page.getByRole('button', { name: /✓ Vyakti 2/ })).toBeVisible({ timeout: 15_000 })
+
+  await page.getByRole('button', { name: /Vyakti 1 bolein/ }).click()
+  await expect(page.getByText(/Vyakti 1 ki koshish: mila/).first()).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('radio', { name: 'Vyakti 2' }).check()
+  await page.getByRole('button', { name: /Vyakti 1 bolein/ }).click()
+  await expect(page.getByText(/Vyakti 1 ki koshish: nahi mila/).first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('2 koshishein save hain')).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Ank CSV file mein save karein' }).click()
+  const csv = await (await download).createReadStream().then(async (s) => {
+    let text = ''
+    for await (const chunk of s) text += chunk
+    return text
+  })
+  const [, genuine, impostor] = csv.trim().split('\n')
+  expect(genuine).toMatch(/,1,1,1,/)
+  expect(impostor).toMatch(/,1,2,0,.*,mismatch,/)
+  // No audio is kept by the field test.
+  const clips = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const req = indexedDB.open('zubaan')
+        req.onsuccess = () => {
+          const db = req.result
+          if (!db.objectStoreNames.contains('recordings')) return resolve(0)
+          const count = db.transaction('recordings').objectStore('recordings').count()
+          count.onsuccess = () => resolve(count.result)
+        }
+        req.onerror = () => resolve(0)
+      }),
+  )
+  expect(clips).toBe(0)
 })

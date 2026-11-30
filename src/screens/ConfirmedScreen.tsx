@@ -1,6 +1,7 @@
 import { Pause, Play } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../components/Button'
+import { TermIcon } from '../components/TermIcon'
 import { HoldButton, ScreenHeading, SpeakButton, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
 import { buildReadback, fieldLabel, formatRate, formatTimestamp } from '../i18n/format'
@@ -17,7 +18,7 @@ import { normalisePhone } from '../services/share/whatsapp'
 import { cancelSpeech, speak } from '../services/speech/synthesis'
 import { getRecording } from '../services/storage/audioStore'
 import type { PactMeta } from '../services/storage/local'
-import type { ConsentRecord, Party, SealedPact } from '../types/pact'
+import type { ConsentRecord, DraftField, Party, SealedPact } from '../types/pact'
 
 interface ConfirmedScreenProps {
   pact: SealedPact
@@ -133,14 +134,14 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
   }
 
   const settlement = contract.settlement_day === null ? t('settlementLaterValue', language) : contract.settlement_day === PENDING_TERM ? PENDING_TERM : contract.settlement_day
-  const terms: [string, string][] = [
-    [fieldLabel('worker_name', language), contract.worker_name ?? '—'],
-    [fieldLabel('employer_name', language), contract.employer_name ?? '—'],
-    [fieldLabel('trade', language), contract.trade],
-    [fieldLabel('rate_amount', language), formatRate(contract.rate_amount, contract.rate_unit, pact.language) ?? '—'],
-    [fieldLabel('duration', language), contract.duration],
-    [fieldLabel('settlement_day', language), settlement],
-    [fieldLabel('perks', language), contract.perks.join(', ') || '—'],
+  const terms: [DraftField, string][] = [
+    ['worker_name', contract.worker_name ?? '—'],
+    ['employer_name', contract.employer_name ?? '—'],
+    ['trade', contract.trade],
+    ['rate_amount', formatRate(contract.rate_amount, contract.rate_unit, pact.language) ?? '—'],
+    ['duration', contract.duration],
+    ['settlement_day', settlement],
+    ['perks', contract.perks.join(', ') || '—'],
   ]
 
   if (practice) {
@@ -170,9 +171,10 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
           <Txt k="termsHeading" />
         </h2>
         <dl className="flex flex-col gap-1 text-lg">
-          {terms.map(([name, value]) => (
-            <div key={name}>
-              <dt className="inline font-semibold">{name}: </dt>
+          {terms.map(([field, value]) => (
+            <div key={field} className="flex items-center gap-2">
+              <TermIcon field={field} trade={contract.trade} />
+              <dt className="inline font-semibold">{fieldLabel(field, language)}: </dt>
               <dd className="inline">{value}</dd>
             </div>
           ))}

@@ -10,6 +10,8 @@ import { speak } from '../services/speech/synthesis'
 
 interface EditableFieldProps {
   labelKey: LabelKey
+  /** Picture for the term (shown before the label), so the row can be recognised without reading. */
+  icon?: ReactNode
   display: string | null
   missing: boolean
   mandatory?: boolean
@@ -24,6 +26,7 @@ interface EditableFieldProps {
 /** A tap-to-edit term row on the draft pact. Missing terms are flagged in amber. */
 export function EditableField({
   labelKey,
+  icon,
   display,
   missing,
   mandatory = false,
@@ -66,6 +69,7 @@ export function EditableField({
           <Volume2 className="size-5" aria-hidden />
         </button>
         <button type="button" onClick={open} className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left">
+          {icon}
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold tracking-wide text-amber-800 uppercase">
               {lbl.primary}

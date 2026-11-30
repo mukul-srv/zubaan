@@ -81,7 +81,10 @@ export function useVoiceTurn(language: Language) {
     activeRef.current = false
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = null
-    sessionRef.current?.stop()
+    const session = sessionRef.current
+    session?.stop()
+    // Drain any audio a native engine recorded, so it cannot leak into the next person's clip.
+    void session?.audio?.()
     sessionRef.current = null
     const capture = captureRef.current
     captureRef.current = null
@@ -110,12 +113,15 @@ export function useVoiceTurn(language: Language) {
           settled = true
           if (timerRef.current) clearTimeout(timerRef.current)
           await new Promise((r) => setTimeout(r, reply ? TAIL_MS : 0))
-          sessionRef.current?.stop()
+          const session = sessionRef.current
+          session?.stop()
           sessionRef.current = null
           const capture = captureRef.current
           captureRef.current = null
           const output = capture ? await capture.stop() : null
-          const blob = output?.blob ?? null
+          // Native recognisers own the microphone; they hand over what they recorded after stop().
+          const nativeBlob = !capture && session?.audio ? await session.audio() : null
+          const blob = output?.blob ?? nativeBlob
           let clipId: string | null = null
           if (blob && reply) {
             const id = newId()
@@ -137,7 +143,7 @@ export function useVoiceTurn(language: Language) {
             clipId,
             clipDigest: clipId ? await digestBlob(blob) : null,
             signature,
-            audioAvailable: !!capture || !!testHook,
+            audioAvailable: !!capture || !!nativeBlob || !!testHook,
             micError,
           })
         }

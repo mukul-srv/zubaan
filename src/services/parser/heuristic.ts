@@ -85,18 +85,24 @@ interface RateResult {
   token: NumberToken | null
 }
 
-function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
-  const candidates = ctx.numbers.filter(
-    (n) => n.value >= 50 && !excluded.includes(n) && (hasCurrency(ctx, n) || unitNear(ctx, n) !== null),
-  )
-  if (candidates.length === 0) return { amount: null, unit: null, token: null }
+function wageCandidates(ctx: Context, excluded: NumberToken[]): NumberToken[] {
+  return ctx.numbers.filter((n) => n.value >= 50 && !excluded.includes(n) && (hasCurrency(ctx, n) || unitNear(ctx, n) !== null))
+}
 
-  const agreed = candidates.filter((n) => {
+function agreedCandidates(ctx: Context, candidates: NumberToken[]): NumberToken[] {
+  return candidates.filter((n) => {
     const sentenceEnd = ctx.text.indexOf(' . ', n.end)
     const tail = ctx.text.slice(n.end, sentenceEnd === -1 ? undefined : sentenceEnd)
     const head = ctx.text.slice(Math.max(0, n.start - 20), n.start)
     return AGREEMENT_CUE.test(tail) || AGREEMENT_CUE.test(head) || NATIVE_AGREEMENT.test(tail) || NATIVE_AGREEMENT.test(head)
   })
+}
+
+function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
+  const candidates = wageCandidates(ctx, excluded)
+  if (candidates.length === 0) return { amount: null, unit: null, token: null }
+
+  const agreed = agreedCandidates(ctx, candidates)
   const chosen = (agreed.length > 0 ? agreed : candidates)[(agreed.length > 0 ? agreed : candidates).length - 1]
 
   let unit = unitNear(ctx, chosen)
@@ -339,6 +345,44 @@ function extractNames(original: string): { worker: string | null; employer: stri
  * Deterministic entity extraction for Hinglish, Devanagari Hindi and English
  * transcripts. Values that were not spoken are returned as null.
  */
+/** A counter-offer is answered with a no ('700 chalega? Nahi sahab...'). */
+const REJECTION = /(^|\s)(nahi|nahin|nai|no|nope|mat)(\s|$)/
+
+export interface AmountOption {
+  value: number
+  /** A few words around where the amount was said, so people recognise the moment. */
+  quote: string
+}
+
+/**
+ * Normal haggling ("900? 700? ... 800 pakka") is not a conflict: one amount was agreed. It IS a conflict when
+ * two different amounts were each said with an agreement word, or several amounts were said and none was agreed.
+ * Returns the distinct amounts (in the order first said) or null.
+ */
+export function findAmountConflict(transcript: string, language: Language): AmountOption[] | null {
+  const text = normalizeForParsing(transcript)
+  const ctx: Context = { text, numbers: findNumbers(text), language }
+  const candidates = wageCandidates(ctx, advanceTokens(ctx))
+  // Stricter than the parser's pick: an amount's own words end where the next amount starts, and an offer
+  // answered with "nahi / no" is a rejected offer, not an agreement.
+  const agreed = candidates.filter((n) => {
+    const next = ctx.numbers.find((m) => m.start > n.end)
+    const sentenceEnd = ctx.text.indexOf(' . ', n.end)
+    const stop = Math.min(next ? next.start : Infinity, sentenceEnd === -1 ? Infinity : sentenceEnd)
+    const tail = ctx.text.slice(n.end, Number.isFinite(stop) ? stop : undefined)
+    const head = ctx.text.slice(Math.max(0, n.start - 20), n.start)
+    const cue = AGREEMENT_CUE.test(tail) || AGREEMENT_CUE.test(head) || NATIVE_AGREEMENT.test(tail) || NATIVE_AGREEMENT.test(head)
+    return cue && !REJECTION.test(tail)
+  })
+  const pool = agreed.length > 0 ? agreed : candidates
+  const distinct = [...new Map(pool.map((n) => [Math.round(n.value), n])).values()]
+  if (distinct.length < 2) return null
+  return distinct.map((n) => ({
+    value: Math.round(n.value),
+    quote: [...wordsBefore(text, n.start, 4), text.slice(n.start, n.end), ...wordsAfter(text, n.end, 4)].join(' ').trim(),
+  }))
+}
+
 export function parseHeuristic(transcript: string, language: Language): PactDraft {
   const text = normalizeForParsing(transcript)
   const ctx: Context = { text, numbers: findNumbers(text), language }

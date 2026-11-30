@@ -1,9 +1,10 @@
 import type { Language } from '../types/pact'
 import { localize, type Localized } from './languages'
+import { LOCALES } from './locales'
 
 /**
- * Copy for the restructured flow. Core languages are complete; other Indian languages fall back to
- * English until translated (tracked in docs/ux/STATE.md).
+ * Copy for the restructured flow. Hinglish, Hindi and English live here; the other Indian languages are in
+ * ./locales (machine-translated, awaiting native-speaker review). Missing keys fall back to English.
  */
 const T = {
   // Shell
@@ -405,13 +406,137 @@ const T = {
     english: 'If the phone asks, tap "Allow". If you refuse, you can turn it on later in phone settings.',
   },
   next: { hinglish: 'Aage', hindi: 'आगे', english: 'Next' },
+
+  // Notices from the state machine
+  micBlockedTitle: { hinglish: 'Mic band hai', hindi: 'माइक बंद है', english: 'Microphone is blocked' },
+  micBlockedBody: {
+    hinglish: 'Phone ki settings mein Zubaan ko mic ki anumati dein, phir "Mic dobara try karein" dabayein.',
+    hindi: 'फ़ोन की सेटिंग्स में ज़ुबान को माइक की अनुमति दें, फिर "माइक दोबारा चालू करें" दबाएँ।',
+    english: 'Allow the microphone for Zubaan in phone settings, then tap "Try mic again".',
+  },
+  micUnsupportedTitle: { hinglish: 'Is browser mein awaaz-pehchaan nahi', hindi: 'इस ब्राउज़र में आवाज़-पहचान नहीं', english: 'Speech recognition is not available here' },
+  micUnsupportedBody: {
+    hinglish: 'Chrome ya Safari mein kholein. Tab tak Practice kar sakte hain.',
+    hindi: 'Chrome या Safari में खोलें। तब तक अभ्यास कर सकते हैं।',
+    english: 'Open in Chrome or Safari. You can practise meanwhile.',
+  },
+  micErrorTitle: { hinglish: 'Mic shuru nahi hua', hindi: 'माइक शुरू नहीं हुआ', english: 'Microphone failed to start' },
+  micErrorBody: { hinglish: 'Dobara koshish karein.', hindi: 'दोबारा कोशिश करें।', english: 'Please try again.' },
+  undoTitle: { hinglish: 'Ruk gaya', hindi: 'रुक गया', english: 'Stopped' },
+  undoBody: {
+    hinglish: 'Samjhauta pakka nahi hua. Dono ko dobara Haan kehna hoga.',
+    hindi: 'समझौता पक्का नहीं हुआ। दोनों को दोबारा हाँ कहना होगा।',
+    english: 'Nothing was saved. Both need to say yes again.',
+  },
+  aiNotice: { hinglish: 'AI ki chetavni', hindi: 'AI की चेतावनी', english: 'AI warning' },
+  storageFull: {
+    hinglish: 'Phone ki jagah bhar gayi hai — backup lekar jagah khaali karein.',
+    hindi: 'फ़ोन की जगह भर गई है — बैकअप लेकर जगह ख़ाली करें।',
+    english: 'Phone storage is full — take a backup and free some space.',
+  },
+  dismiss: { hinglish: 'Band karein', hindi: 'बंद करें', english: 'Dismiss' },
+  languageGroup: { hinglish: 'Bhasha', hindi: 'भाषा', english: 'Language' },
+
+  // Understanding settings
+  modeAuto: { hinglish: 'Auto — phone ka AI pehle', hindi: 'ऑटो — फ़ोन का AI पहले', english: 'Auto — phone AI first' },
+  modeAutoDetail: {
+    hinglish: 'Phone ka apna AI samjhega; na ho to cloud (key ho to), phir seedhe niyam.',
+    hindi: 'फ़ोन का अपना AI समझेगा; न हो तो क्लाउड (की हो तो), फिर सीधे नियम।',
+    english: "The phone's own AI understands first; otherwise cloud (if a key is set), then simple rules.",
+  },
+  modeBasic: { hinglish: 'Sirf seedhe niyam', hindi: 'सिर्फ़ सीधे नियम', english: 'Simple rules only' },
+  modeBasicDetail: { hinglish: 'Hamesha offline niyam.', hindi: 'हमेशा ऑफ़लाइन नियम।', english: 'Always offline rules.' },
+  onThisDevice: { hinglish: 'Is device par', hindi: 'इस डिवाइस पर', english: 'On this device' },
+  noOnDeviceAi: {
+    hinglish: 'Yahan on-device AI nahi — seedhe niyam (ya key ho to cloud) use honge.',
+    hindi: 'यहाँ ऑन-डिवाइस AI नहीं — सीधे नियम (या की हो तो क्लाउड) इस्तेमाल होंगे।',
+    english: 'No on-device AI here — simple rules (or cloud with a key) will be used.',
+  },
+  statusAvailable: { hinglish: 'Taiyaar', hindi: 'तैयार', english: 'Ready' },
+  statusDownloadable: { hinglish: 'Download karna hoga', hindi: 'डाउनलोड करना होगा', english: 'Needs download' },
+  statusDownloading: { hinglish: 'Download ho raha hai', hindi: 'डाउनलोड हो रहा है', english: 'Downloading' },
+  statusUnavailable: { hinglish: 'Uplabdh nahi', hindi: 'उपलब्ध नहीं', english: 'Not available' },
+  reasonDeviceNotEligible: { hinglish: 'Yeh device Apple Intelligence support nahi karta', hindi: 'यह डिवाइस Apple Intelligence सपोर्ट नहीं करता', english: 'This device does not support Apple Intelligence' },
+  reasonAiNotEnabled: { hinglish: 'Settings → Apple Intelligence chalu karein', hindi: 'सेटिंग्स → Apple Intelligence चालू करें', english: 'Turn on Apple Intelligence in Settings' },
+  reasonModelNotReady: { hinglish: 'Model abhi taiyaar ho raha hai', hindi: 'मॉडल अभी तैयार हो रहा है', english: 'The model is still preparing' },
+  reasonUnsupported: { hinglish: 'Is phone mein Gemini Nano nahi hai', hindi: 'इस फ़ोन में Gemini Nano नहीं है', english: 'This phone does not support Gemini Nano' },
+  reasonRequiresIos26: { hinglish: 'iOS 26 aur Apple Intelligence wala iPhone chahiye', hindi: 'iOS 26 और Apple Intelligence वाला iPhone चाहिए', english: 'Needs an iPhone with iOS 26 and Apple Intelligence' },
+  reasonPluginError: { hinglish: 'Phone ke AI se baat nahi ho paayi', hindi: 'फ़ोन के AI से बात नहीं हो पाई', english: 'Could not reach the on-device AI' },
+  reasonKeyNotSet: { hinglish: 'Key nahi daali', hindi: 'की नहीं डाली', english: 'Key not set' },
+  downloadNano: { hinglish: 'Gemini Nano download karein', hindi: 'Gemini Nano डाउनलोड करें', english: 'Download Gemini Nano' },
+  cloudOff: { hinglish: 'Cloud band', hindi: 'क्लाउड बंद', english: 'Cloud off' },
+  cloudOptional: { hinglish: 'Cloud AI (zaroori nahi)', hindi: 'क्लाउड AI (ज़रूरी नहीं)', english: 'Cloud AI (optional)' },
+  keySet: { hinglish: 'Key daali hui hai', hindi: 'की डाली हुई है', english: 'Key is set' },
+  keyNotSet: { hinglish: 'Key nahi daali — seedhe niyam use honge', hindi: 'की नहीं डाली — सीधे नियम इस्तेमाल होंगे', english: 'Key not set — simple rules will be used' },
+  ok: { hinglish: 'Theek hai', hindi: 'ठीक है', english: 'OK' },
+
+  // AI panel and engine places
+  aiReadTerms: { hinglish: 'Shartein AI ne padhi hain, neeche dekhein.', hindi: 'शर्तें AI ने पढ़ी हैं, नीचे देखें।', english: 'The terms were read by AI and are shown below.' },
+  whereOnPhone: { hinglish: 'aapke phone par', hindi: 'आपके फ़ोन पर', english: 'on your phone' },
+  whereOnComputer: { hinglish: 'is computer par', hindi: 'इस कंप्यूटर पर', english: 'on this computer' },
+  whereCloud: { hinglish: 'cloud mein', hindi: 'क्लाउड में', english: 'in the cloud' },
+  whereOffline: { hinglish: 'offline', hindi: 'ऑफ़लाइन', english: 'offline' },
+
+  // Term suggestions (options separated by |)
+  durationSuggestions: {
+    hinglish: '1 din|3 din|1 hafta|1 mahina|Lagatar (mahina-dar-mahina)',
+    hindi: '1 दिन|3 दिन|1 हफ़्ता|1 महीना|लगातार (महीने-दर-महीने)',
+    english: '1 day|3 days|1 week|1 month|Ongoing (month-to-month)',
+  },
+  settlementSuggestions: {
+    hinglish: 'Roz shaam (rozana)|Har Shanivar|Kaam khatam hone par|Har mahine ki 1 tareekh',
+    hindi: 'रोज़ शाम|हर शनिवार|काम पूरा होने पर|हर महीने की 1 तारीख',
+    english: 'Every evening (daily)|Every Saturday|On job completion|1st of every month',
+  },
+
+  // Background listening notification
+  keepaliveTitle: { hinglish: 'Zubaan sun raha hai', hindi: 'ज़ुबान सुन रहा है', english: 'Zubaan is listening' },
+  keepaliveBody: { hinglish: 'Baatcheet record ho rahi hai. Rokne ke liye app kholein.', hindi: 'बातचीत रिकॉर्ड हो रही है। रोकने के लिए ऐप खोलें।', english: 'Recording the conversation. Open the app to stop.' },
+
+  // Conflicting amounts
+  conflictTitle: { hinglish: 'Do alag rakam boli gayi — kaunsi sahi hai?', hindi: 'दो अलग रकम बोली गईं — कौन-सी सही है?', english: 'Two different amounts were said — which is right?' },
+  conflictHint: {
+    hinglish: 'Dono milkar sahi rakam chunein. Chunne ke baad hi aage badh sakte hain.',
+    hindi: 'दोनों मिलकर सही रकम चुनें। चुनने के बाद ही आगे बढ़ सकते हैं।',
+    english: 'Choose the right amount together. You can continue only after choosing.',
+  },
+  conflictHeardAt: { hinglish: 'baat mein bola gaya: "{quote}"', hindi: 'बात में बोला गया: "{quote}"', english: 'said in the conversation: "{quote}"' },
+  conflictBlocker: { hinglish: 'sahi rakam', hindi: 'सही रकम', english: 'the right amount' },
+
+  // Voice match field test
+  vtOpen: { hinglish: 'Awaaz-pehchaan jaanch (field test)', hindi: 'आवाज़-पहचान जाँच (फ़ील्ड टेस्ट)', english: 'Voice match test (field test)' },
+  vtTitle: { hinglish: 'Awaaz-pehchaan jaanch', hindi: 'आवाज़-पहचान जाँच', english: 'Voice match test' },
+  vtIntro: {
+    hinglish: 'Do log baari-baari bolein. Har koshish ke ank sirf is phone par save hote hain, taaki asli logon ke saath awaaz-pehchaan ko jaancha ja sake. Recording save nahi hoti.',
+    hindi: 'दो लोग बारी-बारी बोलें। हर कोशिश के अंक सिर्फ़ इस फ़ोन पर सेव होते हैं, ताकि असली लोगों के साथ आवाज़-पहचान को जाँचा जा सके। रिकॉर्डिंग सेव नहीं होती।',
+    english: 'Two people take turns speaking. Each attempt stores only its scores on this phone, so voice matching can be checked with real people. No recording is kept.',
+  },
+  vtPerson: { hinglish: 'Vyakti {n}', hindi: 'व्यक्ति {n}', english: 'Person {n}' },
+  vtEnrol: { hinglish: '{who}: apna naam boliye aur "haan" kahiye', hindi: '{who}: अपना नाम बोलिए और "हाँ" कहिए', english: '{who}: say your name and "yes"' },
+  vtTry: { hinglish: '{who} bolein: "Haan, main sehmat hoon"', hindi: '{who} बोलें: "हाँ, मैं सहमत हूँ"', english: '{who} says: "Yes, I agree"' },
+  vtResult: { hinglish: '{who} ki koshish: {verdict} (apni awaaz {own}, doosri {other})', hindi: '{who} की कोशिश: {verdict} (अपनी आवाज़ {own}, दूसरी {other})', english: "{who}'s attempt: {verdict} (own voice {own}, other {other})" },
+  vtMatch: { hinglish: 'mila', hindi: 'मिला', english: 'matched' },
+  vtMismatch: { hinglish: 'nahi mila', hindi: 'नहीं मिला', english: 'not matched' },
+  vtShort: { hinglish: 'bahut chhota', hindi: 'बहुत छोटा', english: 'too short' },
+  vtSame: { hinglish: 'Dono naam-awaaz ki samanta: {s}', hindi: 'दोनों आवाज़ों की समानता: {s}', english: 'Similarity of the two enrolled voices: {s}' },
+  vtCount: { hinglish: '{n} koshishein save hain', hindi: '{n} कोशिशें सेव हैं', english: '{n} attempts saved' },
+  vtExport: { hinglish: 'Ank CSV file mein save karein', hindi: 'अंक CSV फ़ाइल में सेव करें', english: 'Save scores as a CSV file' },
+  vtClear: { hinglish: 'Saare ank mitaayein', hindi: 'सारे अंक मिटाएँ', english: 'Delete all scores' },
+  vtRestart: { hinglish: 'Naye do log', hindi: 'नए दो लोग', english: 'New pair of people' },
+  vtNoAudio: {
+    hinglish: 'Is phone par awaaz record nahi ho sakti, isliye jaanch nahi ho sakti.',
+    hindi: 'इस फ़ोन पर आवाज़ रिकॉर्ड नहीं हो सकती, इसलिए जाँच नहीं हो सकती।',
+    english: 'This phone cannot record the audio, so the test cannot run.',
+  },
 } satisfies Record<string, Localized>
 
 export type UiKey = keyof typeof T
 
+export const UI_KEYS = Object.keys(T) as UiKey[]
+
 /** Localised UI copy with simple {placeholder} substitution. */
 export function t(key: UiKey, language: Language, vars: Record<string, string | number> = {}): string {
-  let text = localize(T[key] as Localized, language)
+  let text = LOCALES[language]?.ui[key] ?? localize(T[key] as Localized, language)
   for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, String(value))
   return text
 }

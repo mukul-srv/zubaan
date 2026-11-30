@@ -95,7 +95,7 @@ export function loadPacts(): SealedPact[] {
 /** Saves a sealed pact. Throws when storage is full so sealing reports failure instead of losing data. */
 export function savePact(pact: SealedPact): SealedPact[] {
   const pacts = [pact, ...loadPacts().filter((p) => p.id !== pact.id)]
-  if (!writeJson(PACTS_KEY, pacts)) throw new Error('Phone storage is full — take a backup and free space. / Storage bhar gaya hai.')
+  if (!writeJson(PACTS_KEY, pacts)) throw new Error('storageFull')
   return pacts
 }
 

@@ -166,6 +166,32 @@ describe('pact state machine', () => {
   })
 })
 
+describe('conflicting amounts', () => {
+  const conflicted = () => {
+    let m = pactReducer(initialMachine, { type: 'START', source: 'mic', presetId: null, at: 0 })
+    m = pactReducer(m, { type: 'ENROLLED', recordingConsent, voices: { worker: null, employer: null }, at: 1 })
+    m = pactReducer(m, { type: 'FINISH', capture: { ...capture, transcript: 'Roz ka 800 rupaye pakka. Nahi, 900 rupaye roz pakka.' } })
+    return pactReducer(m, parsed({ ...completeDraft, rate_amount: 900 }))
+  }
+
+  it('blocks agreeing until one of the spoken amounts is chosen', () => {
+    let m = conflicted()
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.amountConflict?.map((o) => o.value)).toEqual([800, 900])
+    expect(pactReducer(m, { type: 'PROCEED' }).state.status).toBe('CHECK')
+    expect(pactReducer(m, { type: 'CHOOSE_AMOUNT', value: 1234 })).toBe(m)
+    m = pactReducer(m, { type: 'CHOOSE_AMOUNT', value: 800 })
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.draft.rate_amount).toBe(800)
+    expect(pactReducer(m, { type: 'PROCEED' }).state.status).toBe('AGREE')
+  })
+
+  it('typing the wage by hand also settles it', () => {
+    const m = pactReducer(conflicted(), { type: 'EDIT', edit: { field: 'rate_amount', value: 850 } })
+    expect(pactReducer(m, { type: 'PROCEED' }).state.status).toBe('AGREE')
+  })
+})
+
 describe('renewal', () => {
   const old: PactContract = {
     worker_name: 'Ramesh',

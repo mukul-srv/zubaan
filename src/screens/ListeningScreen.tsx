@@ -8,7 +8,6 @@ import { Waveform } from '../components/Waveform'
 import { useLiveCapture } from '../hooks/useLiveCapture'
 import { useSessionKeepAlive } from '../hooks/useSessionKeepAlive'
 import { label } from '../i18n/labels'
-import { localize, type Localized } from '../i18n/languages'
 import { t } from '../i18n/ui'
 import type { MicFailure } from '../machine/pactMachine'
 import type { CaptureResult, CaptureSource, Language } from '../types/pact'
@@ -24,12 +23,6 @@ interface ListeningScreenProps {
   onFinish: (capture: CaptureResult) => void
   onCancel: () => void
   onMicFailure: (kind: MicFailure) => void
-}
-
-const KEEPALIVE_TEXT: Localized<{ title: string; body: string }> = {
-  hinglish: { title: 'Zubaan sun raha hai', body: 'Baatcheet record ho rahi hai. Rokne ke liye app kholein.' },
-  hindi: { title: 'ज़ुबान सुन रहा है', body: 'बातचीत रिकॉर्ड हो रही है। रोकने के लिए ऐप खोलें।' },
-  english: { title: 'Zubaan is listening', body: 'Recording the conversation. Open the app to stop.' },
 }
 
 /** Discarding a recording longer than this asks for confirmation first. */
@@ -66,7 +59,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
     onConversationEnd: () => void complete(),
   })
 
-  useSessionKeepAlive(!isDemo && !finishing, localize(KEEPALIVE_TEXT, language))
+  useSessionKeepAlive(!isDemo && !finishing, { title: t('keepaliveTitle', language), body: t('keepaliveBody', language) })
 
   useEffect(() => {
     announce(t('listeningTitle', language))
@@ -157,7 +150,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
         </Button>
         {isDemo && live.demoDone && (
           <p className="flex items-center gap-2 text-base">
-            <CheckCircle2 className="size-5" aria-hidden /> Demo ✓
+            <CheckCircle2 className="size-5" aria-hidden /> <Txt k="practiceDoneTitle" />
           </p>
         )}
       </section>

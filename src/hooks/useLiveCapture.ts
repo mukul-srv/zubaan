@@ -96,6 +96,8 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
   const recognitionActive = useRef(false)
   const captureRef = useRef<AudioCapture | null>(null)
   const sessionRef = useRef<RecognitionSession | null>(null)
+  /** Last recognition session, kept after stop() so native engines can hand over their audio. */
+  const lastSessionRef = useRef<RecognitionSession | null>(null)
   const startRecognitionRef = useRef<() => void>(() => undefined)
   const demoWords = useRef<string[]>([])
   const demoIndex = useRef(0)
@@ -167,7 +169,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
     const startRecognition = () => {
       recognitionActive.current = true
       sessionRef.current?.stop()
-      sessionRef.current = engine.start(lang, {
+      sessionRef.current = lastSessionRef.current = engine.start(lang, {
         onResult: (text, partial) => {
           if (cancelled) return
           setFinal(`${baseRef.current} ${text}`.trim())
@@ -268,6 +270,8 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
       timers.forEach(clearInterval)
       sessionRef.current?.stop()
       sessionRef.current = null
+      // Cancelled before finish(): drain native audio so it is not attributed to the next session.
+      if (!finishedRef.current) void lastSessionRef.current?.audio?.()
       cancelSpeech()
       if (captureRef.current) {
         void captureRef.current.stop()
@@ -305,9 +309,10 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
     const transcript = `${finalRef.current} ${interimRef.current}`.replace(/\s+/g, ' ').trim()
     const capture = captureRef.current
     captureRef.current = null
-    if (!capture) return { transcript, source, recordingId: null, peaks: syntheticPeaks(transcript), durationMs }
-
-    const output = await capture.stop()
+    const output = capture
+      ? await capture.stop()
+      : { blob: (await lastSessionRef.current?.audio?.()) ?? null, peaks: syntheticPeaks(transcript), durationMs }
+    lastSessionRef.current = null
     let recordingId: string | null = null
     if (output.blob && callbacks.current.keepAudio !== false) {
       const id = newId()

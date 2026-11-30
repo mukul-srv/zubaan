@@ -1,6 +1,7 @@
 import type { Language, ParserEngine } from '../types/pact'
 import { INDIC_LABELS } from './indicLabels'
 import { localize, type Localized } from './languages'
+import { LOCALES } from './locales'
 
 export type LabelSet = Localized
 
@@ -83,7 +84,7 @@ export const LABELS = {
 export type LabelKey = keyof typeof LABELS
 
 export function label(key: LabelKey, language: Language): string {
-  const translated = (INDIC_LABELS[language] as Partial<Record<LabelKey, string>> | undefined)?.[key]
+  const translated = LOCALES[language]?.labels[key] ?? (INDIC_LABELS[language] as Partial<Record<LabelKey, string>> | undefined)?.[key]
   return translated ?? localize(LABELS[key] as LabelSet, language)
 }
 
@@ -97,23 +98,24 @@ export function bilingual(key: LabelKey, language: Language): { primary: string;
   return { primary, secondary: primary === LABELS[key].english ? '' : LABELS[key].english }
 }
 
-export const ENGINE_LABELS: Record<ParserEngine, { name: string; where: LabelSet }> = {
+/** Engine display name, and where it runs (a copy key in src/i18n/ui.ts). */
+export const ENGINE_LABELS: Record<ParserEngine, { name: string; where: 'whereOnPhone' | 'whereOnComputer' | 'whereCloud' | 'whereOffline' }> = {
   'apple-intelligence': {
     name: 'Apple Intelligence',
-    where: { hinglish: 'aapke phone par', hindi: 'आपके फ़ोन पर', english: 'on your phone' },
+    where: 'whereOnPhone',
   },
   'gemini-nano': {
     name: 'Gemini Nano',
-    where: { hinglish: 'aapke phone par', hindi: 'आपके फ़ोन पर', english: 'on your phone' },
+    where: 'whereOnPhone',
   },
   'chrome-ai': {
     name: 'Chrome AI (Gemini Nano)',
-    where: { hinglish: 'is computer par', hindi: 'इस कंप्यूटर पर', english: 'on this computer' },
+    where: 'whereOnComputer',
   },
-  groq: { name: 'Groq · Llama 3.3', where: { hinglish: 'cloud mein', hindi: 'क्लाउड में', english: 'in the cloud' } },
-  openai: { name: 'OpenAI · GPT-4o mini', where: { hinglish: 'cloud mein', hindi: 'क्लाउड में', english: 'in the cloud' } },
+  groq: { name: 'Groq · Llama 3.3', where: 'whereCloud' },
+  openai: { name: 'OpenAI · GPT-4o mini', where: 'whereCloud' },
   heuristic: {
     name: 'Basic niyam / rules',
-    where: { hinglish: 'offline', hindi: 'ऑफ़लाइन', english: 'offline' },
+    where: 'whereOffline',
   },
 }

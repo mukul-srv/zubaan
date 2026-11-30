@@ -33,6 +33,7 @@ import { ParsingScreen } from './screens/ParsingScreen'
 import { PracticeScreen } from './screens/PracticeScreen'
 import { SealingScreen } from './screens/SealingScreen'
 import { VerifyScreen } from './screens/VerifyScreen'
+import { VoiceTestScreen } from './screens/VoiceTestScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { digestBlob, sealPact } from './services/certificate/seal'
 import type { ShareVia } from './services/share/platform'
@@ -54,7 +55,7 @@ import {
 } from './services/storage/local'
 import type { SealedPact } from './types/pact'
 
-type View = 'session' | 'agreements' | 'verify' | 'practice'
+type View = 'session' | 'agreements' | 'verify' | 'practice' | 'voicetest'
 
 interface SavedDraft {
   v: 1
@@ -207,7 +208,11 @@ export default function App() {
       } catch (error) {
         dispatch({
           type: 'SEAL_FAILED',
-          notice: { tone: 'error', title: t('sealFailed', language), body: error instanceof Error ? error.message : '' },
+          notice: {
+            tone: 'error',
+            title: t('sealFailed', language),
+            body: error instanceof Error ? (error.message === 'storageFull' ? t('storageFull', language) : error.message) : '',
+          },
         })
       }
     }, Math.max(0, state.sealAt - Date.now()))
@@ -302,6 +307,8 @@ export default function App() {
     )
   } else if (view === 'verify') {
     body = <VerifyScreen pacts={pacts} initialCode={initialVerify} onHome={goHome} />
+  } else if (view === 'voicetest') {
+    body = <VoiceTestScreen onHome={goHome} />
   } else if (view === 'practice') {
     body = <PracticeScreen onPick={startPractice} onHome={goHome} />
   } else {
@@ -376,6 +383,7 @@ export default function App() {
             review={state}
             onEdit={handleEdit}
             onSettlementLater={(on) => dispatch({ type: 'SETTLEMENT_LATER', on })}
+            onChooseAmount={(value) => dispatch({ type: 'CHOOSE_AMOUNT', value })}
             onProceed={() => dispatch({ type: 'PROCEED' })}
             onDiscard={discardSession}
           />
@@ -486,6 +494,10 @@ export default function App() {
             onRestored={() => {
               setPacts(loadPacts())
               setMeta(loadMeta())
+            }}
+            onVoiceTest={() => {
+              setSettingsOpen(false)
+              setView('voicetest')
             }}
             onClose={() => setSettingsOpen(false)}
           />

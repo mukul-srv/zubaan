@@ -1,7 +1,6 @@
 import { Plus, ScrollText, X } from 'lucide-react'
 import { useState } from 'react'
 import { RATE_UNIT_OPTIONS, formatRupees, rateUnitLabel } from '../i18n/format'
-import { localize, type Localized } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { usePrefs } from './prefs'
 import { t } from '../i18n/ui'
@@ -9,23 +8,13 @@ import { bilingual } from '../i18n/labels'
 import { isFieldMissing, type FieldEdit } from '../machine/pactMachine'
 import { MANDATORY_FIELDS, type PactDraft } from '../types/pact'
 import { EditableField } from './EditableField'
+import { TermIcon } from './TermIcon'
 
 interface DraftPactCardProps {
   draft: PactDraft
   onEdit: (edit: FieldEdit) => void
 }
 
-const DURATION_SUGGESTIONS: Localized<readonly string[]> = {
-  hinglish: ['1 din', '3 din', '1 hafta', '1 mahina', 'Lagatar (mahina-dar-mahina)'],
-  hindi: ['1 दिन', '3 दिन', '1 हफ़्ता', '1 महीना', 'लगातार (महीने-दर-महीने)'],
-  english: ['1 day', '3 days', '1 week', '1 month', 'Ongoing (month-to-month)'],
-}
-
-const SETTLEMENT_SUGGESTIONS: Localized<readonly string[]> = {
-  hinglish: ['Roz shaam (rozana)', 'Har Shanivar', 'Kaam khatam hone par', 'Har mahine ki 1 tareekh'],
-  hindi: ['रोज़ शाम', 'हर शनिवार', 'काम पूरा होने पर', 'हर महीने की 1 तारीख'],
-  english: ['Every evening (daily)', 'Every Saturday', 'On job completion', '1st of every month'],
-}
 
 const isMandatory = (field: keyof PactDraft) => (MANDATORY_FIELDS as readonly string[]).includes(field)
 
@@ -110,9 +99,10 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
       </header>
 
       <div className="mt-2 flex flex-col gap-1">
-        <EditableField labelKey="trade" {...textField('trade')} />
+        <EditableField labelKey="trade" icon={<TermIcon field="trade" trade={draft.trade} />} {...textField('trade')} />
         <EditableField
           labelKey="rate"
+          icon={<TermIcon field="rate_amount" />}
           display={draft.rate_amount !== null ? formatRupees(draft.rate_amount) : null}
           missing={isFieldMissing(draft, 'rate_amount')}
           mandatory
@@ -148,8 +138,8 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
             </div>
           )}
         />
-        <EditableField labelKey="duration" suggestions={localize(DURATION_SUGGESTIONS, language)} {...textField('duration')} />
-        <EditableField labelKey="settlement" suggestions={localize(SETTLEMENT_SUGGESTIONS, language)} {...textField('settlement_day')} />
+        <EditableField labelKey="duration" icon={<TermIcon field="duration" />} suggestions={t('durationSuggestions', language).split('|')} {...textField('duration')} />
+        <EditableField labelKey="settlement" icon={<TermIcon field="settlement_day" />} suggestions={t('settlementSuggestions', language).split('|')} {...textField('settlement_day')} />
         <PerksEditor perks={draft.perks} onChange={(perks) => onEdit({ field: 'perks', value: perks })} />
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           <EditableField labelKey="worker" {...textField('worker_name')} />

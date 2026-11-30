@@ -40,7 +40,7 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
         </h2>
         <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-900 px-3 text-sm font-semibold text-sky-200">
           <Smartphone className="size-4" aria-hidden />
-          {label.name} · {label.where[language]}
+          {label.name} · {t(label.where, language)}
         </span>
       </div>
 
@@ -80,7 +80,7 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
 
       {empty && (
         <p className="text-base text-slate-300">
-          {language === 'english' ? 'Terms were read by AI and are shown below.' : 'Shartein AI ne padhi hain, neeche dekhein.'}
+          {t('aiReadTerms', language)}
         </p>
       )}
     </section>

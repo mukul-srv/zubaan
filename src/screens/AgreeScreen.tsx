@@ -4,6 +4,7 @@ import { Button } from '../components/Button'
 import { ConfirmDialog, ScreenHeading, SpeakButton, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
 import type { MicErrorKind } from '../services/audio/capture'
+import { TermIcon } from '../components/TermIcon'
 import { useVoiceTurn } from '../hooks/useVoiceTurn'
 import { buildReadback, fieldLabel, formatRate, formatTimestamp } from '../i18n/format'
 import { label } from '../i18n/labels'
@@ -125,19 +126,23 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
           <Txt k="termsHeading" />
         </h2>
         <dl className="grid grid-cols-1 gap-1 text-lg">
-          <div>
+          <div className="flex items-center gap-2">
+            <TermIcon field="trade" trade={draft.trade} />
             <dt className="inline font-semibold">{fieldLabel('trade', language)}: </dt>
             <dd className="inline">{draft.trade}</dd>
           </div>
-          <div>
+          <div className="flex items-center gap-2">
+            <TermIcon field="rate_amount" trade={draft.trade} />
             <dt className="inline font-semibold">{fieldLabel('rate_amount', language)}: </dt>
             <dd className="inline">{formatRate(draft.rate_amount, draft.rate_unit, language)}</dd>
           </div>
-          <div>
+          <div className="flex items-center gap-2">
+            <TermIcon field="duration" trade={draft.trade} />
             <dt className="inline font-semibold">{fieldLabel('duration', language)}: </dt>
             <dd className="inline">{draft.duration}</dd>
           </div>
-          <div>
+          <div className="flex items-center gap-2">
+            <TermIcon field="settlement_day" trade={draft.trade} />
             <dt className="inline font-semibold">{fieldLabel('settlement_day', language)}: </dt>
             <dd className="inline">{draft.settlement_day ?? t('settlementLaterValue', language)}</dd>
           </div>

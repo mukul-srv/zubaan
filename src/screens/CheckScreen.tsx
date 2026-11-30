@@ -17,6 +17,7 @@ interface CheckScreenProps {
   review: ReviewData
   onEdit: (edit: FieldEdit) => void
   onSettlementLater: (on: boolean) => void
+  onChooseAmount: (value: number) => void
   onProceed: () => void
   onDiscard: () => void
 }
@@ -30,10 +31,10 @@ function show(field: DraftField, value: PactDraft | PactContract, language: Para
 }
 
 /** Step 2a: hear what was understood and fix it. Agreeing happens on the next screen. */
-export function CheckScreen({ review, onEdit, onSettlementLater, onProceed, onDiscard }: CheckScreenProps) {
+export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount, onProceed, onDiscard }: CheckScreenProps) {
   const language = useLanguage()
   const { speechRate } = usePrefs()
-  const { draft, insights, engine, tier, settlementLater, capture, renewOf, source } = review
+  const { draft, insights, engine, tier, settlementLater, amountConflict, capture, renewOf, source } = review
   const [speaking, setSpeaking] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
@@ -82,8 +83,12 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onProceed, onDi
 
   const missing = missingMandatory(draft)
   const needsSettlement = !settlementDecided(draft, settlementLater)
-  const ready = readyToAgree(draft, settlementLater)
-  const blockers = [...missing.map((f) => fieldLabel(f, language)), ...(needsSettlement ? [fieldLabel('settlement_day', language)] : [])]
+  const ready = readyToAgree(draft, settlementLater, amountConflict)
+  const blockers = [
+    ...(amountConflict ? [t('conflictBlocker', language)] : []),
+    ...missing.map((f) => fieldLabel(f, language)),
+    ...(needsSettlement ? [fieldLabel('settlement_day', language)] : []),
+  ]
   const namesMissing = isFieldMissing(draft, 'worker_name') || isFieldMissing(draft, 'employer_name')
   const diffs = renewOf ? DIFF_FIELDS.filter((f) => show(f, renewOf.contract, language) !== show(f, draft, language)) : []
 
@@ -135,6 +140,25 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onProceed, onDi
               ))
             )}
           </ul>
+        </section>
+      )}
+
+      {amountConflict && (
+        <section aria-labelledby="conflict-heading" role="group" className="flex flex-col gap-3">
+          <h2 id="conflict-heading" className="text-xl font-bold">
+            <Txt k="conflictTitle" />
+          </h2>
+          <p className="text-lg">
+            <Txt k="conflictHint" />
+          </p>
+          {amountConflict.map((option) => (
+            <Button key={option.value} size="lg" block variant="secondary" onClick={() => onChooseAmount(option.value)}>
+              <span className="flex flex-col">
+                <span>{formatRate(option.value, draft.rate_unit, language)}</span>
+                <span className="text-base">{t('conflictHeardAt', language, { quote: option.quote })}</span>
+              </span>
+            </Button>
+          ))}
         </section>
       )}
 
