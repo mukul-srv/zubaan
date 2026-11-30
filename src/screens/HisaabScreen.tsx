@@ -40,7 +40,7 @@ interface HisaabScreenProps {
   onAppend: (rows: LedgerEntry[]) => void
   onOpenReceipt: () => void
   onPaper: () => void
-  onShare: (h: ReturnType<typeof computeHisaab>) => void
+  onShare: (h: ReturnType<typeof computeHisaab>, via: 'whatsapp' | 'telegram' | 'share' | 'copy') => Promise<void>
   onBack: () => void
 }
 
@@ -48,7 +48,12 @@ interface HisaabScreenProps {
 interface Pending {
   row: NewEntry
   party: Party
+  /** In the confirming party's language (spoken to them). */
   text: string
+  /** In the app's language (what the screen says once it is written). */
+  saved: string
+  /** A work day already written for this day. */
+  duplicate: boolean
 }
 
 type Problem = { key: 'confirmSaidNo' | 'confirmWrongVoice' | 'confirmNoReply'; party: Party } | null
@@ -70,6 +75,7 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
   const [check, setCheck] = useState<ChainCheck | null>(null)
   const [voicesKnown, setVoicesKnown] = useState<boolean | null>(null)
   const [saving, setSaving] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const chainRef = useRef(chain)
   useEffect(() => {
     chainRef.current = chain
@@ -107,7 +113,14 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
     setPending(
       rows.map((r) => {
         const party = confirmer(r)
-        return { row: { ...r, source: 'voice', confirmedBy: null }, party, text: rowText(r, unit, langOf(party)) }
+        const duplicate = r.kind === 'work' && unit === 'per_day' && h.live.some((x) => x.kind === 'work' && x.day === r.day)
+        return {
+          row: { ...r, source: 'voice', confirmedBy: null },
+          party,
+          text: rowText(r, unit, langOf(party)),
+          saved: t('confirmSaved', language, { row: rowText(r, unit, language) }),
+          duplicate,
+        }
       }),
     )
   }
@@ -118,7 +131,8 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
   const ask = async (p: Pending) => {
     setProblem(null)
     const lang = langOf(p.party)
-    const prompt = t('confirmRowAsk', lang, { name: partyName(pact, p.party, lang), row: p.text, day: dayText(p.row.day, lang) })
+    const question = t('confirmRowAsk', lang, { name: partyName(pact, p.party, lang), row: p.text, day: dayText(p.row.day, lang) })
+    const prompt = p.duplicate ? `${t('dupDay', lang, { day: dayText(p.row.day, lang) })} ${question}` : question
     if (voicePrompts) await speak(prompt, { lang: synthesisLang(lang), rate: speechRate })
     const result = await turn.listen('consent', p.party, lang)
     if (result.micError) {
@@ -165,12 +179,11 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
       const row = await buildEntry(pact, chainRef.current, { ...p.row, confirmedBy }, keys)
       chainRef.current = [...chainRef.current, row]
       onAppend([row])
-      const saved = t('confirmSaved', language, { row: rowText(p.row as SpokenEntry, unit, language) })
-      setNotice(saved)
-      announce(saved, { speak: true })
+      setNotice(p.saved)
+      announce(p.saved, { speak: true })
       setPending((rest) => rest.slice(1))
     } catch (error) {
-      setNotice(error instanceof Error && error.message === 'storageFull' ? t('storageFull', language) : String(error))
+      setNotice(error instanceof Error && error.message === 'storageFull' ? t('storageFull', language) : t('saveRetry', language))
     } finally {
       setSaving(false)
     }
@@ -212,6 +225,8 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
         row: { kind: 'void', day: today, voids: target.id, source: 'voice', confirmedBy: null },
         party,
         text: t('rowVoid', langOf(party), { what: entryText(target, chain, unit, langOf(party)) }),
+        saved: t('voidSaved', language, { what: entryText(target, chain, unit, language) }),
+        duplicate: false,
       },
     ])
   }
@@ -327,6 +342,11 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
             {current.text}
           </p>
           <p className="text-base">{dayText(current.row.day, language)}</p>
+          {current.duplicate && (
+            <p role="alert" className="rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-base font-bold">
+              {t('dupDay', language, { day: dayText(current.row.day, language) })}
+            </p>
+          )}
           <p className="text-base">
             <Txt k="confirmWhy" />
           </p>
@@ -385,7 +405,7 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
       {/* Entries */}
       <section aria-labelledby="entries-heading" className="flex flex-col gap-3">
         <h2 id="entries-heading" className="text-lg font-bold">
-          <Txt k="entriesHeading" /> ({h.live.length})
+          <Txt k="entriesHeading" /> ({chain.length})
         </h2>
         {rows.length === 0 ? (
           <p className="text-base">
@@ -410,7 +430,11 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
                     </p>
                   </div>
                   {row.kind !== 'void' && !voided && !current && (
-                    <button type="button" onClick={() => setVoidTarget(row)} className="min-h-10 shrink-0 rounded-md px-2 text-sm font-bold text-rose-400 underline underline-offset-4">
+                    <button
+                      type="button"
+                      aria-label={t('markWrongRow', language, { what: `${entryText(row, chain, unit, language)}, ${dayText(row.day, language)}` })}
+                      onClick={() => setVoidTarget(row)}
+                      className="min-h-10 shrink-0 rounded-md px-2 text-sm font-bold text-rose-400 underline underline-offset-4">
                       <Txt k="markWrong" />
                     </button>
                   )}
@@ -422,9 +446,34 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
       </section>
 
       <nav className="flex flex-col gap-2" aria-label={t('hisaabTitle', language)}>
-        <Button variant="secondary" block onClick={() => onShare(h)} icon={<Send className="size-5" aria-hidden />}>
-          <Txt k="shareStatement" />
-        </Button>
+        {sharing ? (
+          <div className="flex flex-col gap-2 rounded-md border-[3px] border-amber-400 p-3" role="group" aria-label={t('shareStatement', language)}>
+            <p className="font-bold">
+              <Txt k="shareStatement" />
+            </p>
+            {(['whatsapp', 'telegram', 'share', 'copy'] as const).map((via) => (
+              <Button
+                key={via}
+                variant={via === 'whatsapp' ? 'primary' : 'secondary'}
+                block
+                onClick={() =>
+                  void onShare(h, via).then(() => {
+                    if (via === 'copy') setNotice(t('shareCopied', language))
+                  })
+                }
+              >
+                <Txt k={via === 'whatsapp' ? 'viaWhatsapp' : via === 'telegram' ? 'viaTelegram' : via === 'share' ? 'viaShare' : 'shareCopyText'} />
+              </Button>
+            ))}
+            <Button variant="ghost" block onClick={() => setSharing(false)}>
+              <Txt k="close" />
+            </Button>
+          </div>
+        ) : (
+          <Button variant="secondary" block onClick={() => setSharing(true)} icon={<Send className="size-5" aria-hidden />}>
+            <Txt k="shareStatement" />
+          </Button>
+        )}
         <Button variant="secondary" block onClick={onPaper} icon={<FileText className="size-5" aria-hidden />}>
           <Txt k="printPaper" />
         </Button>
@@ -481,10 +530,17 @@ function PaymentDialog({
   const [advance, setAdvance] = useState(defaultAdvance)
   const [day, setDay] = useState(dayKey(new Date()))
   useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
     const dialog = ref.current
     if (dialog && !dialog.open) dialog.showModal()
+    return () => opener?.focus?.()
   }, [])
-  const value = Number(amount.replace(/[^\d]/g, ''))
+  // Whole rupees: "12.5" is rounded, never read as 125; a minus sign or an absurd figure is refused, not "fixed".
+  const cleaned = amount.replace(/[,\s₹]/g, '')
+  const malformed = /-/.test(cleaned) || !/^\d*(\.\d+)?$/.test(cleaned)
+  const parsed = malformed ? 0 : Math.round(Number(cleaned))
+  const tooBig = parsed > 10_000_000
+  const value = tooBig ? 0 : parsed
   const days = [0, 1, 2, 3, 4, 5, 6].map((n) => dayKey(addDays(new Date(), -n)))
   return (
     <dialog
@@ -508,7 +564,7 @@ function PaymentDialog({
         </h2>
         <label className="flex flex-col gap-1 font-bold">
           <Txt k="amountLabel" />
-          <span className="flex items-center gap-2 rounded-md border-[3px] border-amber-400 px-3">
+          <span className="flex items-center gap-2 rounded-md border-[3px] border-amber-400 px-3 focus-within:outline-4 focus-within:outline-offset-2 focus-within:outline-slate-50">
             <span className="text-2xl" aria-hidden>
               ₹
             </span>
@@ -521,6 +577,11 @@ function PaymentDialog({
             />
           </span>
         </label>
+        {(malformed || tooBig) && amount.trim() !== '' && (
+          <p role="alert" className="font-bold text-rose-400">
+            <Txt k={tooBig ? 'amountTooBig' : 'amountWhole'} />
+          </p>
+        )}
         <label className="flex min-h-12 items-center gap-3 text-base">
           <input type="checkbox" checked={advance} onChange={(e) => setAdvance(e.target.checked)} className="size-6" />
           <Txt k="advanceToggle" />

@@ -1,4 +1,5 @@
 import { getRecording } from '../storage/audioStore'
+import { loadVoices } from '../storage/local'
 import { signatureFromBlob, type VoiceSignature } from '../voice/signature'
 import type { Party, SealedPact } from '../../types/pact'
 
@@ -13,6 +14,9 @@ export function pactVoices(pact: SealedPact): Promise<Record<Party, VoiceSignatu
   let found = cache.get(pact.id)
   if (!found) {
     found = (async () => {
+      // Signatures saved when the agreement was sealed; the enrolment clips are the fallback for older agreements.
+      const stored = loadVoices(pact.id)
+      if (stored?.worker && stored.employer) return { worker: stored.worker, employer: stored.employer }
       const load = async (clipId: string | null | undefined) => {
         if (!clipId) return null
         const blob = await getRecording(clipId).catch(() => null)

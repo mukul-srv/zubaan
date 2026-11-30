@@ -51,7 +51,7 @@ export class AudioCapture {
     } catch (error) {
       const name = error instanceof DOMException ? error.name : ''
       if (name === 'NotAllowedError' || name === 'SecurityError') throw new MicError('denied', 'Microphone permission denied')
-      if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'NotSupportedError') throw new MicError('unsupported', 'No microphone found')
+      if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'NotSupportedError') throw new MicError('error', 'No usable microphone')
       throw new MicError('error', error instanceof Error ? error.message : 'Microphone failed')
     }
 

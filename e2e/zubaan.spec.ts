@@ -134,6 +134,13 @@ test.describe('settings and guardrails', () => {
     // Nothing around the lock may reach settings (which could remove the PIN).
     await expect(page.getByRole('button', { name: 'Settings' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Bhasha/ })).toHaveCount(0)
+    // A typed screen address never gets past the lock either.
+    for (const route of ['hisaab', 'agreements', 'receipt', 'ask', 'paper', 'settings']) {
+      await page.goto(`/#/${route}`)
+      await expect(page.getByRole('heading', { level: 1, name: 'Zubaan band hai' })).toBeVisible()
+      await expect(page.getByText(/ZBN-\d{4}-\d{4}/)).toHaveCount(0)
+    }
+    await page.goto('/')
     await page.getByLabel('4 ank ka PIN').fill('9999')
     await page.getByRole('button', { name: 'Kholein' }).click()
     await expect(page.getByRole('alert')).toContainText('PIN galat hai')

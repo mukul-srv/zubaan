@@ -204,7 +204,7 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
               <p className="text-base">
                 <Txt k={result.signed === 'valid' ? 'signLimit' : 'checkLimit'} />
               </p>
-              {statement && <StatementResult statement={statement} />}
+              {statement && <StatementResult statement={statement} text={text} />}
             </>
           )}
         </section>
@@ -217,13 +217,23 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
   )
 }
 
-function StatementResult({ statement }: { statement: Extract<StatementCheck, { status: 'checked' }> }) {
+/** Rupee amounts in the message text that the verified account does not contain (the text can be edited; the code cannot). */
+function statementMismatch(text: string, allowed: Set<number>): string | null {
+  const withoutCode = text.replace(/ZB(?:[01]|H1)\.[A-Za-z0-9_-]+/g, '')
+  const wrong = [...withoutCode.matchAll(/₹\s?([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, ''))).find((n) => n > 0 && !allowed.has(n))
+  return wrong ? `₹${wrong.toLocaleString('en-IN')}` : null
+}
+
+function StatementResult({ statement, text }: { statement: Extract<StatementCheck, { status: 'checked' }>; text: string }) {
   const language = useLanguage()
   const receipt = statement.receipt.payload
   const pact = { ...receipt, recordingId: null, peaks: [], parserEngine: 'heuristic' } as unknown as SealedPact
   const h = computeHisaab(pact, statement.rows.slice(0, statement.chain.verified))
   const unit = receipt.contract.rate_unit
   const { chain } = statement
+  const allowed = new Set<number>([receipt.contract.rate_amount, h.earned, h.paid, h.advances, Math.abs(h.balance), h.rate])
+  for (const r of statement.rows) if (r.amount) allowed.add(r.amount)
+  const mismatch = statementMismatch(text, allowed)
   return (
     <section aria-labelledby="stmt-heading" className="mt-3 flex flex-col gap-2 rounded-md border-[3px] border-amber-400 p-4">
       <h3 id="stmt-heading" className="text-lg font-bold">
@@ -239,6 +249,11 @@ function StatementResult({ statement }: { statement: Extract<StatementCheck, { s
       {statement.local !== 'not-found' && (
         <p className={`text-base ${statement.local === 'differs' ? 'font-bold' : ''}`}>
           <Txt k={statement.local === 'same' ? 'stmtLocalSame' : statement.local === 'longer-here' ? 'stmtLocalLonger' : 'stmtLocalDiffers'} />
+        </p>
+      )}
+      {mismatch && (
+        <p role="alert" className="rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-lg font-bold">
+          {t('messageMismatch', language, { amount: mismatch })}
         </p>
       )}
       <p className="text-xl font-black">{balanceText(h, pact, language)}</p>

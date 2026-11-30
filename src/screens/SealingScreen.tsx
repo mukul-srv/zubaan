@@ -37,7 +37,7 @@ export function SealingScreen({ sealAt, saving, practice, onUndo }: { sealAt: nu
       ) : (
         <>
           <p className="text-xl" aria-hidden>
-            <Txt k="sealingIn" vars={{ n: seconds }} />
+            <Txt k={practice ? 'practiceEndsIn' : 'sealingIn'} vars={{ n: seconds }} />
           </p>
           <Button ref={undoRef} size="lg" block onClick={onUndo}>
             <Txt k="undo" />

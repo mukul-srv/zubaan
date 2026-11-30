@@ -1,4 +1,6 @@
 import type { PresetId } from '../data/presets'
+import { localize } from '../i18n/languages'
+import { DURATION_LABELS } from '../services/parser/dictionaries'
 import { findAmountConflict, type AmountOption } from '../services/parser/heuristic'
 import type { VoiceSignature } from '../services/voice/signature'
 import {
@@ -10,6 +12,7 @@ import {
   type DraftField,
   type ExtractionTier,
   type HistoryEntry,
+  type Language,
   type PactContract,
   type PactDraft,
   type PactInsights,
@@ -98,7 +101,7 @@ export type MachineEvent =
   | { type: 'FINISH'; capture: CaptureResult }
   | { type: 'RELISTEN'; at: number }
   | { type: 'PARSED'; outcome: ParseOutcome }
-  | { type: 'EDIT'; edit: FieldEdit }
+  | { type: 'EDIT'; edit: FieldEdit; language?: Language }
   | { type: 'SETTLEMENT_LATER'; on: boolean }
   | { type: 'CHOOSE_AMOUNT'; value: number }
   | { type: 'PROCEED' }
@@ -213,8 +216,9 @@ function withEnrolledNames(draft: PactDraft, consent: RecordingConsent | null): 
   if (!consent) return draft
   return {
     ...draft,
-    worker_name: draft.worker_name ?? consent.worker.name,
-    employer_name: draft.employer_name ?? consent.employer.name,
+    // What each person said about themselves ("Mera naam Sharma hai") beats a name guessed from the conversation.
+    worker_name: consent.worker.name ?? draft.worker_name,
+    employer_name: consent.employer.name ?? draft.employer_name,
   }
 }
 
@@ -323,11 +327,17 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
     }
     case 'EDIT': {
       if (state.status !== 'CHECK') return machine
-      const draft = { ...state.draft, [event.edit.field]: event.edit.value } as PactDraft
+      let value = event.edit.value
+      if (event.edit.field === 'duration' && typeof value === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(value)) {
+        const n = Number(value)
+        const kind = state.draft.rate_unit === 'per_month' ? 'month' : 'day'
+        value = localize(DURATION_LABELS[kind], event.language ?? 'hinglish')(String(n), n !== 1)
+      }
+      const draft = { ...state.draft, [event.edit.field]: value } as PactDraft
       const show = (v: unknown) => (Array.isArray(v) ? v.join(', ') : v === null || v === undefined || v === '' ? '—' : String(v))
       const history: HistoryEntry[] = [
         ...(state.history ?? []),
-        { kind: 'edit', at: new Date().toISOString(), field: event.edit.field, from: show(state.draft[event.edit.field]), to: show(event.edit.value) },
+        { kind: 'edit', at: new Date().toISOString(), field: event.edit.field, from: show(state.draft[event.edit.field]), to: show(value) },
       ]
       const settlementLater = event.edit.field === 'settlement_day' ? false : state.settlementLater
       // Typing the wage by hand is an explicit choice that settles a conflict.

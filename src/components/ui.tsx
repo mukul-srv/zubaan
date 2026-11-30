@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t, tEnglish, type UiKey } from '../i18n/ui'
-import { speak } from '../services/speech/synthesis'
+import { cancelSpeech, speak } from '../services/speech/synthesis'
 import { Button } from './Button'
 import { usePrefs } from './prefs'
 
@@ -65,13 +65,24 @@ export function SpeakButton({ text, label = 'hear', slow = false }: { text: stri
   const language = useLanguage()
   const { speechRate } = usePrefs()
   const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  // Leaving the screen (or the step) stops what this button started, so it never talks over the next one.
+  useEffect(
+    () => () => {
+      if (busyRef.current) cancelSpeech()
+    },
+    [],
+  )
   return (
     <Button
       variant="secondary"
       disabled={busy}
       onClick={async () => {
         setBusy(true)
+        busyRef.current = true
+        cancelSpeech()
         await speak(text, { lang: synthesisLang(language), rate: slow ? Math.max(0.6, speechRate - 0.3) : speechRate })
+        busyRef.current = false
         setBusy(false)
       }}
       icon={<Volume2 className="size-5" aria-hidden />}

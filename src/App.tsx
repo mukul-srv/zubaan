@@ -46,12 +46,12 @@ const VerifyScreen = lazy(() => import('./screens/VerifyScreen').then((m) => ({ 
 const PaperScreen = lazy(() => import('./screens/PaperScreen').then((m) => ({ default: m.PaperScreen })))
 import { digestBlob, sealPact } from './services/certificate/seal'
 import { deviceKeys, signFingerprint } from './services/receipt/signing'
-import { shareText, type ShareVia } from './services/share/platform'
+import { openUrl, shareText, type ShareVia } from './services/share/platform'
 import { buildDashboard } from './services/ledger/derive'
 import { buildStatement } from './services/ledger/statement'
 import { buildSampleData } from './services/sample/sampleData'
 import { getSpeechEngine } from './services/speech/recognition'
-import { setCloudVoiceEnabled } from './services/speech/cloudVoice'
+import { cloudVoiceSupports, setCloudVoiceEnabled } from './services/speech/cloudVoice'
 import { speak } from './services/speech/synthesis'
 import { deleteRecording, getRecording } from './services/storage/audioStore'
 import {
@@ -59,12 +59,14 @@ import {
   loadLedger,
   removeSampleData,
   saveSampleData,
+  saveVoices,
   clearAllData,
   clearDraft,
   deletePact,
   loadDeleted,
   loadDraft,
   loadMeta,
+  loadSettings,
   loadPacts,
   pactIdExists,
   saveDraft,
@@ -133,10 +135,12 @@ export default function App() {
   /** Demo route from the URL (#/check, #/done, ...): no gating, jump straight to the screen. */
   const [demoRoute, setDemoRoute] = useState<DemoRoute | null>(() => routeFromHash(window.location.hash))
   const machineRef = useRef(machine)
+  const lockedRef = useRef(locked)
   const languageRef = useRef(settings.language)
   const returnToRef = useRef<View>('session')
   useLayoutEffect(() => {
     languageRef.current = settings.language
+    lockedRef.current = locked
     hisaabFromRef.current = hisaabFrom
     machineRef.current = machine
     returnToRef.current = returnTo
@@ -146,17 +150,27 @@ export default function App() {
   const language = settings.language
   const speechSupported = getSpeechEngine().isSupported()
 
+  // The privacy note mentions the natural-voice service only where it really answers (the hosted app), not on a
+  // self-hosted copy without it.
+  const [cloudVoiceLive, setCloudVoiceLive] = useState(false)
   useEffect(() => {
     setCloudVoiceEnabled(settings.naturalVoice)
-  }, [settings.naturalVoice])
+    let live = true
+    if (settings.naturalVoice) void cloudVoiceSupports(synthesisLang(settings.language)).then((ok) => live && setCloudVoiceLive(ok))
+    else setCloudVoiceLive(false)
+    return () => {
+      live = false
+    }
+  }, [settings.naturalVoice, settings.language])
 
-  // Demo routes: every screen reachable by URL, with a sample agreement, no PIN or welcome in the way.
+  // Demo routes: every screen reachable by URL, with a sample agreement and no welcome in the way. The app lock
+  // still applies: with a PIN set, a typed URL never shows anything until the PIN is entered.
   useEffect(() => {
     const apply = async () => {
       const route = routeFromHash(window.location.hash)
       setDemoRoute(route)
       if (!route) return
-      setLocked(false)
+      if (loadSettings().pinHash && lockedRef.current) return
       setSettingsOpen(route === 'settings')
       const viewFor: Partial<Record<DemoRoute, View>> = {
         agreements: 'agreements',
@@ -239,6 +253,13 @@ export default function App() {
     }
   }, [state, savedDraft])
 
+  // Information (not warnings or errors) clears itself so it does not follow people across screens.
+  useEffect(() => {
+    if (notice?.tone !== 'info') return
+    const timer = setTimeout(() => dispatch({ type: 'DISMISS_NOTICE' }), 6000)
+    return () => clearTimeout(timer)
+  }, [notice])
+
   const goHome = useCallback(() => {
     setView('session')
     dispatch({ type: 'RESET' })
@@ -267,7 +288,7 @@ export default function App() {
   }, [])
 
   const handleMicFailure = useCallback((reason: MicFailure) => dispatch({ type: 'MIC_UNAVAILABLE', reason }), [])
-  const handleEdit = useCallback((edit: FieldEdit) => dispatch({ type: 'EDIT', edit }), [])
+  const handleEdit = useCallback((edit: FieldEdit) => dispatch({ type: 'EDIT', edit, language }), [language])
 
   // Seal once the undo window has passed. Practice runs are shown but never saved.
   useEffect(() => {
@@ -299,7 +320,10 @@ export default function App() {
         // Sign the fingerprint with this phone's key so nobody else can remake the receipt with other terms.
         const keys = current.source === 'demo' ? null : await deviceKeys()
         if (keys) pact.signature = await signFingerprint(keys, pact.fingerprint)
-        if (current.source !== 'demo') setPacts(savePact(pact))
+        if (current.source !== 'demo') {
+          setPacts(savePact(pact))
+          saveVoices(pact.id, current.voices)
+        }
         clearDraft()
         setSavedDraft(null)
         dispatch({ type: 'SEALED', pact })
@@ -409,7 +433,7 @@ export default function App() {
         }
       : null
 
-  const gated = !demoRoute && (!settings.onboarded || (locked && !!settings.pinHash))
+  const gated = (!demoRoute && !settings.onboarded) || (locked && !!settings.pinHash)
   const busy = state.status === 'LISTENING' || state.status === 'PARSING' || state.status === 'ENROLL' || state.status === 'SEALING'
   const inSession = state.status !== 'IDLE' && state.status !== 'CONFIRMED'
   const cloudOn = settings.llmProvider !== 'none' && settings.understandingMode !== 'basic'
@@ -417,7 +441,7 @@ export default function App() {
   const privacyNotes = [
     cloudOn ? t('privacyCloud', language, { p: settings.llmProvider }) : t('privacyLocal', language),
     speechNote,
-    ...(settings.naturalVoice ? [t('naturalVoiceNote', language)] : []),
+    ...(settings.naturalVoice && cloudVoiceLive ? [t('naturalVoiceNote', language)] : []),
   ]
   const privacy = privacyNotes.join(' ')
   const replacedIds = new Set(pacts.map((p) => p.replaces).filter((id): id is string => !!id))
@@ -432,10 +456,20 @@ export default function App() {
     view === 'session' && state.status === 'IDLE' ? 'home' : view === 'agreements' || view === 'hisaab' ? 'agreements' : view === 'ask' ? 'ask' : view === 'verify' ? 'check' : null
 
   let body: React.ReactNode
-  if (demoRoute === 'welcome' || (!settings.onboarded && !demoRoute)) {
+  if ((demoRoute === 'welcome' && !(locked && settings.pinHash)) || (!settings.onboarded && !demoRoute)) {
     body = <WelcomeScreen onLanguage={(l) => updateSettings({ language: l })} onDone={() => updateSettings({ onboarded: true })} />
-  } else if (locked && settings.pinHash && !demoRoute) {
-    body = <LockScreen pinHash={settings.pinHash} onUnlock={() => setLocked(false)} />
+  } else if (locked && settings.pinHash) {
+    body = (
+      <LockScreen
+        pinHash={settings.pinHash}
+        onUnlock={() => {
+          setLocked(false)
+          lockedRef.current = false
+          // A screen asked for by URL opens once the PIN is right.
+          if (routeFromHash(window.location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange'))
+        }}
+      />
+    )
   } else if (view === 'agreements') {
     body = (
       <AgreementsScreen
@@ -462,14 +496,16 @@ export default function App() {
             dispatch({ type: 'OPEN_PACT', pact: focusPact })
           }}
           onPaper={() => setView('paper')}
-          onShare={(h) =>
-            void (async () => {
-              const lang = focusPact.recordingConsent?.languages?.worker ?? language
-              await loadLocale(lang)
-              const { text } = await buildStatement(focusPact, ledger[focusPact.id] ?? [], h, lang)
-              await shareText(text)
-            })()
-          }
+          onShare={async (h, via) => {
+            // The statement goes to the worker, so it is written in the worker's language.
+            const lang = focusPact.recordingConsent?.languages?.worker ?? language
+            await loadLocale(lang)
+            const { text } = await buildStatement(focusPact, ledger[focusPact.id] ?? [], h, lang)
+            if (via === 'whatsapp') await openUrl(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`)
+            else if (via === 'telegram') await openUrl(`https://t.me/share/url?url=${encodeURIComponent(t('statementHeader', lang, { id: focusPact.id }))}&text=${encodeURIComponent(text)}`)
+            else if (via === 'copy') await navigator.clipboard?.writeText(text)
+            else await shareText(text)
+          }}
           onBack={() => (hisaabFrom === 'session' ? goHome() : setView(hisaabFrom))}
         />
       ) : (
@@ -655,7 +691,10 @@ export default function App() {
               className="flex min-h-12 items-center gap-2 rounded-md border-2 border-amber-400 px-3 text-slate-200 disabled:opacity-40"
             >
               <Settings className="size-5" aria-hidden />
-              <Txt k="settings" />
+              {/* Icon only on narrow phones, so the header stays one row. */}
+              <span className="sr-only min-[420px]:not-sr-only">
+                <Txt k="settings" />
+              </span>
             </button>
               </>
             )}
@@ -694,6 +733,7 @@ export default function App() {
             onRestored={() => {
               setPacts(loadPacts())
               setMeta(loadMeta())
+              setLedger(loadLedger())
             }}
             onVoiceTest={() => {
               setSettingsOpen(false)

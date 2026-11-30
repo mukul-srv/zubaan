@@ -67,6 +67,8 @@ html {
 
 body {
   @apply text-slate-50 antialiased;
+  /* Long Indian-language words and 200% text sizes wrap instead of making the page scroll sideways. */
+  overflow-wrap: break-word;
   background: #2b2f7a;
   min-height: 100dvh;
 }

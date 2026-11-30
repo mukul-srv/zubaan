@@ -7,6 +7,7 @@ const META_KEY = 'zubaan.meta.v1'
 const DELETED_KEY = 'zubaan.deleted.v1'
 const DRAFT_KEY = 'zubaan.draft.v1'
 const LEDGER_KEY = 'zubaan.ledger.v1'
+const VOICES_KEY = 'zubaan.voices.v1'
 /** Show a backup reminder from this many agreements on; nothing is ever dropped silently. */
 export const BACKUP_REMINDER_AT = 200
 
@@ -117,6 +118,11 @@ export function deletePact(id: string, now = new Date()): SealedPact[] {
   const ledger = loadLedger()
   delete ledger[id]
   writeJson(LEDGER_KEY, ledger)
+  const voices = readJson(VOICES_KEY) as Record<string, unknown> | null
+  if (voices && typeof voices === 'object') {
+    delete voices[id]
+    writeJson(VOICES_KEY, voices)
+  }
   writeJson(DELETED_KEY, [{ id, deletedAt: now.toISOString() }, ...loadDeleted().filter((d) => d.id !== id)])
   return pacts
 }
@@ -132,6 +138,28 @@ export interface PactMeta {
   copySentVia?: 'whatsapp' | 'telegram' | 'share'
   /** Made by "Try with sample data": shown with a SAMPLE tag and removed together. */
   sample?: boolean
+}
+
+/**
+ * Each party's voice signature (a short list of numbers describing how they sound, not a recording), kept on this
+ * phone so later hisaab entries can be confirmed in the same voice. Never shared, never in receipts or backups.
+ */
+export interface StoredVoices {
+  worker: { v: 1; vector: number[]; voicedFrames: number; sampleRate: number } | null
+  employer: { v: 1; vector: number[]; voicedFrames: number; sampleRate: number } | null
+}
+
+export function saveVoices(pactId: string, voices: StoredVoices): void {
+  if (!voices.worker && !voices.employer) return
+  const all = (readJson(VOICES_KEY) as Record<string, StoredVoices> | null) ?? {}
+  all[pactId] = voices
+  writeJson(VOICES_KEY, all)
+}
+
+export function loadVoices(pactId: string): StoredVoices | null {
+  const all = readJson(VOICES_KEY) as Record<string, StoredVoices> | null
+  const v = all?.[pactId]
+  return v && typeof v === 'object' ? v : null
 }
 
 /** Every agreement's hisaab rows, by agreement id, oldest first. */
@@ -248,7 +276,7 @@ export function importBackup(raw: unknown): number {
 
 /** Removes every agreement, marker and draft. Recordings are removed by the caller. */
 export function clearAllData(): void {
-  for (const key of [PACTS_KEY, META_KEY, DELETED_KEY, DRAFT_KEY, LEDGER_KEY]) {
+  for (const key of [PACTS_KEY, META_KEY, DELETED_KEY, DRAFT_KEY, LEDGER_KEY, VOICES_KEY]) {
     try {
       localStorage.removeItem(key)
     } catch {

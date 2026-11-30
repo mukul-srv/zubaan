@@ -316,6 +316,8 @@ export const NAME_STOPWORDS = new Set([
   'aj', 'chalo', 'are', 'arey', 'sir', 'madam', 'yah', 'yeh', 'ye', 'vo', 'a', 'an', 'the', 'employer', 'worker',
   'malik', 'karigar', 'mistri', 'here', 'also', 'from', 'going', 'not', 'very', 'just', 'brother', 'sister', 'hai',
   'hun', 'hu', 'abhi', 'bhi', 'ek', 'kya', 'kaun', 'is', 'mera', 'meri', 'apka', 'theek', 'accha',
+  // Folded forms of Devanagari replies and fillers (नहीं → nahin, हाँ → han, अच्छा → acha, ठीक → thik).
+  'nahin', 'nhi', 'nai', 'mat', 'haji', 'jarur', 'bilkul', 'sahib', 'saheb', 'babuji', 'seth', 'thekedar', 'bas', 'chaliye',
 ])
 
 export const HONORIFIC_LATIN = /^(mr|mrs|ms|shri|smt|shrimati)\.?$/i

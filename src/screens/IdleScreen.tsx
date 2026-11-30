@@ -203,6 +203,11 @@ export function IdleScreen({
           <p id="home-hint" dir="auto" className="max-w-sm text-lg">
             <Txt k="homeHint" />
           </p>
+          {!speechSupported && (
+            <p role="note" className="max-w-sm rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-base font-bold">
+              <Txt k="micUnsupportedTitle" />. <Txt k="micUnsupportedBody" />
+            </p>
+          )}
         </section>
       )}
 

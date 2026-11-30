@@ -1,6 +1,7 @@
 import { formatRupees } from '../../i18n/format'
 import { label } from '../../i18n/labels'
-import { languageInfo } from '../../i18n/languages'
+import { languageInfo, localize } from '../../i18n/languages'
+import { WEEKDAYS } from '../parser/dictionaries'
 import { t } from '../../i18n/ui'
 import type { Language, LedgerEntry, Party, RateUnit, SealedPact } from '../../types/pact'
 import { addDays, dayKey, type Hisaab } from './derive'
@@ -23,6 +24,7 @@ export function rowText(row: Pick<SpokenEntry, 'kind' | 'units' | 'amount' | 'pa
   if (row.kind === 'payment') return t(row.paymentKind === 'advance' ? 'rowAdvance' : 'rowWage', language, { amount: formatRupees(row.amount ?? 0) })
   const units = row.units ?? 1
   if (unit === 'fixed_job') return t(units >= 1 ? 'rowJobDone' : 'rowJobHalf', language)
+  if (unit === 'per_day' && units === 0.5) return t('rowHalfDay', language)
   return t(unit === 'per_month' ? 'rowWorkMonths' : 'rowWorkDays', language, { n: num(units) })
 }
 
@@ -46,12 +48,16 @@ export function dayText(day: string, language: Language, now = new Date()): stri
 }
 
 export function dateText(date: Date, language: Language): string {
+  const latinScript = language === 'english' || language === 'hinglish'
   try {
     const text = date.toLocaleDateString(localeFor(language), { weekday: 'short', day: 'numeric', month: 'short' })
-    return /\bM\d{1,2}\b/.test(text) ? date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : text
+    // Some browsers have no month names for Punjabi, Odia or Assamese and answer in English ("Sat, 5 Dec") or "M12".
+    if (!/\bM\d{1,2}\b/.test(text) && (latinScript || !/[A-Za-z]/.test(text))) return text
   } catch {
-    return date.toDateString()
+    // fall through
   }
+  const weekday = localize(WEEKDAYS[(date.getDay() + 6) % 7].label, language)
+  return `${weekday}, ${date.getDate()}/${date.getMonth() + 1}`
 }
 
 export function confirmationText(row: LedgerEntry, pact: SealedPact, language: Language): string {

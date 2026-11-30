@@ -82,10 +82,26 @@ export interface SpeakOptions {
   signal?: AbortSignal
 }
 
-/** Speaks text and resolves when finished (or immediately if synthesis is unavailable). */
-export async function speak(rawText: string, { lang, rate = 0.95, signal }: SpeakOptions): Promise<void> {
-  if (!rawText.trim()) return
-  const text = prepare(rawText, lang)
+let generation = 0
+let tail: Promise<void> = Promise.resolve()
+
+/**
+ * Speaks text and resolves when finished (or immediately if synthesis is unavailable). Sentences queue: a new one
+ * waits for the one playing ("Karigar ne haan kaha" is heard before the hand-over to the employer). cancelSpeech()
+ * stops the current sentence and drops everything queued.
+ */
+export function speak(rawText: string, options: SpeakOptions): Promise<void> {
+  const gen = generation
+  const run = tail.then(() => (gen === generation && !options.signal?.aborted ? speakNow(rawText, options) : undefined))
+  tail = run.catch(() => undefined)
+  return run
+}
+
+async function speakNow(rawText: string, { lang, rate = 0.95, signal }: SpeakOptions): Promise<void> {
+  // Symbols are for the eye; a voice would read "check mark" or stumble.
+  const cleaned = rawText.replace(/[✓✔✗⚠↔•]/g, ' ').replace(/\s+/g, ' ')
+  if (!cleaned.trim()) return
+  const text = prepare(cleaned, lang)
   // Natural Indian voice from the hosted service first; any failure falls back to the device voice below.
   if (await cloudVoiceSupports(lang)) {
     try {
@@ -113,7 +129,7 @@ export async function speak(rawText: string, { lang, rate = 0.95, signal }: Spea
   if (!hasWebSynthesis()) return
   if (!audioUnlocked()) {
     // Device speech is also blocked before the first tap (silently): queue it for that tap.
-    replayOnFirstTap(() => void speak(rawText, { lang, rate }))
+    replayOnFirstTap(() => void speakNow(rawText, { lang, rate }))
     return
   }
   const voices = await loadVoices()
@@ -152,6 +168,7 @@ export async function speak(rawText: string, { lang, rate = 0.95, signal }: Spea
 }
 
 export function cancelSpeech(): void {
+  generation++
   stopCloudVoice()
   if (adapter) void adapter.stop().catch(() => undefined)
   else if (hasWebSynthesis()) window.speechSynthesis.cancel()

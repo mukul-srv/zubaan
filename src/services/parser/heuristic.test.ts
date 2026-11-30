@@ -153,3 +153,11 @@ describe('guardrails', () => {
     expect(d).toMatchObject({ trade: null, rate_amount: null, duration: null, perks: [] })
   })
 })
+
+describe('Hindi replies are never names', () => {
+  it('does not take "नहीं साहब" as the employer', () => {
+    const d = parseHeuristic('मेरा नाम रमेश है। नहीं साहब, आठ सौ से कम नहीं। ठीक है आठ सौ रोज़ पक्का, पाँच दिन।', 'hindi')
+    expect(d.employer_name).not.toBe('नहीं')
+    expect(d.rate_amount).toBe(800)
+  })
+})

@@ -20,7 +20,7 @@ export function NoticeBanner({ notice, onDismiss }: NoticeBannerProps) {
   const title = notice.titleKey ? t(notice.titleKey as UiKey, language) : notice.title
   const body = notice.bodyKey ? t(notice.bodyKey as UiKey, language) : notice.body
   return (
-    <div role="alert" className={`flex items-start gap-3 rounded-md border-2 p-4 ${box}`}>
+    <div role="alert" className={`no-print flex items-start gap-3 rounded-md border-2 p-4 ${box}`}>
       <Icon className="mt-0.5 size-6 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="font-bold">{title}</p>

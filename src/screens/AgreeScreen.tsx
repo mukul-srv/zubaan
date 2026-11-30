@@ -44,6 +44,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
   const [pendingConfirm, setPendingConfirm] = useState<{ party: Party; evidence: VoiceEvidence } | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const prompted = useRef<string | null>(null)
+  const problemRef = useRef<HTMLParagraphElement>(null)
   const turnHeading = useRef<HTMLHeadingElement>(null)
   const practice = review.source === 'demo'
   const party = nextParty(consent)
@@ -70,6 +71,13 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
         setProblem({ kind: 'refused', party: p, heard: result.heard })
         onLog({ kind: 'refused', party: p, at: now })
         announce(t('refused', lang, { party: label(p, lang) }), { speak: true })
+        return
+      }
+      if (!result.heard.trim() && result.reply === null) {
+        // Silence: say so plainly (and out loud), before any voice comparison of an empty clip.
+        if (result.clipId) void deleteRecording(result.clipId)
+        setProblem({ kind: 'nothing', party: p, heard: '' })
+        announce(t('heardNothing', lang), { speak: true })
         return
       }
       if (!!own !== !!theirs) {
@@ -104,6 +112,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
       if (result.clipId) void deleteRecording(result.clipId)
       const kind = decision?.status === 'too-short' ? 'tooShort' : result.heard.trim() ? 'noYes' : 'nothing'
       setProblem({ kind, party: p, heard: result.heard })
+      announce(kind === 'tooShort' ? t('voiceTooShort', lang) : kind === 'noYes' ? t('heardNoYes', lang, { heard: result.heard }) : t('heardNothing', lang), { speak: true })
     },
     [listen, voices, onConsent, announce, onMicFailure, onLog, langOf],
   )
@@ -116,24 +125,37 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
     const key = `${party}:${consent.worker?.at ?? ''}`
     if (prompted.current === key) return
     prompted.current = key
-    let cancelled = false
+    // Re-renders re-run this effect; only a new turn (a new key) or leaving the screen may stop the prompt.
+    const cancelled = () => prompted.current !== key
     const lang = langOf(party)
     void (async () => {
       if (voicePrompts) {
         const voice = synthesisLang(lang)
         if (party === 'employer') await speak(t('handOver', lang, { party: label('employer', lang) }), { lang: voice, rate: speechRate })
-        if (cancelled) return
+        if (cancelled()) return
+        // Each person hears the terms, as they stand now (after any hand edits), in their own language before saying yes.
+        await speak(buildReadback(draft, lang, { names: true, question: false }), { lang: voice, rate: speechRate })
+        if (cancelled()) return
         await speak(t('agreeSpoken', lang, { name: nameOf(party, lang) }), { lang: voice, rate: speechRate })
       }
-      if (!cancelled) void listenFor(party)
+      if (!cancelled()) void listenFor(party)
     })()
-    return () => {
-      cancelled = true
-      cancelSpeech()
-    }
     // nameOf depends on draft only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [party, practice, consent.worker?.at, voicePrompts, speechRate, listenFor, langOf])
+
+  useEffect(
+    () => () => {
+      prompted.current = null
+      cancelSpeech()
+    },
+    [],
+  )
+
+  // A refusal or a problem must be seen, not left below the fold.
+  useEffect(() => {
+    if (problem) problemRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [problem])
 
   const done = (['worker', 'employer'] as const).filter((p) => consent[p]).length
   const turnLang = party ? langOf(party) : language
@@ -214,7 +236,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
                 </div>
               ))}
             </dl>
-            <SpeakButton text={buildReadback(draft, turnLang)} label="hearAgain" />
+            <SpeakButton text={buildReadback(draft, turnLang, { names: true })} label="hearAgain" />
 
             {practice ? (
               <Button size="lg" block onClick={() => onConsent(party, { method: 'tap', at: new Date().toISOString() })}>
@@ -241,6 +263,15 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
               </div>
             ) : (
               <>
+              {problem && (
+                <p ref={problemRef} role="alert" className="scroll-mt-24 rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-lg font-bold">
+                  {problem.kind === 'mismatch' && <Txt k="voiceMismatch" vars={{ party: label(problem.party, turnLang) }} />}
+                  {problem.kind === 'tooShort' && <Txt k="voiceTooShort" />}
+                  {problem.kind === 'nothing' && <Txt k="heardNothing" />}
+                  {problem.kind === 'noYes' && <Txt k="heardNoYes" vars={{ heard: problem.heard }} />}
+                  {problem.kind === 'refused' && <Txt k="refused" vars={{ party: label(problem.party, turnLang) }} />}
+                </p>
+              )}
                 <p className="text-lg">
                   <Txt k="agreeSay" />
                 </p>
@@ -255,15 +286,6 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
               </>
             )}
 
-            {problem && (
-              <p role="alert" className="text-lg font-semibold">
-                {problem.kind === 'mismatch' && <Txt k="voiceMismatch" vars={{ party: label(problem.party, turnLang) }} />}
-                {problem.kind === 'tooShort' && <Txt k="voiceTooShort" />}
-                {problem.kind === 'nothing' && <Txt k="heardNothing" />}
-                {problem.kind === 'noYes' && <Txt k="heardNoYes" vars={{ heard: problem.heard }} />}
-                {problem.kind === 'refused' && <Txt k="refused" vars={{ party: label(problem.party, turnLang) }} />}
-              </p>
-            )}
           </section>
         </LanguageContext.Provider>
       )}

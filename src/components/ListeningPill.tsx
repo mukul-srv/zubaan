@@ -53,7 +53,7 @@ export function ListeningPill({
       aria-label={t('listeningTitle', language)}
     >
       {!expanded && lastWords && endingIn === null && (
-        <p aria-hidden className="pointer-events-none max-w-[22rem] truncate rounded-full bg-black/70 px-4 py-1.5 text-base text-white/80 backdrop-blur">
+        <p aria-hidden className="pointer-events-none max-w-[min(22rem,100%)] truncate rounded-full bg-black/70 px-4 py-1.5 text-base text-white/80 backdrop-blur">
           {lastWords}
         </p>
       )}
@@ -72,7 +72,7 @@ export function ListeningPill({
         </div>
       )}
 
-      <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-black p-1.5 shadow-2xl ring-1 shadow-black/70 ring-white/15">
+      <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full bg-black p-1.5 shadow-2xl ring-1 shadow-black/70 ring-white/15">
         <button
           type="button"
           onClick={onCancel}
@@ -80,21 +80,22 @@ export function ListeningPill({
           className="flex min-h-14 items-center gap-1 rounded-full px-3 text-base text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-40"
         >
           <X className="size-5" strokeWidth={2.5} aria-hidden />
-          {discardLabel}
+          {/* On narrow phones the cross alone, so "Done" never falls off the screen. */}
+          <span className="sr-only min-[400px]:not-sr-only">{discardLabel}</span>
         </button>
 
         <button
           type="button"
           onClick={onToggleExpanded}
           aria-expanded={expanded}
-          aria-label={toggleLabel}
+          aria-label={`${badge} ${clock(elapsedMs)} · ${toggleLabel}`}
           className="flex min-h-12 items-center gap-2 rounded-full px-2 hover:bg-white/5"
         >
           <span className="flex items-center gap-1 text-base font-bold tracking-wider text-white">
             <span className={`size-2 rounded-full bg-white ${active ? 'animate-pulse' : 'opacity-40'}`} aria-hidden />
             {badge}
           </span>
-          <Waveform readLevel={readLevel} active={active} bars={12} color="#ffffff" className="h-7 w-16" />
+          <Waveform readLevel={readLevel} active={active} bars={12} color="#ffffff" className="h-7 w-10 min-[380px]:w-16" />
           <span className="w-12 text-right font-mono font-medium tracking-wide text-base text-white/80 tabular-nums" aria-hidden>
             {clock(elapsedMs)}
           </span>
@@ -104,7 +105,7 @@ export function ListeningPill({
           type="button"
           onClick={onFinish}
           disabled={finishing}
-          className="ml-4 flex min-h-14 items-center gap-1 rounded-full bg-slate-900 px-4 text-base font-bold text-amber-500 hover:bg-slate-800 disabled:opacity-60"
+          className="ml-1 flex min-h-14 shrink-0 items-center gap-1 rounded-full bg-slate-900 px-4 min-[380px]:ml-4 text-base font-bold text-amber-500 hover:bg-slate-800 disabled:opacity-60"
         >
           {finishing ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Check className="size-6" strokeWidth={3} aria-hidden />}
           {doneLabel}

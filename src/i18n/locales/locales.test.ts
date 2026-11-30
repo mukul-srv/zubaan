@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { LABELS, type LabelKey } from '../labels'
 import { t, UI_KEYS } from '../ui'
+import { detectIntent } from '../../services/ask/ask'
+import { normalizeForParsing } from '../../lib/hindi'
 import { loadAllLocales, LOCALES } from '.'
 
 await loadAllLocales()
@@ -31,8 +33,20 @@ describe.each(Object.entries(LOCALES))('%s locale', (_name, locale) => {
     }
   })
 
+  it('Ask understands its own example questions (and they keep the order balance, days, next, week)', () => {
+    const examples = (locale!.ui.askExamples ?? '').split('|')
+    expect(examples.map((q) => detectIntent(normalizeForParsing(q), q))).toEqual(['balance', 'days', 'next', 'week'])
+  })
+
   it('re-translates labels whose wording changed', () => {
     expect(CHANGED_LABELS.filter((k) => !locale!.labels[k]?.trim())).toEqual([])
     expect(Object.keys(locale!.labels).every((k) => k in LABELS)).toBe(true)
+  })
+})
+
+describe.each(['hinglish', 'hindi', 'english'] as const)('%s (core) Ask examples', (language) => {
+  it('are understood', () => {
+    const examples = t('askExamples', language).split('|')
+    expect(examples.map((q) => detectIntent(normalizeForParsing(q), q))).toEqual(['balance', 'days', 'next', 'week'])
   })
 })

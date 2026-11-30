@@ -169,6 +169,7 @@ export function PaperScreen({ pact, chain, sample, onBack }: PaperScreenProps) {
           {chain.length === 0 ? (
             <p>{t('balanceNone', language)}</p>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[14px]">
               <thead>
                 <tr className="border-b-2 border-[#2b2f7a] text-left">
@@ -191,6 +192,7 @@ export function PaperScreen({ pact, chain, sample, onBack }: PaperScreenProps) {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
           <div className="mt-3 flex flex-col gap-0.5 border-t-2 border-[#2b2f7a] pt-2">
             <p>
@@ -226,6 +228,18 @@ export function PaperScreen({ pact, chain, sample, onBack }: PaperScreenProps) {
             )}
           </section>
         )}
+
+        <section className="grid grid-cols-2 gap-6 pt-2" aria-label={t('paperSign', language)}>
+          {(['worker', 'employer'] as const).map((p) => (
+            <div key={p} className="flex flex-col gap-1">
+              <div className="h-14 border-b-2 border-[#2b2f7a]" aria-hidden />
+              <p className="text-[13px] font-bold">
+                {label(p, language)}: {partyName(pact, p, language)}
+              </p>
+              <p className="text-[12px]">{t('paperSign', language)}</p>
+            </div>
+          ))}
+        </section>
 
         <section className="text-[12px]">
           <h2 className="mb-1 border-b border-[#9ea1cf] text-base font-black">

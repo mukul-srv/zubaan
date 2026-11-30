@@ -224,13 +224,33 @@ const READBACK: Localized<ReadbackTemplate> = {
 
 /** The readback, followed by any points the AI could not settle so both people hear them before agreeing. */
 export function buildReadbackWithUnclear(draft: PactDraft, language: Language, unclear: string[]): string {
-  const base = buildReadback(draft, language)
+  const base = buildReadback(draft, language, { names: true })
   if (unclear.length === 0 || missingMandatory(draft).length > 0) return base
   return `${base} ${localize(READBACK, language).confirmFirst(unclear.slice(0, 2).join('; '))}`
 }
 
-/** The natural-language summary spoken aloud before consent. */
-export function buildReadback(draft: PactDraft | PactContract, language: Language): string {
+/**
+ * The natural-language summary spoken aloud. `names` starts with who the agreement is between; `question: false`
+ * drops the closing "do both agree?" (for a sealed receipt, or when a personal question follows).
+ */
+export function buildReadback(
+  draft: PactDraft | PactContract,
+  language: Language,
+  opts: { question?: boolean; names?: boolean } = {},
+): string {
+  const text = readbackSentence(draft, language)
+  const body = opts.question === false ? text.replace(/\s*[^.।۔?؟!]*[?؟]\s*$/u, '').trim() : text
+  if (!opts.names || (!draft.worker_name && !draft.employer_name)) return body
+  const who = [
+    draft.worker_name ? `${fieldLabel('worker_name', language)}: ${draft.worker_name}` : null,
+    draft.employer_name ? `${fieldLabel('employer_name', language)}: ${draft.employer_name}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+  return `${who}. ${body}`
+}
+
+function readbackSentence(draft: PactDraft | PactContract, language: Language): string {
   const template = localize(READBACK, language)
   const missing = missingMandatory(draft as PactDraft)
   if (missing.length > 0) {

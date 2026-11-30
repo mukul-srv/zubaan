@@ -208,6 +208,28 @@ describe('history', () => {
   })
 })
 
+describe('judge fixes', () => {
+  it('keeps the names people enrolled with over names guessed from the talk ("नहीं साहब" is not a name)', () => {
+    const m = toCheck({ ...completeDraft, worker_name: 'Babloo', employer_name: 'नहीं' })
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.draft.worker_name).toBe('Ramesh')
+    expect(m.state.draft.employer_name).toBe('Sharma')
+  })
+
+  it('gives a bare typed duration the agreement unit, in the screen language', () => {
+    let m = pactReducer(toCheck(completeDraft), { type: 'EDIT', edit: { field: 'duration', value: '6' }, language: 'hinglish' })
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.draft.duration).toBe('6 din')
+    m = pactReducer(m, { type: 'EDIT', edit: { field: 'duration', value: '1' }, language: 'english' })
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.draft.duration).toBe('1 day')
+    expect(m.state.history.at(-1)).toMatchObject({ field: 'duration', to: '1 day' })
+    m = pactReducer(m, { type: 'EDIT', edit: { field: 'duration', value: '2 hafte' }, language: 'hinglish' })
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.draft.duration).toBe('2 hafte')
+  })
+})
+
 describe('renewal', () => {
   const old: PactContract = {
     worker_name: 'Ramesh',

@@ -27,7 +27,7 @@ interface Turn {
 /** "Ask Zubaan": spoken or typed questions about the agreements on this phone, answered from the records. */
 export function AskScreen({ pacts, ledger, replaced, onOpenHisaab, onSample }: AskScreenProps) {
   const language = useLanguage()
-  const { speechRate } = usePrefs()
+  const { speechRate, hideAmounts } = usePrefs()
   const sentence = useSentence(language)
   const [text, setText] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
@@ -39,7 +39,9 @@ export function AskScreen({ pacts, ledger, replaced, onOpenHisaab, onSample }: A
   const ask = (q: string) => {
     const question = q.trim()
     if (!question) return
-    const a = answerQuestion(question, pacts, ledger, language, new Date(), replaced)
+    const raw = answerQuestion(question, pacts, ledger, language, new Date(), replaced)
+    // On a shared phone with amounts hidden, answers neither show nor say rupee figures.
+    const a = hideAmounts ? { ...raw, text: raw.text.replace(/₹[\d,]+/g, t('amountHidden', language)) } : raw
     setTurns((prev) => [{ q: question, a }, ...prev].slice(0, 12))
     setText('')
     void speak(a.text, { lang: synthesisLang(language), rate: speechRate })

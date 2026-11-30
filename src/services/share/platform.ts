@@ -48,7 +48,7 @@ export async function saveReceiptImage(pact: SealedPact, options: CertificateOpt
   await downloadCertificate(pact, options)
 }
 
-async function openUrl(url: string): Promise<void> {
+export async function openUrl(url: string): Promise<void> {
   if (adapter) {
     await adapter.openUrl(url)
     return

@@ -177,6 +177,26 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
             <h2 id="turn-heading" ref={turnHeading} tabIndex={-1} className="text-xl font-bold outline-none">
               <Txt k="enrollTurn" vars={{ party: label(current, turnLang) }} />
             </h2>
+            <p className="rounded-md border-[3px] border-amber-400 bg-amber-200 p-4 text-xl font-bold" dir="auto">
+              <Txt k="enrollSay" />
+            </p>
+            <p role="status" className="text-lg">
+              {turn.listening ? <Txt k="listeningForYou" /> : null} {turn.heard ? `${t('heard', turnLang)}: “${turn.heard}”` : ''}
+            </p>
+            {!turn.listening && (
+              <Button size="lg" block onClick={() => void listenFor(current, turnLang)} icon={<Mic className="size-6" aria-hidden />}>
+                <Txt k={feedback ? 'tryAgain' : 'startListeningYes'} />
+              </Button>
+            )}
+            {feedback && !(bothDone && distinct !== false) && (
+              <p role="alert" className="rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-lg font-bold">
+                {feedback.kind === 'refused' && <Txt k="enrollRefused" />}
+                {feedback.kind === 'nothing' && <Txt k="heardNothing" />}
+                {feedback.kind === 'noYes' && <Txt k="heardNoYes" vars={{ heard: feedback.heard }} />}
+                {feedback.kind === 'sameVoice' && <Txt k="sameVoice" />}
+                {feedback.kind === 'unclearVoice' && <Txt k="voiceTooShort" />}
+              </p>
+            )}
             <label className="flex flex-col gap-1 text-base font-semibold">
               <Txt k="partyLanguage" vars={{ party: label(current, turnLang) }} />
               <select
@@ -199,26 +219,6 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
                 {note}
               </p>
             ))}
-            <p className="text-lg font-semibold">
-              <Txt k="enrollSay" />
-            </p>
-            <p role="status" className="text-lg">
-              {turn.listening ? <Txt k="listeningForYou" /> : null} {turn.heard ? `${t('heard', turnLang)}: “${turn.heard}”` : ''}
-            </p>
-            {!turn.listening && (
-              <Button size="lg" block onClick={() => void listenFor(current, turnLang)} icon={<Mic className="size-6" aria-hidden />}>
-                <Txt k={feedback ? 'tryAgain' : 'startListeningYes'} />
-              </Button>
-            )}
-            {feedback && !(bothDone && distinct !== false) && (
-              <p role="alert" className="text-lg font-semibold">
-                {feedback.kind === 'refused' && <Txt k="enrollRefused" />}
-                {feedback.kind === 'nothing' && <Txt k="heardNothing" />}
-                {feedback.kind === 'noYes' && <Txt k="heardNoYes" vars={{ heard: feedback.heard }} />}
-                {feedback.kind === 'sameVoice' && <Txt k="sameVoice" />}
-                {feedback.kind === 'unclearVoice' && <Txt k="voiceTooShort" />}
-              </p>
-            )}
           </section>
         </LanguageContext.Provider>
       )}

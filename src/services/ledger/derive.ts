@@ -157,7 +157,7 @@ export function buildDashboard(pacts: readonly SealedPact[], chains: Record<stri
     if (pact.contract.rate_unit === 'per_day') {
       for (const row of hisaab.live) if (row.kind === 'work' && row.day >= monday) daysThisWeek += row.units ?? 0
     }
-    if (hisaab.balance > 0 || hisaab.status === 'not-started') {
+    if (!finished) {
       const date = nextPaymentDate(pact.contract.settlement_day, now)
       if (date && (!nextPayment || date < nextPayment.date)) nextPayment = { pact, date }
     }

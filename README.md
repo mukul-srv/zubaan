@@ -45,7 +45,7 @@ No microphone or second person is needed for steps 1–3.
    - Tap **Say it** and say *"aaj kaam kiya"*, or tap **Worked today**. A work day counts against the employer, so the app asks **Sharma** to say *haan*.
    - Tap **Payment made**. Money counts against the worker's claim, so **Ramesh** must confirm.
    - Tap **This is wrong** on a row. The row is never erased: a *cancelled* row is added, and the other party must agree to it.
-   - **Paper / PDF** prints the agreement and account on one A4 page: terms, who agreed and how, every row with who confirmed it, a dues statement for a dispute, both fingerprints and a QR code.
+   - **Paper / PDF** prints the agreement and account as an A4 paper: terms, who agreed and how, every row with who confirmed it, a dues statement for a dispute, both fingerprints and a QR code.
 3. Open the **Ask** tab and type or say *"Ramesh ka kitna baaki hai?"*, *"agla paisa kab?"* or *"is hafte kitna kaam hua?"*. The answers come from the records. A test proves that every rupee amount in an answer is a number the records hold.
 4. The real thing (Chrome or Edge, microphone allowed): **Start talking** → each person says *"Mera naam … hai, recording ke liye haan"* → talk about the job → check the terms → **each says *Haan* and only their own voice counts** → send the copy on WhatsApp or Telegram.
 5. **Verify** tab: paste the shared message. The receipt code (`ZB1.`) or the account statement (`ZBH1.`) is re-checked: fingerprint, phone signature, and every row of the chain.
@@ -101,7 +101,7 @@ An agreement is where the disputes *start*: the advance that "was never given", 
 - **Chained to the agreement.** The first row stores the agreement's SHA-256 fingerprint, and each later row stores the hash of the row before it. Every row is signed with the phone's ECDSA key. Change an amount, drop a row or reorder rows and the check names the first row that breaks (`src/services/ledger/chain.ts`).
 - **Every number is computed, never stored.** What is earned (days × rate, months × rate, or job done), what is paid, advances, the balance and the next payment day ("Shanivar", "har mahine ki 5 tareekh", in any of the 14 languages) are all derived from the rows (`src/services/ledger/derive.ts`).
 - **Shareable proof.** **Send the account** writes a plain message (every row, the totals) plus a `ZBH1.` code. On the other person's phone, **Verify** re-walks the receipt and the whole chain and says whether their phone holds the same account, a longer one, or a different one.
-- **Paper for a dispute.** One printable page with the terms, consent, every row and its confirmer, the dues line (*"Sharma owes Ramesh ₹1,800, according to the entries up to …"*), both hashes, the phone seal and a QR code. It is written in the reader's language with English underneath, for a labour office or union.
+- **Paper for a dispute.** A printable A4 paper with the terms, consent, every row and its confirmer, the dues line (*"Sharma owes Ramesh ₹1,800, according to the entries up to …"*), signature or thumbprint lines, both hashes, the phone seal and a QR code. It is written in the reader's language with English underneath, for a labour office or union.
 
 ## Why the record can be trusted
 

@@ -1,6 +1,7 @@
 import { formatRate, formatRupees, formatTimestamp } from '../../i18n/format'
 import { t } from '../../i18n/ui'
 import { normalizeForParsing } from '../../lib/hindi'
+import { LOCALES } from '../../i18n/locales'
 import type { Language, LedgerEntry, SealedPact } from '../../types/pact'
 import { buildDashboard, computeHisaab, type Hisaab } from '../ledger/derive'
 import { balanceText, dateText, dayText, entryText, formatUnits, partyName, progressText } from '../ledger/words'
@@ -28,8 +29,16 @@ const INTENTS: [AskIntent, RegExp][] = [
   ['active', /\b(kitne samjhaute|samjhaute|chal rahe|chalu|running|active|agreements|kaun kaun|list|sab)\b/],
 ]
 
-export function detectIntent(norm: string): AskIntent | null {
-  for (const [intent, cue] of INTENTS) if (cue.test(norm)) return intent
+/**
+ * Kind of question. Hinglish / Hindi / English cues work on the folded text; the other eleven languages bring their
+ * own cue words (locale `askCues`), matched as stems in the raw question so case endings do not matter.
+ */
+export function detectIntent(norm: string, raw = ''): AskIntent | null {
+  const lower = raw.toLocaleLowerCase()
+  for (const [intent, cue] of INTENTS) {
+    if (cue.test(norm)) return intent
+    if (lower && Object.values(LOCALES).some((loc) => loc?.askCues?.[intent]?.some((w) => w && lower.includes(w.toLocaleLowerCase())))) return intent
+  }
   return null
 }
 
@@ -39,12 +48,13 @@ function nameKey(name: string): string {
 
 /** Agreements whose worker or employer is named in the question (first name is enough, any script). */
 export function findNamed(norm: string, pacts: readonly SealedPact[]): SealedPact[] {
-  const words = new Set(norm.split(' '))
+  const words = norm.split(' ')
+  // A word that starts with the name also counts: case endings ("ரமேஷுக்கு", "Rameshko") stay attached.
   return pacts.filter((p) =>
     [p.contract.worker_name, p.contract.employer_name].some((n) => {
       if (!n) return false
       const key = nameKey(n)
-      return key.split(' ').some((part) => part.length >= 3 && words.has(part))
+      return key.split(' ').some((part) => part.length >= 3 && words.some((w) => w === part || (w.startsWith(part) && w.length - part.length <= 6)))
     }),
   )
 }
@@ -65,7 +75,7 @@ function unknownName(question: string, norm: string): string | null {
 export function answerQuestion(question: string, pacts: readonly SealedPact[], ledger: Record<string, LedgerEntry[]>, language: Language, now = new Date(), replaced = new Set<string>()): AskAnswer {
   const norm = normalizeForParsing(question)
   if (!pacts.length) return { intent: null, text: t('askNoData', language), pactId: null, numbers: [] }
-  const intent = detectIntent(norm)
+  const intent = detectIntent(norm, question)
   const live = pacts.filter((p) => !replaced.has(p.id))
   const named = findNamed(norm, live)
   const hisaabOf = (p: SealedPact): Hisaab => computeHisaab(p, ledger[p.id] ?? [])

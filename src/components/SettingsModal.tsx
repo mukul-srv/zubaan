@@ -324,7 +324,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                       setRestoreMsg(t('restored', language, { n }))
                       onRestored()
                     } catch (error) {
-                      setRestoreMsg(error instanceof Error ? error.message : 'Restore failed')
+                      setRestoreMsg(error instanceof Error && error.message === 'Phone storage is full' ? t('storageFull', language) : t('restoreBad', language))
                     }
                   }}
                 />

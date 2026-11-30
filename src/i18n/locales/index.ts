@@ -1,9 +1,13 @@
 import type { Language } from '../../types/pact'
 import type { LabelKey } from '../labels'
 import type { UiKey } from '../ui'
+/** Words that mark each kind of question in Ask Zubaan (matched as substrings, so stems work). */
+export type AskCueIntent = 'balance' | 'paid' | 'days' | 'week' | 'next' | 'active' | 'rate' | 'last'
+
 interface Locale {
   ui: Partial<Record<UiKey, string>>
   labels: Partial<Record<LabelKey, string>>
+  askCues?: Partial<Record<AskCueIntent, string[]>>
 }
 
 /**
@@ -38,7 +42,7 @@ export async function loadLocale(language: Language): Promise<void> {
   const load = LOADERS[language]
   if (!load || LOCALES[language]) return
   const mod = await load()
-  LOCALES[language] = { ui: mod.ui, labels: mod.labels }
+  LOCALES[language] = { ui: mod.ui, labels: mod.labels, askCues: (mod as { askCues?: Locale['askCues'] }).askCues }
 }
 
 export function loadAllLocales(): Promise<void> {

@@ -53,7 +53,7 @@ const VERIFY_KEYS: Record<VerifyResult, UiKey> = {
 /** After saving (fresh) the first job is getting a copy to the other party; reopened, it is the receipt itself. */
 export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCopySent, onNext, onHome, onStartReal, onRenew, onDelete, onHisaab }: ConfirmedScreenProps) {
   const language = useLanguage()
-  const { speechRate, announce } = usePrefs()
+  const { speechRate, announce, hideAmounts } = usePrefs()
   const [verify, setVerify] = useState<VerifyResult | null>(null)
   const [recording, setRecording] = useState<Blob | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -102,6 +102,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
       return
     }
     setPlaying(true)
+    cancelSpeech()
     if (audioUrl && audioRef.current) {
       audioRef.current.currentTime = 0
       await audioRef.current.play().catch(() => setPlaying(false))
@@ -156,7 +157,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
     ['worker_name', contract.worker_name ?? '—'],
     ['employer_name', contract.employer_name ?? '—'],
     ['trade', contract.trade],
-    ['rate_amount', formatRate(contract.rate_amount, contract.rate_unit, pact.language) ?? '—'],
+    ['rate_amount', hideAmounts ? t('amountHidden', language) : (formatRate(contract.rate_amount, contract.rate_unit, pact.language) ?? '—')],
     ['duration', contract.duration],
     ['settlement_day', settlement],
     ['perks', contract.perks.join(', ') || '—'],
@@ -197,7 +198,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
             </div>
           ))}
         </dl>
-        <SpeakButton text={`${buildReadback(contract, language)}`} label="hearAgreement" />
+        <SpeakButton text={buildReadback(contract, language, { names: true, question: false })} label="hearAgreement" />
       </section>
   )
 
