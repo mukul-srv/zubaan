@@ -2,7 +2,8 @@ import { CheckCircle2, Mic, MicOff, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { ListeningPill } from '../components/ListeningPill'
-import { ConfirmDialog, ScreenHeading, Steps, Txt, usePrefs } from '../components/ui'
+import { ConfirmDialog, ScreenHeading, Steps, Txt } from '../components/ui'
+import { usePrefs } from '../components/prefs'
 import { Waveform } from '../components/Waveform'
 import { useLiveCapture } from '../hooks/useLiveCapture'
 import { useSessionKeepAlive } from '../hooks/useSessionKeepAlive'
@@ -18,6 +19,8 @@ interface ListeningScreenProps {
   language: Language
   speechRate: number
   keepAudio: boolean
+  /** Renewing an existing agreement: only the changes need to be spoken. */
+  renewing?: boolean
   onFinish: (capture: CaptureResult) => void
   onCancel: () => void
   onMicFailure: (kind: MicFailure) => void
@@ -35,7 +38,7 @@ const CONFIRM_DISCARD_AFTER_MS = 10000
 const NOISE_WINDOW_MS = 5000
 const NOISE_LEVEL = 0.35
 
-export function ListeningScreen({ source, presetTranscript, language, speechRate, keepAudio, onFinish, onCancel, onMicFailure }: ListeningScreenProps) {
+export function ListeningScreen({ source, presetTranscript, language, speechRate, keepAudio, renewing = false, onFinish, onCancel, onMicFailure }: ListeningScreenProps) {
   const { announce } = usePrefs()
   const [finishing, setFinishing] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -113,7 +116,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
           {live.silenced ? <MicOff className="size-11" /> : <Mic className="size-11" />}
         </span>
         <ScreenHeading>{live.silenced ? label('noSpeech', language) : <Txt k="listeningTitle" />}</ScreenHeading>
-        <p className="max-w-sm text-lg">{label('handsFree', language)}</p>
+        <p className="max-w-sm text-lg">{renewing ? <Txt k="renewHint" /> : label('handsFree', language)}</p>
         <div className="w-full px-4 py-2">
           <Waveform readLevel={live.readLevel} active={active} bars={40} className="h-20 w-full" />
         </div>

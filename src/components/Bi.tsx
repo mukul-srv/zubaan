@@ -1,6 +1,6 @@
 import { bilingual, type LabelKey } from '../i18n/labels'
 import { useLanguage } from '../i18n/LanguageContext'
-import { usePrefs } from './ui'
+import { usePrefs } from './prefs'
 
 interface BiProps {
   k: LabelKey

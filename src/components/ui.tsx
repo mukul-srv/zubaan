@@ -1,32 +1,11 @@
 import { Volume2 } from 'lucide-react'
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t, tEnglish, type UiKey } from '../i18n/ui'
 import { speak } from '../services/speech/synthesis'
 import { Button } from './Button'
-
-/** User preferences every screen needs. */
-export interface Prefs {
-  showEnglish: boolean
-  voicePrompts: boolean
-  speechRate: number
-  hideAmounts: boolean
-  /** Announce a status change to screen readers and, when voice prompts are on, speak it. */
-  announce: (text: string, opts?: { speak?: boolean }) => void
-}
-
-export const PrefsContext = createContext<Prefs>({
-  showEnglish: false,
-  voicePrompts: false,
-  speechRate: 0.95,
-  hideAmounts: false,
-  announce: () => undefined,
-})
-
-export function usePrefs(): Prefs {
-  return useContext(PrefsContext)
-}
+import { usePrefs } from './prefs'
 
 /** Localised text; adds the English line underneath only when "show English too" is on. */
 export function Txt({ k, vars, block = false }: { k: UiKey; vars?: Record<string, string | number>; block?: boolean }) {
@@ -160,9 +139,10 @@ export function HoldButton({ label, onHold, ms = 1500 }: { label: string; onHold
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const start = () => {
     if (timer.current) return
-    const began = performance.now()
+    let elapsed = 0
     timer.current = setInterval(() => {
-      const p = Math.min(1, (performance.now() - began) / ms)
+      elapsed += 50
+      const p = Math.min(1, elapsed / ms)
       setProgress(p)
       if (p >= 1) {
         stop()

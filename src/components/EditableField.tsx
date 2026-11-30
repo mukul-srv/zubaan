@@ -1,7 +1,7 @@
 import { Check, Pencil, Volume2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
-import { usePrefs } from './ui'
+import { usePrefs } from './prefs'
 import { bilingual, type LabelKey } from '../i18n/labels'
 import { pendingText } from '../i18n/format'
 import { synthesisLang } from '../i18n/languages'

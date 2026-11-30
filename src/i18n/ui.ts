@@ -119,7 +119,6 @@ const T = {
     hindi: 'कोई आवाज़ नहीं आई। फ़ोन पास लाकर बोलिए।',
     english: 'No speech was heard. Bring the phone closer and speak.',
   },
-  endingSoon: { hinglish: 'Baat khatam? {n} second mein samjhauta banega.', hindi: 'बात ख़त्म? {n} सेकंड में समझौता बनेगा।', english: 'Conversation over? Making the agreement in {n} seconds.' },
 
   // Understanding
   understandingTitle: { hinglish: 'Samajh raha hai', hindi: 'समझ रहा है', english: 'Understanding' },
@@ -132,8 +131,6 @@ const T = {
   },
   speakAgain: { hinglish: 'Dobara bolein', hindi: 'दोबारा बोलें', english: 'Speak again' },
   fillMyself: { hinglish: 'Khud bharein', hindi: 'ख़ुद भरें', english: 'Fill in myself' },
-  byPhoneAi: { hinglish: 'Phone ke AI ne samjha', hindi: 'फ़ोन के AI ने समझा', english: 'Understood by the phone AI' },
-  byCloudAi: { hinglish: 'Cloud AI ne samjha', hindi: 'क्लाउड AI ने समझा', english: 'Understood by cloud AI' },
   byRules: {
     hinglish: 'Seedhe niyam se bhara — dhyan se suniye aur jaanchiye.',
     hindi: 'सीधे नियम से भरा — ध्यान से सुनिए और जाँचिए।',
@@ -149,9 +146,6 @@ const T = {
   },
   hearAgain: { hinglish: 'Phir se sunein', hindi: 'फिर से सुनें', english: 'Hear again' },
   hearSlow: { hinglish: 'Dheere sunein', hindi: 'धीरे सुनें', english: 'Hear slowly' },
-  stillNeeded: { hinglish: 'Yeh baaki hai', hindi: 'यह बाकी है', english: 'Still needed' },
-  missingTerm: { hinglish: '{f} baaki hai', hindi: '{f} बाकी है', english: '{f} is missing' },
-  fill: { hinglish: 'Bharein', hindi: 'भरें', english: 'Fill in' },
   change: { hinglish: 'Badlein', hindi: 'बदलें', english: 'Change' },
   settlementLater: { hinglish: 'Paisa kab milega — baad mein tay karenge', hindi: 'पैसा कब मिलेगा — बाद में तय करेंगे', english: 'Payment day — decide later' },
   settlementLaterValue: { hinglish: 'Baad mein tay hoga', hindi: 'बाद में तय होगा', english: 'To be decided later' },
@@ -160,16 +154,12 @@ const T = {
     hindi: 'नाम नहीं बोला गया। नाम हो तो सबूत मज़बूत होता है।',
     english: 'No name was said. Names make the proof stronger.',
   },
-  conflict: { hinglish: 'Do alag rakam boli gayi: kaunsi sahi hai?', hindi: 'दो अलग रकम बोली गईं: कौन-सी सही है?', english: 'Two different amounts were said: which is right?' },
   allCorrect: { hinglish: 'Sab sahi hai — aage', hindi: 'सब सही है — आगे', english: 'All correct — continue' },
   whyLocked: { hinglish: 'Pehle baaki shartein bharein: {f}', hindi: 'पहले बाकी शर्तें भरें: {f}', english: 'Fill these first: {f}' },
   fullConversation: { hinglish: 'Poori baatcheet', hindi: 'पूरी बातचीत', english: 'Full conversation' },
-  playConversation: { hinglish: 'Recording sunein', hindi: 'रिकॉर्डिंग सुनें', english: 'Play recording' },
   renewDiff: { hinglish: 'Pichhle samjhaute #{id} se badlav', hindi: 'पिछले समझौते #{id} से बदलाव', english: 'Changes from agreement #{id}' },
-  editTerm: { hinglish: '{f} badlein', hindi: '{f} बदलें', english: 'Change {f}' },
   save: { hinglish: 'Save karein', hindi: 'सेव करें', english: 'Save' },
   cancel: { hinglish: 'Radd karein', hindi: 'रद्द करें', english: 'Cancel' },
-  sayIt: { hinglish: 'Bolkar badlein', hindi: 'बोलकर बदलें', english: 'Say it' },
   invalidAmount: { hinglish: 'Sirf ankon mein rakam likhein, jaise 800', hindi: 'सिर्फ़ अंकों में रकम लिखें, जैसे 800', english: 'Enter the amount in numbers, e.g. 800' },
   required: { hinglish: 'Yeh bharna zaroori hai', hindi: 'यह भरना ज़रूरी है', english: 'This is required' },
 
@@ -205,7 +195,6 @@ const T = {
   changeTerms: { hinglish: 'Shartein badlein', hindi: 'शर्तें बदलें', english: 'Change the terms' },
   startListeningYes: { hinglish: 'Bolne ke liye dabayein', hindi: 'बोलने के लिए दबाएँ', english: 'Tap to speak' },
   practiceYes: { hinglish: 'Practice: {party} ki Haan', hindi: 'अभ्यास: {party} की हाँ', english: 'Practice: {party} says yes' },
-  matchScore: { hinglish: 'Awaaz mili', hindi: 'आवाज़ मिली', english: 'Voice matched' },
   voiceUnavailable: { hinglish: 'Awaaz-pehchaan uplabdh nahi', hindi: 'आवाज़-पहचान उपलब्ध नहीं', english: 'Voice matching unavailable' },
 
   // Sealing
@@ -415,7 +404,6 @@ const T = {
     hindi: 'अगर फ़ोन पूछे तो "Allow" दबाएँ। मना करने पर बाद में फ़ोन सेटिंग्स से चालू कर सकते हैं।',
     english: 'If the phone asks, tap "Allow". If you refuse, you can turn it on later in phone settings.',
   },
-  getStarted: { hinglish: 'Shuru karein', hindi: 'शुरू करें', english: 'Get started' },
   next: { hinglish: 'Aage', hindi: 'आगे', english: 'Next' },
 } satisfies Record<string, Localized>
 

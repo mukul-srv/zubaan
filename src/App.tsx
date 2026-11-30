@@ -4,7 +4,8 @@ import { Button } from './components/Button'
 import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
 import { SettingsModal } from './components/SettingsModal'
-import { Announcer, ConfirmDialog, PrefsContext, Txt, type Prefs } from './components/ui'
+import { Announcer, ConfirmDialog, Txt } from './components/ui'
+import { PrefsContext, type Prefs } from './components/prefs'
 import { presetTranscript, type PresetId } from './data/presets'
 import { useSettings } from './hooks/useSettings'
 import { formatRate } from './i18n/format'
@@ -96,7 +97,7 @@ export default function App() {
   const [backConfirm, setBackConfirm] = useState(false)
   /** Where back from a reopened agreement leads: the list it was opened from, or home. */
   const [returnTo, setReturnTo] = useState<View>('session')
-  const [announcement, setAnnouncement] = useState('')
+  const [announcement, setAnnouncement] = useState({ text: '', screen: '' })
   const machineRef = useRef(machine)
   const returnToRef = useRef<View>('session')
   useLayoutEffect(() => {
@@ -113,15 +114,18 @@ export default function App() {
     document.documentElement.dir = languageInfo(language).rtl ? 'rtl' : 'ltr'
   }, [language])
 
-  // Layout effect: runs before the new screen's own announcements, so only stale text is cleared.
-  useLayoutEffect(() => {
+  useEffect(() => {
     window.scrollTo({ top: 0 })
-    setAnnouncement('')
   }, [state.status, view])
+  const screenKey = `${state.status}:${view}`
+  const screenKeyRef = useRef(screenKey)
+  useLayoutEffect(() => {
+    screenKeyRef.current = screenKey
+  })
 
   const announce = useCallback(
     (text: string, opts?: { speak?: boolean }) => {
-      setAnnouncement(text)
+      setAnnouncement({ text, screen: screenKeyRef.current })
       if (opts?.speak && settings.voicePrompts) void speak(text, { lang: synthesisLang(language), rate: settings.speechRate })
     },
     [settings.voicePrompts, settings.speechRate, language],
@@ -349,6 +353,7 @@ export default function App() {
             language={language}
             speechRate={settings.speechRate}
             keepAudio={state.recordingConsent?.keepAudio ?? true}
+            renewing={!!state.renewOf}
             onFinish={(capture) => dispatch({ type: 'FINISH', capture })}
             onCancel={discardSession}
             onMicFailure={handleMicFailure}
@@ -470,7 +475,7 @@ export default function App() {
           <main className="flex-1">{body}</main>
         </div>
 
-        <Announcer message={announcement} />
+        <Announcer message={announcement.screen === screenKey ? announcement.text : ''} />
 
         {settingsOpen && (
           <SettingsModal

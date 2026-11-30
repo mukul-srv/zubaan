@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '../components/Button'
-import { ScreenHeading, Steps, Txt, usePrefs } from '../components/ui'
+import { ScreenHeading, Steps, Txt } from '../components/ui'
+import { usePrefs } from '../components/prefs'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
 

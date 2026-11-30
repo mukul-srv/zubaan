@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
 import type { PactMeta } from '../services/storage/local'
 import type { SealedPact } from '../types/pact'
-import { usePrefs } from './ui'
+import { usePrefs } from './prefs'
 
 /** One agreement in a list: who, what, how much, when, plus status tags. */
 export function PactTile({ pact, meta, replacedBy, onOpen }: { pact: SealedPact; meta?: PactMeta; replacedBy?: string; onOpen: () => void }) {

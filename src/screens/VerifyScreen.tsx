@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '../components/Button'
-import { ScreenHeading, Txt, usePrefs } from '../components/ui'
+import { ScreenHeading, Txt } from '../components/ui'
+import { usePrefs } from '../components/prefs'
 import { fieldLabel, formatRate, formatTimestamp } from '../i18n/format'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t, type UiKey } from '../i18n/ui'
