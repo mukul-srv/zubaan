@@ -5,6 +5,7 @@ import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
 import { SettingsModal } from './components/SettingsModal'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { routeFromHash, stateForRoute, type DemoRoute } from './demoRoutes'
 import { Announcer, ConfirmDialog, Txt } from './components/ui'
 import { PrefsContext, type Prefs } from './components/prefs'
 import { presetTranscript, type PresetId } from './data/presets'
@@ -109,6 +110,8 @@ export default function App() {
   /** Where back from a reopened agreement leads: the list it was opened from, or home. */
   const [returnTo, setReturnTo] = useState<View>('session')
   const [announcement, setAnnouncement] = useState({ text: '', screen: '' })
+  /** Demo route from the URL (#/check, #/done, ...): no gating, jump straight to the screen. */
+  const [demoRoute, setDemoRoute] = useState<DemoRoute | null>(() => routeFromHash(window.location.hash))
   const machineRef = useRef(machine)
   const returnToRef = useRef<View>('session')
   useLayoutEffect(() => {
@@ -123,6 +126,25 @@ export default function App() {
   useEffect(() => {
     setCloudVoiceEnabled(settings.naturalVoice)
   }, [settings.naturalVoice])
+
+  // Demo routes: every screen reachable by URL, with a sample agreement, no PIN or welcome in the way.
+  useEffect(() => {
+    const apply = async () => {
+      const route = routeFromHash(window.location.hash)
+      setDemoRoute(route)
+      if (!route) return
+      setLocked(false)
+      setSettingsOpen(route === 'settings')
+      const viewFor: Partial<Record<DemoRoute, View>> = { agreements: 'agreements', verify: 'verify', practice: 'practice', voicetest: 'voicetest' }
+      setView(viewFor[route] ?? 'session')
+      const target = await stateForRoute(route)
+      dispatch({ type: 'RESET' })
+      if (target) dispatch({ type: 'RESTORE', state: target })
+    }
+    void apply()
+    window.addEventListener('hashchange', apply)
+    return () => window.removeEventListener('hashchange', apply)
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = languageInfo(language).bcp47
@@ -304,7 +326,7 @@ export default function App() {
         }
       : null
 
-  const gated = !settings.onboarded || (locked && !!settings.pinHash)
+  const gated = !demoRoute && (!settings.onboarded || (locked && !!settings.pinHash))
   const busy = state.status === 'LISTENING' || state.status === 'PARSING' || state.status === 'ENROLL' || state.status === 'SEALING'
   const inSession = state.status !== 'IDLE' && state.status !== 'CONFIRMED'
   const cloudOn = settings.llmProvider !== 'none' && settings.understandingMode !== 'basic'
@@ -319,9 +341,9 @@ export default function App() {
   const replacedBy = confirmedPact ? pacts.find((p) => p.replaces === confirmedPact.id)?.id : undefined
 
   let body: React.ReactNode
-  if (!settings.onboarded) {
+  if (demoRoute === 'welcome' || (!settings.onboarded && !demoRoute)) {
     body = <WelcomeScreen onLanguage={(l) => updateSettings({ language: l })} onDone={() => updateSettings({ onboarded: true })} />
-  } else if (locked && settings.pinHash) {
+  } else if (locked && settings.pinHash && !demoRoute) {
     body = <LockScreen pinHash={settings.pinHash} onUnlock={() => setLocked(false)} />
   } else if (view === 'agreements') {
     body = (
