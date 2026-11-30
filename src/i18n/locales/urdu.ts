@@ -442,7 +442,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   rowVoiceUnchecked: '{party} نے ہاں کہا (آواز نہیں جانچی)',
   byTap: '{party} نے ٹیپ کیا (آواز نہیں جانچی)',
   bySample: 'نمونہ انٹری',
-  chainOk: '✓ حساب کی کڑی صحیح ہے: {n} انٹری، سمجھوتے سے جڑی، اس فون کی مہر {key}۔',
+  chainOk: '✓ حساب کی کڑی صحیح ہے: {n} انٹری، سمجھوتے سے جڑی، فون {key} کی مہر۔',
   chainOkUnsigned: '✓ حساب کی کڑی صحیح ہے: {n} انٹری، سمجھوتے سے جڑی۔',
   chainBroken: '⚠ حساب انٹری #{seq} پر ٹوٹتا ہے — یہ انٹری بعد میں بدلی یا ہٹائی گئی ہے۔ اس سے پہلے کی {n} انٹری صحیح ہیں۔',
   entriesHeading: 'انٹری',
@@ -481,7 +481,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   askHint: 'اپنے سمجھوتوں کے بارے میں پوچھیے۔ ہر جواب اسی فون کے حساب سے آتا ہے۔',
   askPlaceholder: 'جیسے: رمیش کا کتنا باقی ہے؟',
   askSpeak: 'بول کر پوچھیں',
-  askExamples: 'کتنا باقی ہے؟|رمیش نے کتنے دن کام کیا؟|اگلا پیسہ کب دینا ہے؟|اس ہفتے کتنا کام ہوا؟',
+  askExamples: 'کتنا باقی ہے؟|Ramesh نے کتنے دن کام کیا؟|اگلا پیسہ کب دینا ہے؟|اس ہفتے کتنا کام ہوا؟',
   askFrom: 'کہاں سے: {source}',
   askNoData: 'اس فون پر ابھی کوئی سمجھوتا نہیں ہے۔ پہلے ایک سمجھوتا بنائیں، یا نمونہ ڈیٹا سے دیکھیں۔',
   askUnknown: 'یہ سمجھ نہیں آیا۔ میں باقی پیسہ، کام کے دن، ملا پیسہ، اگلی ادائیگی اور چل رہے سمجھوتے بتا سکتا ہوں۔',
@@ -521,6 +521,18 @@ export const ui: Partial<Record<UiKey, string>> = {
   statusOfflineReady: 'تیار — بغیر انٹرنیٹ بھی کھلے گا',
   statusOfflineNot: 'ابھی نہیں (ایک بار انٹرنیٹ سے کھولیں)',
   statusUsed: '{used} استعمال',
+  rowHalfDay: 'آدھا دن کام',
+  voidSaved: 'منسوخ کر دیا: {what}',
+  dupDay: 'دھیان دیں: {day} کا کام پہلے سے لکھا ہے۔ دو بار گننا ہو تبھی ہاں کہیں۔',
+  shareCopyText: 'پیغام کاپی کریں',
+  shareCopied: 'پیغام کاپی ہو گیا — اب کہیں بھی پیسٹ کریں۔',
+  paperSign: 'دستخط یا انگوٹھا (اگر چاہیں)',
+  practiceEndsIn: 'مشق {n} سیکنڈ میں ختم ہوگی (محفوظ نہیں ہوگی)',
+  amountTooBig: 'اتنی بڑی رقم صحیح نہیں لگتی۔ دوبارہ دیکھیں۔',
+  amountWhole: 'صرف پورے روپے، مائنس کے بغیر۔',
+  saveRetry: 'لکھا نہیں جا سکا۔ اسکرین بند کرکے دوبارہ کھولیں۔',
+  restoreBad: 'یہ Zubaan کی بیک اپ فائل نہیں ہے، یا خراب ہے۔',
+  markWrongRow: 'غلط ہے: {what}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */
@@ -536,4 +548,16 @@ export const labels: Partial<Record<LabelKey, string>> = {
   confirmed: 'سمجھوتا پکا',
   consent: 'دونوں کی ہاں',
   basicExtraction: 'سیدھے اصولوں سے بھرا',
+}
+
+/** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */
+export const askCues = {
+  balance: ['باقی', 'بقایا', 'دینا ہے', 'لینا ہے', 'ادھار', 'واجب'],
+  paid: ['دیا', 'دیے', 'دئیے', 'دی ہے', 'ملا ہے', 'مل گیا', 'مل گئے', 'ادا کی', 'ایڈوانس', 'پیشگی'],
+  days: ['کتنے دن', 'کتنا دن', 'دن کام', 'حاضری', 'کتنے مہینے', 'کام کیا'],
+  week: ['اس ہفتے', 'اس ہفتہ', 'ہفتے میں', 'اس ویک'],
+  next: ['اگلا', 'اگلی', 'اگلے', 'کب', 'آئندہ'],
+  active: ['چل رہے', 'چالو', 'کتنے سمجھوتے', 'کون سے سمجھوتے', 'سارے سمجھوتے', 'سب سمجھوتے'],
+  rate: ['مزدوری', 'دیہاڑی', 'ریٹ', 'تنخواہ', 'اجرت', 'روز کا کتنا', 'طے ہوا'],
+  last: ['آخری', 'پچھلی', 'پچھلا', 'تازہ', 'حالیہ'],
 }
