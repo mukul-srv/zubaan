@@ -10,6 +10,7 @@ import type { CaptureResult, CaptureSource, Language } from '../types/pact'
 export const SILENCE_TIMEOUT_MS = 10000
 const DEMO_WORD_INTERVAL_MS = 110
 const DEMO_AUTOFINISH_MS = 1400
+const SILENCE_PROMPT_MIN_MS = 4000
 
 const SILENCE_PROMPT: Record<Language, string> = {
   hinglish: 'Koi aawaz nahi suni gayi. Dobara bolein.',
@@ -183,7 +184,9 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
           setSilenced(true)
           sessionRef.current?.stop()
           sessionRef.current = null
-          void speak(SILENCE_PROMPT[language], { lang: SYNTHESIS_LANG[language], rate: speechRate }).then(() => {
+          const minimumDisplay = new Promise((resolve) => setTimeout(resolve, SILENCE_PROMPT_MIN_MS))
+          const prompt = speak(SILENCE_PROMPT[language], { lang: SYNTHESIS_LANG[language], rate: speechRate })
+          void Promise.all([prompt, minimumDisplay]).then(() => {
             if (cancelled || finishedRef.current || !silencedRef.current) return
             silencedRef.current = false
             setSilenced(false)
