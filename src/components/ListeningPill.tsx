@@ -59,9 +59,9 @@ export function ListeningPill({
       )}
 
       {endingIn !== null && (
-        <div role="status" className="pointer-events-auto flex items-center gap-2 rounded-full bg-white px-2 py-1.5 pl-4 text-slate-900 shadow-xl">
+        <div role="status" className="pointer-events-auto flex items-center gap-2 rounded-full bg-white px-2 py-1.5 pl-4 text-black shadow-xl">
           <span className="text-base font-semibold">{over.primary}</span>
-          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-slate-900 text-base font-bold text-white tabular-nums">{endingIn}</span>
+          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-black text-base font-bold text-white tabular-nums">{endingIn}</span>
           <button
             type="button"
             onClick={onKeepListening}
@@ -90,12 +90,12 @@ export function ListeningPill({
           aria-label={toggleLabel}
           className="flex min-h-12 items-center gap-2 rounded-full px-2 hover:bg-white/5"
         >
-          <span className="flex items-center gap-1 text-base font-bold tracking-wider text-rose-400">
-            <span className={`size-1.5 rounded-full bg-rose-500 ${active ? 'animate-pulse' : 'opacity-40'}`} aria-hidden />
+          <span className="flex items-center gap-1 text-base font-bold tracking-wider text-white">
+            <span className={`size-2 rounded-full bg-white ${active ? 'animate-pulse' : 'opacity-40'}`} aria-hidden />
             {badge}
           </span>
           <Waveform readLevel={readLevel} active={active} bars={12} color="#ffffff" className="h-7 w-16" />
-          <span className="w-12 text-right font-mono text-base text-white/80 tabular-nums" aria-hidden>
+          <span className="w-12 text-right font-mono font-medium tracking-wide text-base text-white/80 tabular-nums" aria-hidden>
             {clock(elapsedMs)}
           </span>
         </button>
@@ -104,7 +104,7 @@ export function ListeningPill({
           type="button"
           onClick={onFinish}
           disabled={finishing}
-          className="ml-4 flex min-h-14 items-center gap-1 rounded-full bg-amber-400 px-4 text-base font-bold text-slate-900 hover:bg-amber-300 disabled:opacity-60"
+          className="ml-4 flex min-h-14 items-center gap-1 rounded-full bg-slate-900 px-4 text-base font-bold text-amber-500 hover:bg-slate-800 disabled:opacity-60"
         >
           {finishing ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Check className="size-6" strokeWidth={3} aria-hidden />}
           {doneLabel}

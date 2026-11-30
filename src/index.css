@@ -2,31 +2,121 @@
 
 @theme {
   --font-sans: 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-mono: 'Noto Sans Mono', 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* "Duplicate Book": an off-white receipt-pad sheet on a carbon-blue desk.
+     The slate scale is flipped on purpose: slate-900 is the paper, slate-50 the carbon ink. */
+  --color-slate-950: #f4f1e8;
+  --color-slate-900: #f4f1e8;
+  --color-slate-800: #e6e1d0;
+  --color-slate-700: #cbc4b0;
+  --color-slate-600: #9ea1cf;
+  --color-slate-500: #6d70b0;
+  --color-slate-400: #3f4388;
+  --color-slate-300: #3f4388;
+  --color-slate-200: #1b1e55;
+  --color-slate-100: #1b1e55;
+  --color-slate-50: #1b1e55;
+
+  /* amber = carbon blue (the one ink). */
+  --color-amber-950: #e6e1d0;
+  --color-amber-900: #1b1e55;
+  --color-amber-800: #2b2f7a;
+  --color-amber-700: #2b2f7a;
+  --color-amber-600: #2b2f7a;
+  --color-amber-500: #14163f;
+  --color-amber-400: #2b2f7a;
+  --color-amber-300: #3f4388;
+  --color-amber-200: #dcdaf0;
+  --color-amber-100: #e6e1d0;
+  --color-amber-50: #1b1e55;
+
+  --color-stone-900: #1b1e55;
+  --color-stone-800: #2b2f7a;
+  --color-stone-500: #3f4388;
+  --color-stone-400: #2b2f7a;
+  --color-stone-300: #9ea1cf;
+
+  --color-sky-950: #e6e1d0;
+  --color-sky-400: #2b2f7a;
+  --color-sky-300: #2b2f7a;
+  --color-sky-200: #1b1e55;
+  --color-sky-100: #1b1e55;
+  --color-sky-50: #1b1e55;
+
+  --color-rose-950: #f6e1df;
+  --color-rose-700: #b3261e;
+  --color-rose-500: #d93a30;
+  --color-rose-400: #b3261e;
+  --color-rose-300: #b3261e;
+  --color-rose-50: #5a1010;
+
+  --color-emerald-900: #1b1e55;
+  --color-emerald-700: #2b2f7a;
+  --color-emerald-600: #14163f;
+  --color-emerald-500: #2b2f7a;
+  --color-emerald-400: #2b2f7a;
+  --color-emerald-100: #e6e1d0;
 }
 
 html {
   font-size: 16px;
+  background: #2b2f7a;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  @apply bg-slate-900 text-slate-50 antialiased;
+  @apply text-slate-50 antialiased;
+  background: #2b2f7a;
   min-height: 100dvh;
 }
 
-button,
-input,
-select,
-textarea {
-  font-size: 1rem;
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+
+  input,
+  select {
+    accent-color: #2b2f7a;
+  }
+}
+
+/* The app column is the top sheet of the pad: paper, a hard shadow, and a row of punched holes. */
+.sheet {
+  position: relative;
+  background-color: #f4f1e8;
+  box-shadow: 6px 6px 0 #14163f;
+}
+
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 26px;
+  background:
+    radial-gradient(circle at 12px 10px, #2b2f7a 4.5px, transparent 5px) 0 0 / 24px 20px repeat-x,
+    linear-gradient(#9ea1cf, #9ea1cf) 0 24px / 100% 2px no-repeat;
+  pointer-events: none;
+}
+
+/* Hard offset shadow for raised controls; they press into it. */
+.raised {
+  box-shadow: 4px 4px 0 #14163f;
+}
+
+.raised:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #14163f;
 }
 
 .paper {
-  background-color: #fef3c7;
-  background-image:
-    repeating-linear-gradient(0deg, transparent 0 31px, rgb(180 83 9 / 0.12) 31px 32px),
-    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 0.5), transparent 60%);
+  background-color: #f4f1e8;
+  background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(158 161 207 / 0.55) 31px 32px);
+  border: 3px solid #2b2f7a;
 }
 
 @keyframes pulse-ring {
@@ -52,5 +142,9 @@ textarea {
   .pulse-ring,
   .stamp-in {
     animation: none;
+  }
+
+  .raised:active:not(:disabled) {
+    transform: none;
   }
 }

@@ -205,7 +205,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
       {fresh && <Steps current={3} />}
       <ScreenHeading>
         {fresh ? <Txt k="doneTitle" /> : <Txt k="receiptTitle" vars={{ id: pact.id }} />}
-        {fresh && <span className="block font-mono">#{pact.id}</span>}
+        {fresh && <span className="block font-mono font-medium tracking-wide">#{pact.id}</span>}
       </ScreenHeading>
 
       {replacedBy && (
@@ -252,7 +252,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
             }}
             aria-describedby="copy-phone-help"
             aria-invalid={phoneError}
-            className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+            className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
           />
           <p id="copy-phone-help" className="text-base">
             {phoneError ? <Txt k="phoneInvalid" /> : <Txt k="phoneHelp" />}
@@ -356,10 +356,10 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
           <Txt k="technical" />
         </summary>
         <p className="mt-2 text-base">
-          <Txt k="shortCodeLabel" />: <span className="font-mono">{shortCode(pact.fingerprint)}</span>
+          <Txt k="shortCodeLabel" />: <span className="font-mono font-medium tracking-wide">{shortCode(pact.fingerprint)}</span>
         </p>
         <p className="mt-2 text-base">
-          <Txt k="phoneSign" />: <span className="font-mono">{pact.signature?.keyId ?? '—'}</span>
+          <Txt k="phoneSign" />: <span className="font-mono font-medium tracking-wide">{pact.signature?.keyId ?? '—'}</span>
         </p>
         {extras && (
           <Button
@@ -373,9 +373,9 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
             <Txt k={copied ? 'copied' : 'copyCode'} />
           </Button>
         )}
-        <p className="mt-2 font-mono text-sm break-all">SHA-256: {pact.fingerprint}</p>
+        <p className="mt-2 font-mono font-medium tracking-wide text-sm break-all">SHA-256: {pact.fingerprint}</p>
         <pre className="mt-2 overflow-x-auto text-sm">{JSON.stringify(contract, null, 2)}</pre>
-        {extras && <p className="mt-2 font-mono text-sm break-all">{extras.code}</p>}
+        {extras && <p className="mt-2 font-mono font-medium tracking-wide text-sm break-all">{extras.code}</p>}
       </details>
 
       <details>

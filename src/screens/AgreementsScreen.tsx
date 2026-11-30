@@ -82,7 +82,7 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+              className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
             />
           </div>
           <label className="flex min-h-12 items-center gap-3 text-lg">

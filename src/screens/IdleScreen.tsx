@@ -75,14 +75,14 @@ export function IdleScreen({
         <button
           type="button"
           onClick={onRecord}
-          className={`relative grid size-44 place-items-center rounded-full shadow-2xl transition-transform active:scale-95 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-amber-300 ${
-            micDisabled ? 'bg-slate-700 text-slate-300' : 'bg-amber-400 text-slate-900 shadow-amber-500/30'
+          className={`relative grid size-44 place-items-center rounded-full shadow-[6px_6px_0_#14163f] transition-transform active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_#14163f] focus-visible:ring-4 focus-visible:ring-slate-50 focus-visible:ring-offset-4 focus-visible:ring-offset-slate-900 ${
+            micDisabled ? 'bg-slate-700 text-slate-300' : 'bg-amber-400 text-slate-900 outline-[3px] -outline-offset-[13px] outline-dashed outline-slate-900'
           }`}
           aria-label={micDisabled ? t('retryMic', language) : t('startTalking', language)}
         >
           {micDisabled ? <MicOff className="size-20" strokeWidth={2.2} aria-hidden /> : <Mic className="size-20" strokeWidth={2.2} aria-hidden />}
         </button>
-        <p aria-hidden className="text-2xl font-bold">{micDisabled ? <Txt k="retryMic" block /> : <Txt k="startTalking" block />}</p>
+        <p aria-hidden className="text-2xl font-extrabold text-amber-400">{micDisabled ? <Txt k="retryMic" block /> : <Txt k="startTalking" block />}</p>
         <p id="home-hint" dir="auto" className="max-w-sm text-lg">
           <Txt k="homeHint" />
         </p>

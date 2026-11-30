@@ -92,7 +92,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
           rows={5}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="rounded-2xl border-2 border-slate-600 bg-slate-950 p-3 text-base"
+          className="rounded-md border-[3px] border-amber-400 bg-slate-950 p-3 text-base"
         />
         <Button size="lg" block type="submit" disabled={!text.trim()}>
           <Txt k="check" />

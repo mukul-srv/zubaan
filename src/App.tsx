@@ -498,9 +498,9 @@ export default function App() {
       <PrefsContext.Provider value={prefs}>
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-slate-900"
+          className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-[#2b2f7a]"
         />
-        <div className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 pt-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
+        <div className="sheet mx-auto flex min-h-dvh w-[calc(100%-12px)] max-w-[460px] flex-col gap-5 px-4 pt-[max(2.25rem,calc(var(--safe-area-inset-top,env(safe-area-inset-top))+2.25rem))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
           <header className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -509,7 +509,7 @@ export default function App() {
               className="flex min-h-12 shrink-0 grow items-center gap-3 text-left"
               aria-label={`Zubaan — ${t('home', language)}`}
             >
-              <span className="grid size-12 place-items-center rounded-2xl bg-amber-400 text-slate-900">
+              <span className="grid size-12 place-items-center rounded-md bg-amber-400 text-slate-900 shadow-[3px_3px_0_#14163f]">
                 <Mic className="size-7" strokeWidth={2.5} aria-hidden />
               </span>
               <span className="text-2xl font-black tracking-tight text-amber-400">Zubaan</span>
@@ -520,7 +520,7 @@ export default function App() {
               type="button"
               onClick={() => setLanguageOpen(true)}
               disabled={inSession}
-              className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-slate-700 px-3 text-slate-200 disabled:opacity-40"
+              className="flex min-h-12 items-center gap-2 rounded-md border-2 border-amber-400 px-3 text-slate-200 disabled:opacity-40"
               aria-label={`${t('languageButton', language)}: ${languageInfo(language).native}`}
             >
               <Languages className="size-5" aria-hidden />
@@ -530,7 +530,7 @@ export default function App() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               disabled={busy}
-              className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-slate-700 px-3 text-slate-200 disabled:opacity-40"
+              className="flex min-h-12 items-center gap-2 rounded-md border-2 border-amber-400 px-3 text-slate-200 disabled:opacity-40"
             >
               <Settings className="size-5" aria-hidden />
               <Txt k="settings" />

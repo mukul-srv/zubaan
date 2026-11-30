@@ -21,7 +21,7 @@ export function PactTile({ pact, meta, replacedBy, onOpen }: { pact: SealedPact;
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-16 w-full flex-wrap items-center gap-3 rounded-2xl border-2 border-slate-700 bg-slate-800/60 p-4 text-left hover:border-amber-400"
+      className="flex min-h-16 w-full flex-wrap items-center gap-3 raised rounded-md border-[3px] border-amber-400 bg-slate-900 p-4 text-left"
     >
       <TradeIcon trade={pact.contract.trade} className="size-9" />
       <span className="min-w-0 flex-1 basis-40 [overflow-wrap:break-word]">

@@ -182,7 +182,7 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
               <select
                 value={turnLang}
                 onChange={(e) => setLangs((l) => ({ ...l, [current]: e.target.value as Language }))}
-                className="min-h-12 rounded-2xl border-2 border-slate-600 bg-slate-950 px-3 text-lg"
+                className="min-h-12 rounded-md border-[3px] border-amber-400 bg-slate-950 px-3 text-lg"
               >
                 {LANGUAGE_INFO.map((info) => (
                   <option key={info.id} value={info.id} lang={info.bcp47}>

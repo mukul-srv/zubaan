@@ -70,7 +70,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70 sm:m-auto sm:max-w-lg sm:rounded-3xl"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70 sm:m-auto sm:max-w-lg sm:rounded-md"
       aria-labelledby="settings-title"
     >
       <div className="flex flex-col gap-6 p-5 pb-[max(1.25rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
@@ -78,7 +78,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
           <h2 id="settings-title" className="text-2xl font-bold">
             <Txt k="settings" />
           </h2>
-          <button type="button" onClick={onClose} className="grid size-12 place-items-center rounded-xl hover:bg-slate-800" aria-label={t('close', language)}>
+          <button type="button" onClick={onClose} className="grid size-12 place-items-center rounded-md hover:bg-slate-800" aria-label={t('close', language)}>
             <X className="size-6" aria-hidden />
           </button>
         </header>
@@ -175,7 +175,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     aria-invalid={pinError}
                     aria-describedby={pinError ? 'current-pin-error' : undefined}
                     onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
-                    className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                    className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
                   />
                   {pinError && (
                     <p id="current-pin-error" role="alert" className="text-base">
@@ -215,7 +215,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                   autoComplete="new-password"
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                  className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
                 />
                 <label htmlFor="new-pin-2" className="text-base">
                   <Txt k="pinConfirm" />
@@ -233,7 +233,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     setPin2(e.target.value.replace(/[^0-9]/g, ''))
                     setPinError(false)
                   }}
-                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                  className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
                 />
                 <p id="pin-help" role={pinError ? 'alert' : undefined} className="text-base">
                   {pinError ? <Txt k="pinMismatch" /> : <Txt k="pinForget" />}
@@ -291,7 +291,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                   value={settings[keyField]}
                   onChange={(e) => onSave({ [keyField]: e.target.value })}
                   aria-describedby="api-key-status"
-                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 font-mono text-base"
+                  className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 font-mono font-medium tracking-wide text-base"
                 />
                 <p id="api-key-status" className="text-base">
                   {keySet ? <Txt k="keySet" /> : <Txt k="keyNotSet" />}
@@ -347,7 +347,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                 onChange={(e) => setDeleteText(e.target.value)}
                 aria-describedby="delete-all-help"
                 autoComplete="off"
-                className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
               />
               {settings.pinHash && (
                 <>
@@ -362,7 +362,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     autoComplete="off"
                     value={deletePin}
                     onChange={(e) => setDeletePin(e.target.value.replace(/\D/g, ''))}
-                    className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                    className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
                   />
                 </>
               )}

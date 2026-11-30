@@ -45,7 +45,7 @@ export function LanguageToggle({ value, onChange, disabled = false }: LanguageTo
             disabled={disabled}
             onClick={() => onChange(option.id)}
             className={`min-h-12 shrink-0 rounded-full border-2 px-4 text-base font-semibold whitespace-nowrap transition-colors disabled:opacity-50 ${
-              active ? 'border-amber-400 bg-amber-400 text-slate-900' : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-slate-500'
+              active ? 'border-amber-400 bg-amber-400 text-slate-900' : 'border-amber-400 bg-transparent text-amber-400 hover:bg-slate-800'
             }`}
           >
             {option.native}

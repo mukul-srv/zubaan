@@ -65,7 +65,7 @@ export function EditableField({
   }
 
   return (
-    <div className={`rounded-2xl ${missing ? 'border-2 border-dashed border-amber-600 bg-amber-200/80' : ''}`}>
+    <div className={`rounded-md ${missing ? 'border-2 border-dashed border-amber-600 bg-amber-200/80' : ''}`}>
       {!editing ? (
         <div className="flex items-center">
         <button
@@ -90,14 +90,14 @@ export function EditableField({
               <span className="block text-xl font-bold break-words text-stone-900">{display}</span>
             )}
           </span>
-          <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${missing ? 'bg-amber-500 text-stone-900' : 'text-stone-500'}`}>
+          <span className={`grid size-12 shrink-0 place-items-center rounded-md ${missing ? 'bg-amber-500 text-stone-900' : 'text-stone-500'}`}>
             <Pencil className="size-5" aria-hidden />
             <span className="sr-only">{t('change', language)}</span>
           </span>
         </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-3 rounded-2xl bg-white/70 p-3">
+        <div className="flex flex-col gap-3 rounded-md bg-white/70 p-3">
           <label htmlFor={id} className="text-sm font-bold tracking-wide text-amber-800 uppercase">
             {lbl.primary}
 {showEnglish && lbl.secondary ? ` / ${lbl.secondary}` : ''}
@@ -126,13 +126,13 @@ export function EditableField({
                       close()
                     }
                   }}
-                  className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-400 bg-white px-3 text-lg font-semibold text-stone-900 focus:border-amber-600 focus:outline-none"
+                  className="min-h-12 min-w-0 flex-1 rounded-md border-2 border-stone-400 bg-white px-3 text-lg font-semibold text-stone-900 focus:border-amber-600 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => commit(value)}
                   disabled={!validate(value)}
-                  className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white disabled:opacity-40"
+                  className="grid size-12 shrink-0 place-items-center rounded-md bg-emerald-600 text-white disabled:opacity-40"
                   aria-label={t('save', language)}
                 >
                   <Check className="size-6" />
@@ -140,7 +140,7 @@ export function EditableField({
                 <button
                   type="button"
                   onClick={close}
-                  className="grid size-12 shrink-0 place-items-center rounded-xl bg-stone-300 text-stone-800"
+                  className="grid size-12 shrink-0 place-items-center rounded-md bg-stone-300 text-stone-800"
                   aria-label={t('cancel', language)}
                 >
                   <X className="size-6" />

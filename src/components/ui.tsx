@@ -35,7 +35,7 @@ export function ScreenHeading({ children, id }: { children: ReactNode; id?: stri
     ref.current?.focus({ preventScroll: true })
   }, [])
   return (
-    <h1 ref={ref} id={id} tabIndex={-1} className="text-2xl font-bold outline-none">
+    <h1 ref={ref} id={id} tabIndex={-1} className="text-[1.75rem] leading-tight font-extrabold text-amber-400 outline-none">
       {children}
     </h1>
   )
@@ -50,7 +50,7 @@ export function Steps({ current }: { current: 1 | 2 | 3 }) {
       <p className="sr-only">{t('stepOf', language, { n: current })}</p>
       <ol className="flex justify-between gap-2">
         {keys.map((key, i) => (
-          <li key={key} aria-current={i + 1 === current ? 'step' : undefined} className={`flex-1 text-center ${i + 1 === current ? 'font-bold' : ''}`}>
+          <li key={key} aria-current={i + 1 === current ? 'step' : undefined} className={`flex-1 border-b-4 pb-1 text-center ${i + 1 === current ? 'border-amber-400 font-bold' : 'border-transparent text-slate-400'}`}>
             {i + 1}. {i + 1 < current ? '✓ ' : ''}
             <Txt k={key} />
           </li>
@@ -116,7 +116,7 @@ export function ConfirmDialog({
         e.preventDefault()
         onCancel()
       }}
-      className="m-auto w-full max-w-md bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70"
+      className="m-auto w-full max-w-md border-[3px] border-amber-400 bg-slate-900 p-0 text-slate-50 shadow-[6px_6px_0_#14163f] backdrop:bg-black/70"
     >
       <div className="flex flex-col gap-4 p-5">
         <h2 id="confirm-title" className="text-xl font-bold">

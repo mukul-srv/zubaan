@@ -9,13 +9,13 @@ const FONT = '"Noto Sans", "Noto Sans Devanagari", "Nirmala UI", Mangal, system-
 const MONO = '"JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace'
 
 const COLORS = {
-  night: '#0f172a',
-  slate: '#334155',
-  paper: '#fef3c7',
-  ink: '#1c1917',
-  muted: '#78716c',
-  amber: '#fbbf24',
-  amberDeep: '#b45309',
+  night: '#2b2f7a',
+  slate: '#3f4388',
+  paper: '#f4f1e8',
+  ink: '#1b1e55',
+  muted: '#3f4388',
+  amber: '#cfd0ee',
+  amberDeep: '#2b2f7a',
   green: '#15803d',
   rule: 'rgba(180, 83, 9, 0.25)',
 }
