@@ -44,8 +44,8 @@ export function LanguageToggle({ value, onChange, disabled = false }: LanguageTo
             aria-label={option.native === option.english ? option.english : `${option.native} (${option.english})`}
             disabled={disabled}
             onClick={() => onChange(option.id)}
-            className={`min-h-12 shrink-0 rounded-full border-[1.5px] px-4 text-base whitespace-nowrap transition-colors disabled:opacity-50 ${
-              active ? 'border-slate-50 bg-amber-400 text-slate-50' : 'border-transparent bg-slate-800 text-slate-200 hover:bg-slate-700'
+            className={`min-h-12 shrink-0 rounded-full border-2 px-4 text-base font-semibold whitespace-nowrap transition-colors disabled:opacity-50 ${
+              active ? 'border-amber-400 bg-amber-400 text-slate-900' : 'border-amber-400 bg-transparent text-amber-400 hover:bg-slate-800'
             }`}
           >
             {option.native}

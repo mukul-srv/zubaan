@@ -26,7 +26,7 @@ export function SealingScreen({ sealAt, saving, practice, onUndo }: { sealAt: nu
         <Txt k="sealingTitle" />
       </ScreenHeading>
       {practice && (
-        <p className="text-lg font-medium">
+        <p className="text-lg font-semibold">
           <Txt k="practiceBanner" />
         </p>
       )}

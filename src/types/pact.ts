@@ -202,4 +202,6 @@ export interface AppSettings {
   onboarded: boolean
   /** Double every wait (voice turns, silence, undo window) for people who need more time. */
   moreTime: boolean
+  /** Speak with a natural Indian voice from the hosted service (sends the spoken sentence over the internet). */
+  naturalVoice: boolean
 }

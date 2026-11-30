@@ -180,14 +180,14 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
 
   const termsSection = (
       <section aria-labelledby="terms-heading" className="flex flex-col gap-2">
-        <h2 id="terms-heading" className="text-xl font-medium">
+        <h2 id="terms-heading" className="text-xl font-bold">
           <Txt k="termsHeading" />
         </h2>
         <dl className="flex flex-col gap-1 text-lg">
           {terms.map(([field, value]) => (
             <div key={field} className="flex flex-wrap items-center gap-2">
               <TermIcon field={field} trade={contract.trade} />
-              <dt className="inline font-medium">{fieldLabel(field, language)}: </dt>
+              <dt className="inline font-semibold">{fieldLabel(field, language)}: </dt>
               <dd className="inline">{value}</dd>
             </div>
           ))}
@@ -205,23 +205,23 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
       {fresh && <Steps current={3} />}
       <ScreenHeading>
         {fresh ? <Txt k="doneTitle" /> : <Txt k="receiptTitle" vars={{ id: pact.id }} />}
-        {fresh && <span className="block font-mono">#{pact.id}</span>}
+        {fresh && <span className="block font-mono font-medium tracking-wide">#{pact.id}</span>}
       </ScreenHeading>
 
       {replacedBy && (
-        <p role="note" className="text-lg font-medium">
+        <p role="note" className="text-lg font-bold">
           ⚠ <Txt k="replacedBy" vars={{ id: replacedBy }} />
         </p>
       )}
 
       {(pact.consent.worker.voice?.match === 'unavailable' || pact.consent.employer.voice?.match === 'unavailable') && (
-        <p role="note" className="text-lg font-medium">
+        <p role="note" className="text-lg font-bold">
           ⚠ <Txt k="voiceNotCheckedBanner" />
         </p>
       )}
 
       {verify && (
-        <p role="status" className="text-lg font-medium">
+        <p role="status" className="text-lg font-semibold">
           {verify === 'valid' ? '✓ ' : '⚠ '}
           <Txt k={VERIFY_KEYS[verify]} />
         </p>
@@ -230,14 +230,14 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
       {!fresh && termsSection}
 
       <section aria-labelledby="send-heading" className="flex flex-col gap-3">
-        <h2 id="send-heading" className="text-xl font-medium">
+        <h2 id="send-heading" className="text-xl font-bold">
           <Txt k={fresh ? 'sendCopyTo' : 'sendCopy'} />
         </h2>
         <p role="status" className="text-base">
           {copyLine}
         </p>
         <div className="flex flex-col gap-1">
-          <label htmlFor="copy-phone" className="text-base font-medium">
+          <label htmlFor="copy-phone" className="text-base font-semibold">
             <Txt k="phoneNumber" />
           </label>
           <input
@@ -252,7 +252,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
             }}
             aria-describedby="copy-phone-help"
             aria-invalid={phoneError}
-            className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 text-lg"
+            className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
           />
           <p id="copy-phone-help" className="text-base">
             {phoneError ? <Txt k="phoneInvalid" /> : <Txt k="phoneHelp" />}
@@ -283,7 +283,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
       {fresh && termsSection}
 
       <section aria-labelledby="consent-heading" className="flex flex-col gap-1 text-lg">
-        <h2 id="consent-heading" className="text-xl font-medium">
+        <h2 id="consent-heading" className="text-xl font-bold">
           <Txt k="consentHeading" />
         </h2>
         <p>{consentText('worker', pact.consent.worker)}</p>
@@ -311,7 +311,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
             <Txt k="replacedBy" vars={{ id: replacedBy }} />
           </p>
         )}
-        <p className="font-medium">
+        <p className="font-semibold">
           <Txt k="legalLine" />
         </p>
       </section>
@@ -333,7 +333,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
 
       {!!pact.history?.length && (
         <details>
-          <summary className="min-h-12 cursor-pointer text-lg font-medium">
+          <summary className="min-h-12 cursor-pointer text-lg font-semibold">
             <Txt k="historyHeading" /> ({pact.history.length})
           </summary>
           <ol className="mt-2 flex list-decimal flex-col gap-1 pl-6 text-base">
@@ -352,14 +352,14 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
       )}
 
       <details>
-        <summary className="min-h-12 cursor-pointer text-lg font-medium">
+        <summary className="min-h-12 cursor-pointer text-lg font-semibold">
           <Txt k="technical" />
         </summary>
         <p className="mt-2 text-base">
-          <Txt k="shortCodeLabel" />: <span className="font-mono">{shortCode(pact.fingerprint)}</span>
+          <Txt k="shortCodeLabel" />: <span className="font-mono font-medium tracking-wide">{shortCode(pact.fingerprint)}</span>
         </p>
         <p className="mt-2 text-base">
-          <Txt k="phoneSign" />: <span className="font-mono">{pact.signature?.keyId ?? '—'}</span>
+          <Txt k="phoneSign" />: <span className="font-mono font-medium tracking-wide">{pact.signature?.keyId ?? '—'}</span>
         </p>
         {extras && (
           <Button
@@ -373,13 +373,13 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
             <Txt k={copied ? 'copied' : 'copyCode'} />
           </Button>
         )}
-        <p className="mt-2 font-mono text-sm break-all">SHA-256: {pact.fingerprint}</p>
+        <p className="mt-2 font-mono font-medium tracking-wide text-sm break-all">SHA-256: {pact.fingerprint}</p>
         <pre className="mt-2 overflow-x-auto text-sm">{JSON.stringify(contract, null, 2)}</pre>
-        {extras && <p className="mt-2 font-mono text-sm break-all">{extras.code}</p>}
+        {extras && <p className="mt-2 font-mono font-medium tracking-wide text-sm break-all">{extras.code}</p>}
       </details>
 
       <details>
-        <summary className="min-h-12 cursor-pointer text-lg font-medium">
+        <summary className="min-h-12 cursor-pointer text-lg font-semibold">
           <Txt k="deleteAgreement" />
         </summary>
         <p className="my-2 text-base">

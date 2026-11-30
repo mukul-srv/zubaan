@@ -341,6 +341,8 @@ export const ui: Partial<Record<UiKey, string>> = {
   speechServiceWeb: 'സംസാരം എഴുത്താക്കാൻ ഈ ബ്രൗസർ സ്വന്തം സ്പീച്ച് സേവനം (Google അല്ലെങ്കിൽ Apple പോലെ) ഉപയോഗിക്കുന്നു — നിങ്ങളുടെ ശബ്ദം അവരുടെ സെർവറിലേക്ക് പോയേക്കാം.',
   speechServiceNative: 'ഫോണിന്റെ സ്വന്തം സ്പീച്ച് സേവനമാണ് സംസാരം എഴുത്താക്കുന്നത് — കഴിയുന്നിടത്തോളം ഫോണിൽ തന്നെ.',
   verifyLinkLine: 'പരിശോധിക്കാൻ അമർത്തൂ: {link}',
+  naturalVoice: 'സ്വാഭാവിക ഇന്ത്യൻ ശബ്ദം (ഇന്റർനെറ്റ്)',
+  naturalVoiceNote: 'ആപ്പ് പറയുന്ന വാചകങ്ങൾ ശബ്ദം നൽകാനായി ഇന്റർനെറ്റ് വഴി Sarvam AI-ലേക്ക് അയയ്ക്കും. റെക്കോർഡിംഗ് ഒരിക്കലും അയയ്ക്കില്ല. ഫോണിന്റെ സ്വന്തം ശബ്ദം വേണമെങ്കിൽ ഇത് ഓഫ് ചെയ്യുക.',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

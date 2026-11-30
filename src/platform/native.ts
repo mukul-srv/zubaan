@@ -131,11 +131,34 @@ function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
+let nativeVoices: Promise<{ name: string; lang: string; localService?: boolean }[]> | null = null
+
+/** Index of the best installed voice for an Indian locale, or null to let the system choose. */
+async function bestNativeVoice(lang: string): Promise<number | null> {
+  nativeVoices ??= TextToSpeech.getSupportedVoices()
+    .then((r) => r.voices as { name: string; lang: string; localService?: boolean }[])
+    .catch(() => [])
+  const voices = await nativeVoices
+  const target = lang.toLowerCase()
+  const scored = voices
+    .map((v, index) => ({ v, index, lang: v.lang.replace('_', '-').toLowerCase() }))
+    .filter((x) => x.lang === target || x.lang.startsWith(`${target}-`))
+    .map((x) => ({
+      ...x,
+      score: (/network|natural|neural|enhanced|premium/i.test(x.v.name) ? 40 : 0) + (/compact|espeak/i.test(x.v.name) ? -50 : 0),
+    }))
+    .sort((a, b) => b.score - a.score)
+  return scored[0]?.index ?? null
+}
+
 export function installNativeAdapters(): void {
   setSpeechEngine(nativeSpeechEngine)
 
   setSynthesisAdapter({
-    speak: (text, lang, rate) => TextToSpeech.speak({ text, lang, rate, pitch: 1, volume: 1, category: 'playback' }),
+    speak: async (text, lang, rate) => {
+      const voice = await bestNativeVoice(lang)
+      await TextToSpeech.speak({ text, lang, rate, pitch: 1, volume: 1, category: 'playback', ...(voice !== null ? { voice } : {}) })
+    },
     stop: () => TextToSpeech.stop(),
   })
 

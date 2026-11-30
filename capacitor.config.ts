@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'in.zubaan.app',
   appName: 'Zubaan',
   webDir: 'dist',
-  backgroundColor: '#ece9e0',
+  backgroundColor: '#2b2f7a',
   android: {
-    backgroundColor: '#ece9e0',
+    backgroundColor: '#2b2f7a',
   },
   plugins: {
     SystemBars: {
@@ -16,7 +16,7 @@ const config: CapacitorConfig = {
     },
   },
   ios: {
-    backgroundColor: '#ece9e0',
+    backgroundColor: '#2b2f7a',
   },
 }
 

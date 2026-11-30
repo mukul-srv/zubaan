@@ -18,8 +18,8 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
 
   if (tier === 'basic') {
     return (
-      <section role="note" className="flex items-start gap-3 rounded-3xl border-0 bg-amber-500/10 p-4">
-        <AlertTriangle className="mt-0.5 size-6 shrink-0 text-amber-700" aria-hidden />
+      <section role="note" className="flex items-start gap-3 rounded-md border-2 border-amber-500 bg-amber-500/10 p-4">
+        <AlertTriangle className="mt-0.5 size-6 shrink-0 text-amber-400" aria-hidden />
         <div className="text-base text-amber-50">
           <p className="mt-1">{t('byRules', language)}</p>
         </div>
@@ -29,13 +29,13 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
 
   const empty = !insights.summary && insights.conditions.length === 0 && insights.unclear.length === 0
   return (
-    <section aria-labelledby="insights-heading" className="flex flex-col gap-3 rounded-3xl border-0 bg-sky-400/10 p-4">
+    <section aria-labelledby="insights-heading" className="flex flex-col gap-3 rounded-md border-2 border-sky-400/60 bg-sky-400/10 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="insights-heading" className="flex items-center gap-2 text-lg font-medium text-sky-100">
+        <h2 id="insights-heading" className="flex items-center gap-2 text-lg font-bold text-sky-100">
           <Sparkles className="size-6 text-sky-300" aria-hidden />
           <Bi k="aiUnderstood" />
         </h2>
-        <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-900 px-3 text-sm font-medium text-sky-200">
+        <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-900 px-3 text-sm font-semibold text-sky-200">
           <Smartphone className="size-4" aria-hidden />
           {label.name} · {t(label.where, language)}
         </span>
@@ -45,13 +45,13 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
 
       {insights.conditions.length > 0 && (
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-medium tracking-wide text-sky-200 uppercase">
+          <h3 className="flex items-center gap-2 text-sm font-bold tracking-wide text-sky-200 uppercase">
             <GitBranch className="size-4" aria-hidden />
             <Bi k="conditions" />
           </h3>
           <ul className="mt-1 flex flex-col gap-1">
             {insights.conditions.map((c) => (
-              <li key={c} className="rounded-2xl bg-slate-900/70 px-3 py-2 text-base text-slate-100">
+              <li key={c} className="rounded-md bg-slate-900/70 px-3 py-2 text-base text-slate-100">
                 {c}
               </li>
             ))}
@@ -61,13 +61,13 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
 
       {insights.unclear.length > 0 && (
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-medium tracking-wide text-amber-700 uppercase">
+          <h3 className="flex items-center gap-2 text-sm font-bold tracking-wide text-amber-400 uppercase">
             <CircleHelp className="size-4" aria-hidden />
             <Bi k="confirmThese" />
           </h3>
           <ul className="mt-1 flex flex-col gap-1">
             {insights.unclear.map((u) => (
-              <li key={u} className="rounded-2xl border-0 bg-amber-500/10 px-3 py-2 text-base text-amber-50">
+              <li key={u} className="rounded-md border-2 border-amber-500/50 bg-amber-500/10 px-3 py-2 text-base text-amber-50">
                 {u}
               </li>
             ))}

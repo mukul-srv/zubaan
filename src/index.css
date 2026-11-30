@@ -1,77 +1,75 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/newsreader';
-@import '@fontsource-variable/newsreader/wght-italic.css';
-@import '@fontsource-variable/jetbrains-mono';
 
 @theme {
-  --font-sans: 'Inter Variable', 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Newsreader Variable', ui-serif, 'Iowan Old Style', Georgia, 'Noto Serif', 'Noto Serif Devanagari', serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-sans: 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Noto Sans Mono', 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  /* Paper and lavender. The slate scale runs the "wrong" way round on purpose:
-     slate-900 is the page, slate-800 the soft fill for controls, slate-50 the ink. */
-  --color-slate-950: #f1efe8;
-  --color-slate-900: #e9e6dd;
-  --color-slate-800: #dfdbcf;
-  --color-slate-700: #d3cec0;
-  --color-slate-600: #b8b2a3;
-  --color-slate-500: #8a8478;
-  --color-slate-400: #625d54;
-  --color-slate-300: #4b4740;
-  --color-slate-200: #35322e;
-  --color-slate-100: #26242a;
-  --color-slate-50: #1e1d22;
+  /* "Duplicate Book": an off-white receipt-pad sheet on a carbon-blue desk.
+     The slate scale is flipped on purpose: slate-900 is the paper, slate-50 the carbon ink. */
+  --color-slate-950: #f4f1e8;
+  --color-slate-900: #f4f1e8;
+  --color-slate-800: #e6e1d0;
+  --color-slate-700: #cbc4b0;
+  --color-slate-600: #9ea1cf;
+  --color-slate-500: #6d70b0;
+  --color-slate-400: #3f4388;
+  --color-slate-300: #3f4388;
+  --color-slate-200: #1b1e55;
+  --color-slate-100: #1b1e55;
+  --color-slate-50: #1b1e55;
 
-  /* amber = lavender. 400 is the fill of the main action; 700 and up are for text. */
-  --color-amber-950: #e2e0f1;
-  --color-amber-900: #2b2a4c;
-  --color-amber-800: #3a3870;
-  --color-amber-700: #4a48a0;
-  --color-amber-600: #6f6dbd;
-  --color-amber-500: #afaedd;
-  --color-amber-400: #d6d5ee;
-  --color-amber-300: #c9c8e6;
-  --color-amber-200: #d6d5ee;
-  --color-amber-100: #e2e0f1;
-  --color-amber-50: #1e1d22;
+  /* amber = carbon blue (the one ink). */
+  --color-amber-950: #e6e1d0;
+  --color-amber-900: #1b1e55;
+  --color-amber-800: #2b2f7a;
+  --color-amber-700: #2b2f7a;
+  --color-amber-600: #2b2f7a;
+  --color-amber-500: #14163f;
+  --color-amber-400: #2b2f7a;
+  --color-amber-300: #3f4388;
+  --color-amber-200: #dcdaf0;
+  --color-amber-100: #e6e1d0;
+  --color-amber-50: #1b1e55;
 
-  --color-stone-900: #1e1d22;
-  --color-stone-800: #35322e;
-  --color-stone-500: #625d54;
-  --color-stone-400: #b8b2a3;
-  --color-stone-300: #d3cec0;
+  --color-stone-900: #1b1e55;
+  --color-stone-800: #2b2f7a;
+  --color-stone-500: #3f4388;
+  --color-stone-400: #2b2f7a;
+  --color-stone-300: #9ea1cf;
 
-  --color-sky-950: #dde7ee;
-  --color-sky-400: #7fa6c4;
-  --color-sky-300: #1d4e73;
-  --color-sky-200: #12324a;
-  --color-sky-100: #12324a;
-  --color-sky-50: #12324a;
+  --color-sky-950: #e6e1d0;
+  --color-sky-400: #2b2f7a;
+  --color-sky-300: #2b2f7a;
+  --color-sky-200: #1b1e55;
+  --color-sky-100: #1b1e55;
+  --color-sky-50: #1b1e55;
 
-  --color-rose-950: #f1dfdc;
-  --color-rose-400: #b32a2a;
-  --color-rose-300: #a32020;
+  --color-rose-950: #f6e1df;
+  --color-rose-700: #b3261e;
+  --color-rose-500: #d93a30;
+  --color-rose-400: #b3261e;
+  --color-rose-300: #b3261e;
   --color-rose-50: #5a1010;
 
-  --color-emerald-900: #134e2d;
-  --color-emerald-700: #1e7a46;
-  --color-emerald-600: #176338;
-  --color-emerald-500: #1e7a46;
-  --color-emerald-400: #1e7a46;
-  --color-emerald-100: #dbe7dc;
+  --color-emerald-900: #1b1e55;
+  --color-emerald-700: #2b2f7a;
+  --color-emerald-600: #14163f;
+  --color-emerald-500: #2b2f7a;
+  --color-emerald-400: #2b2f7a;
+  --color-emerald-100: #e6e1d0;
 }
 
 html {
   font-size: 16px;
+  background: #2b2f7a;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  @apply bg-slate-900 text-slate-50 antialiased;
+  @apply text-slate-50 antialiased;
+  background: #2b2f7a;
   min-height: 100dvh;
 }
-
 
 @layer base {
   button,
@@ -81,25 +79,44 @@ body {
     font-size: 1rem;
   }
 
-  h2,
-  h3 {
-    font-family: var(--font-serif);
-    font-weight: 400;
-  }
-
-  summary {
-    font-family: var(--font-mono);
-    text-transform: lowercase;
-  }
-
   input,
   select {
-    accent-color: #1e1d22;
+    accent-color: #2b2f7a;
   }
 }
 
+/* The app column is the top sheet of the pad: paper, a hard shadow, and a row of punched holes. */
+.sheet {
+  position: relative;
+  background-color: #f4f1e8;
+  box-shadow: 6px 6px 0 #14163f;
+}
+
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 26px;
+  background:
+    radial-gradient(circle at 12px 10px, #2b2f7a 4.5px, transparent 5px) 0 0 / 24px 20px repeat-x,
+    linear-gradient(#9ea1cf, #9ea1cf) 0 24px / 100% 2px no-repeat;
+  pointer-events: none;
+}
+
+/* Hard offset shadow for raised controls; they press into it. */
+.raised {
+  box-shadow: 4px 4px 0 #14163f;
+}
+
+.raised:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #14163f;
+}
+
 .paper {
-  background-color: #f1efe8;
+  background-color: #f4f1e8;
+  background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(158 161 207 / 0.55) 31px 32px);
+  border: 3px solid #2b2f7a;
 }
 
 @keyframes pulse-ring {
@@ -125,5 +142,9 @@ body {
   .pulse-ring,
   .stamp-in {
     animation: none;
+  }
+
+  .raised:active:not(:disabled) {
+    transform: none;
   }
 }

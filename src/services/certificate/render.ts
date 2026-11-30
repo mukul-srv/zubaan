@@ -9,13 +9,13 @@ const FONT = '"Noto Sans", "Noto Sans Devanagari", "Nirmala UI", Mangal, system-
 const MONO = '"JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace'
 
 const COLORS = {
-  night: '#1e1d22',
-  slate: '#4a48a0',
-  paper: '#f1efe8',
-  ink: '#1c1917',
-  muted: '#78716c',
-  amber: '#d6d5ee',
-  amberDeep: '#4a48a0',
+  night: '#2b2f7a',
+  slate: '#3f4388',
+  paper: '#f4f1e8',
+  ink: '#1b1e55',
+  muted: '#3f4388',
+  amber: '#cfd0ee',
+  amberDeep: '#2b2f7a',
   green: '#15803d',
   rule: 'rgba(180, 83, 9, 0.25)',
 }
@@ -113,7 +113,7 @@ export function renderCertificate(pact: SealedPact, options: CertificateOptions 
   if (!ctx) throw new Error('Canvas unsupported')
   ctx.scale(scale, scale)
 
-  ctx.fillStyle = '#e9e6dd'
+  ctx.fillStyle = COLORS.night
   ctx.fillRect(0, 0, WIDTH, height)
 
   const cardX = 32

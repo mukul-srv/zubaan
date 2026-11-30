@@ -145,12 +145,12 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
         <Txt k="agreeTitle" />
       </ScreenHeading>
       {practice && (
-        <p className="text-base font-medium">
+        <p className="text-base font-semibold">
           <Txt k="practiceBanner" />
         </p>
       )}
 
-      <p role="status" className="text-lg font-medium">
+      <p role="status" className="text-lg font-bold">
         {t('progress', language, { n: done })}
       </p>
 
@@ -161,7 +161,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
             <li key={p} className="flex flex-col gap-1">
               {record ? (
                 <>
-                  <span className="text-lg font-medium">
+                  <span className="text-lg font-semibold">
                     {t('agreedBy', language, { party: `${label(p, language)} (${nameOf(p)})` })} · {formatTimestamp(record.at, language).split(', ').pop()}
                   </span>
                   <span className="text-base">
@@ -189,7 +189,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
         // The party whose turn it is reads and hears everything below in their own language.
         <LanguageContext.Provider value={turnLang}>
           <section aria-labelledby="turn-heading" lang={languageInfo(turnLang).bcp47} className="flex flex-col gap-4">
-            <h2 id="turn-heading" ref={turnHeading} tabIndex={-1} className="text-xl font-medium outline-none">
+            <h2 id="turn-heading" ref={turnHeading} tabIndex={-1} className="text-xl font-bold outline-none">
               {party === 'employer' ? (
                 <Txt k="handOver" vars={{ party: label('employer', turnLang) }} />
               ) : (
@@ -209,7 +209,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
               ).map(([field, value]) => (
                 <div key={field} className="flex flex-wrap items-center gap-2">
                   <TermIcon field={field} trade={draft.trade} />
-                  <dt className="inline font-medium">{fieldLabel(field, turnLang)}: </dt>
+                  <dt className="inline font-semibold">{fieldLabel(field, turnLang)}: </dt>
                   <dd className="inline min-w-0">{value}</dd>
                 </div>
               ))}
@@ -222,7 +222,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
               </Button>
             ) : pendingConfirm?.party === party ? (
               <div role="alert" className="flex flex-col gap-3">
-                <p className="text-lg font-medium">
+                <p className="text-lg font-semibold">
                   <Txt k="confirmHeardYes" vars={{ party: label(party, turnLang), heard: pendingConfirm.evidence.heard }} />
                 </p>
                 <Button
@@ -256,7 +256,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
             )}
 
             {problem && (
-              <p role="alert" className="text-lg font-medium">
+              <p role="alert" className="text-lg font-semibold">
                 {problem.kind === 'mismatch' && <Txt k="voiceMismatch" vars={{ party: label(problem.party, turnLang) }} />}
                 {problem.kind === 'tooShort' && <Txt k="voiceTooShort" />}
                 {problem.kind === 'nothing' && <Txt k="heardNothing" />}

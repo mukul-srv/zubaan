@@ -1,10 +1,11 @@
-import { Languages, Settings } from 'lucide-react'
+import { Languages, Mic, Settings } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Button } from './components/Button'
 import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
 import { SettingsModal } from './components/SettingsModal'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { routeFromHash, stateForRoute, type DemoRoute } from './demoRoutes'
 import { Announcer, ConfirmDialog, Txt } from './components/ui'
 import { PrefsContext, type Prefs } from './components/prefs'
 import { presetTranscript, type PresetId } from './data/presets'
@@ -41,6 +42,7 @@ import { digestBlob, sealPact } from './services/certificate/seal'
 import { deviceKeys, signFingerprint } from './services/receipt/signing'
 import type { ShareVia } from './services/share/platform'
 import { getSpeechEngine } from './services/speech/recognition'
+import { setCloudVoiceEnabled } from './services/speech/cloudVoice'
 import { speak } from './services/speech/synthesis'
 import { deleteRecording, getRecording } from './services/storage/audioStore'
 import {
@@ -108,6 +110,8 @@ export default function App() {
   /** Where back from a reopened agreement leads: the list it was opened from, or home. */
   const [returnTo, setReturnTo] = useState<View>('session')
   const [announcement, setAnnouncement] = useState({ text: '', screen: '' })
+  /** Demo route from the URL (#/check, #/done, ...): no gating, jump straight to the screen. */
+  const [demoRoute, setDemoRoute] = useState<DemoRoute | null>(() => routeFromHash(window.location.hash))
   const machineRef = useRef(machine)
   const returnToRef = useRef<View>('session')
   useLayoutEffect(() => {
@@ -118,6 +122,29 @@ export default function App() {
   const { state, notice, demoMode } = machine
   const language = settings.language
   const speechSupported = getSpeechEngine().isSupported()
+
+  useEffect(() => {
+    setCloudVoiceEnabled(settings.naturalVoice)
+  }, [settings.naturalVoice])
+
+  // Demo routes: every screen reachable by URL, with a sample agreement, no PIN or welcome in the way.
+  useEffect(() => {
+    const apply = async () => {
+      const route = routeFromHash(window.location.hash)
+      setDemoRoute(route)
+      if (!route) return
+      setLocked(false)
+      setSettingsOpen(route === 'settings')
+      const viewFor: Partial<Record<DemoRoute, View>> = { agreements: 'agreements', verify: 'verify', practice: 'practice', voicetest: 'voicetest' }
+      setView(viewFor[route] ?? 'session')
+      const target = await stateForRoute(route)
+      dispatch({ type: 'RESET' })
+      if (target) dispatch({ type: 'RESTORE', state: target })
+    }
+    void apply()
+    window.addEventListener('hashchange', apply)
+    return () => window.removeEventListener('hashchange', apply)
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = languageInfo(language).bcp47
@@ -299,20 +326,24 @@ export default function App() {
         }
       : null
 
-  const gated = !settings.onboarded || (locked && !!settings.pinHash)
+  const gated = !demoRoute && (!settings.onboarded || (locked && !!settings.pinHash))
   const busy = state.status === 'LISTENING' || state.status === 'PARSING' || state.status === 'ENROLL' || state.status === 'SEALING'
   const inSession = state.status !== 'IDLE' && state.status !== 'CONFIRMED'
   const cloudOn = settings.llmProvider !== 'none' && settings.understandingMode !== 'basic'
   const speechNote = getSpeechEngine().name === 'web-speech' ? t('speechServiceWeb', language) : t('speechServiceNative', language)
-  const privacyNotes = [cloudOn ? t('privacyCloud', language, { p: settings.llmProvider }) : t('privacyLocal', language), speechNote]
+  const privacyNotes = [
+    cloudOn ? t('privacyCloud', language, { p: settings.llmProvider }) : t('privacyLocal', language),
+    speechNote,
+    ...(settings.naturalVoice ? [t('naturalVoiceNote', language)] : []),
+  ]
   const privacy = privacyNotes.join(' ')
   const confirmedPact = state.status === 'CONFIRMED' ? state.pact : null
   const replacedBy = confirmedPact ? pacts.find((p) => p.replaces === confirmedPact.id)?.id : undefined
 
   let body: React.ReactNode
-  if (!settings.onboarded) {
+  if (demoRoute === 'welcome' || (!settings.onboarded && !demoRoute)) {
     body = <WelcomeScreen onLanguage={(l) => updateSettings({ language: l })} onDone={() => updateSettings({ onboarded: true })} />
-  } else if (locked && settings.pinHash) {
+  } else if (locked && settings.pinHash && !demoRoute) {
     body = <LockScreen pinHash={settings.pinHash} onUnlock={() => setLocked(false)} />
   } else if (view === 'agreements') {
     body = (
@@ -467,48 +498,45 @@ export default function App() {
       <PrefsContext.Provider value={prefs}>
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-slate-900"
+          className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-[#2b2f7a]"
         />
-        <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 pt-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
-          <header className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-            <div className="flex justify-start">
-              {!gated && (
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  disabled={busy}
-                  className="grid size-12 place-items-center rounded-full bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
-                >
-                  <Settings className="size-5" strokeWidth={1.75} aria-hidden />
-                  <span className="sr-only">
-                    <Txt k="settings" />
-                  </span>
-                </button>
-              )}
-            </div>
+        <div className="sheet mx-auto flex min-h-dvh w-[calc(100%-12px)] max-w-[460px] flex-col gap-5 px-4 pt-[max(2.25rem,calc(var(--safe-area-inset-top,env(safe-area-inset-top))+2.25rem))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
+          <header className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => (inSession ? setBackConfirm(true) : goHome())}
               disabled={busy || gated}
-              className="min-h-12 px-2 font-serif text-2xl leading-none font-medium tracking-tight italic"
+              className="flex min-h-12 shrink-0 grow items-center gap-3 text-left"
               aria-label={`Zubaan — ${t('home', language)}`}
             >
-              zubaan
+              <span className="grid size-12 place-items-center rounded-md bg-amber-400 text-slate-900 shadow-[3px_3px_0_#14163f]">
+                <Mic className="size-7" strokeWidth={2.5} aria-hidden />
+              </span>
+              <span className="text-2xl font-black tracking-tight text-amber-400">Zubaan</span>
             </button>
-            <div className="flex justify-end">
-              {!gated && (
-                <button
-                  type="button"
-                  onClick={() => setLanguageOpen(true)}
-                  disabled={inSession}
-                  className="flex min-h-12 items-center gap-2 rounded-full bg-slate-800 px-3.5 font-mono text-base lowercase text-slate-200 hover:bg-slate-700 disabled:opacity-40"
-                  aria-label={`${t('languageButton', language)}: ${languageInfo(language).native}`}
-                >
-                  <Languages className="size-4" strokeWidth={1.75} aria-hidden />
-                  <span lang={languageInfo(language).bcp47}>{languageInfo(language).native}</span>
-                </button>
-              )}
-            </div>
+            {!gated && (
+              <>
+            <button
+              type="button"
+              onClick={() => setLanguageOpen(true)}
+              disabled={inSession}
+              className="flex min-h-12 items-center gap-2 rounded-md border-2 border-amber-400 px-3 text-slate-200 disabled:opacity-40"
+              aria-label={`${t('languageButton', language)}: ${languageInfo(language).native}`}
+            >
+              <Languages className="size-5" aria-hidden />
+              <span lang={languageInfo(language).bcp47}>{languageInfo(language).native}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              disabled={busy}
+              className="flex min-h-12 items-center gap-2 rounded-md border-2 border-amber-400 px-3 text-slate-200 disabled:opacity-40"
+            >
+              <Settings className="size-5" aria-hidden />
+              <Txt k="settings" />
+            </button>
+              </>
+            )}
           </header>
 
           {notice && <NoticeBanner notice={notice} onDismiss={() => dispatch({ type: 'DISMISS_NOTICE' })} />}
@@ -576,7 +604,7 @@ function LanguageDialog({ onPick, onClose }: { onPick: (language: SealedPact['la
       {(language) => (
         <dialog ref={ref} onClose={onClose} aria-labelledby="language-title" className="m-auto w-full max-w-md bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70">
           <div className="flex flex-col gap-4 p-5">
-            <h2 id="language-title" className="text-xl font-medium">
+            <h2 id="language-title" className="text-xl font-bold">
               <Txt k="chooseLanguage" />
             </h2>
             <LanguageToggle value={language} onChange={onPick} />

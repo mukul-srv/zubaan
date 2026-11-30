@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   pinHash: null,
   onboarded: false,
   moreTime: false,
+  naturalVoice: true,
 }
 
 function readJson(key: string): unknown {
@@ -76,6 +77,7 @@ export function loadSettings(): AppSettings {
     // Existing installs (settings already saved) skip the first-run welcome.
     onboarded: typeof stored.onboarded === 'boolean' ? stored.onboarded : true,
     moreTime: typeof stored.moreTime === 'boolean' ? stored.moreTime : false,
+    naturalVoice: typeof stored.naturalVoice === 'boolean' ? stored.naturalVoice : true,
   }
 }
 

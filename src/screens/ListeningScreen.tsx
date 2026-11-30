@@ -1,4 +1,4 @@
-import { CheckCircle2, MicOff, RotateCcw } from 'lucide-react'
+import { CheckCircle2, Mic, MicOff, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { ListeningPill } from '../components/ListeningPill'
@@ -97,30 +97,34 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
   }
 
   const empty = !live.finalText && !live.interim
+  const words = `${live.finalText} ${live.interim}`.trim().split(/\s+/)
+  const lastWords = empty ? '' : words.slice(-7).join(' ')
   const badge = isDemo ? 'DEMO' : live.recording ? 'REC' : 'LIVE'
   const active = !live.silenced && !finishing
 
   return (
-    <div className="flex flex-col gap-6 pb-48">
+    <div className="flex flex-col gap-5 pb-36">
       <Steps current={1} />
       <section className="flex flex-col items-center gap-4 text-center">
-        {live.silenced && <MicOff className="size-7 text-slate-400" strokeWidth={1.5} aria-hidden />}
+        <span className="grid size-24 place-items-center rounded-full bg-amber-400 text-slate-900" aria-hidden>
+          {live.silenced ? <MicOff className="size-11" /> : <Mic className="size-11" />}
+        </span>
         <ScreenHeading>{live.silenced ? label('noSpeech', language) : <Txt k="listeningTitle" />}</ScreenHeading>
-        <p className="max-w-xs text-base text-slate-400">{renewing ? <Txt k="renewHint" /> : label('handsFree', language)}</p>
-        <div className="flex w-full justify-center py-4">
-          <Waveform readLevel={live.readLevel} active={active} bars={19} className="h-52 w-60" />
+        <p className="max-w-sm text-lg">{renewing ? <Txt k="renewHint" /> : label('handsFree', language)}</p>
+        <div className="w-full px-4 py-2">
+          <Waveform readLevel={live.readLevel} active={active} bars={40} className="h-20 w-full" />
         </div>
       </section>
 
       {noisy && !live.silenced && (
-        <p role="alert" className="text-lg font-medium">
+        <p role="alert" className="text-lg font-semibold">
           <Txt k="noiseWarning" />
         </p>
       )}
 
       {live.silenced && (
         <div role="alert" className="flex flex-col gap-3">
-          <p className="text-lg font-medium">
+          <p className="text-lg font-bold">
             <Txt k="noSpeechBody" />
           </p>
           <Button variant="primary" onClick={live.resume} icon={<RotateCcw className="size-5" aria-hidden />}>
@@ -130,10 +134,10 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
       )}
 
       <section aria-labelledby="transcript-heading" className="flex flex-col gap-2">
-        <h2 id="transcript-heading" className="font-mono text-base lowercase text-slate-400">
+        <h2 id="transcript-heading" className="text-base font-bold">
           {label('liveTranscript', language)}
         </h2>
-        <div ref={transcriptRef} className={`${expanded ? 'max-h-80' : 'max-h-[7.5rem]'} min-h-16 overflow-y-auto text-[1.35rem] leading-[1.75] tracking-tight underline decoration-slate-500 decoration-dotted decoration-1 underline-offset-[7px]`}>
+        <div ref={transcriptRef} className={`${expanded ? 'max-h-64' : 'max-h-24'} min-h-16 overflow-y-auto p-2 text-lg leading-relaxed`}>
           {empty ? (
             <span>{label('speakPlaceholder', language)}</span>
           ) : (
@@ -157,6 +161,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
         elapsedMs={live.elapsedMs}
         readLevel={live.readLevel}
         active={active}
+        lastWords={lastWords}
         endingIn={isDemo ? null : live.endingIn}
         expanded={expanded}
         finishing={finishing}

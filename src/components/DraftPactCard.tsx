@@ -34,19 +34,19 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
   }
   return (
     <div className="px-3 py-2">
-      <span className="block font-mono text-sm lowercase text-slate-400">
+      <span className="block text-sm font-bold tracking-wide text-amber-800 uppercase">
         {lbl.primary}
 {showEnglish && lbl.secondary ? ` / ${lbl.secondary}` : ''}
       </span>
       <ul className="mt-2 flex flex-wrap gap-2">
         {perks.length === 0 && <li className="text-base text-stone-500">—</li>}
         {perks.map((perk) => (
-          <li key={perk} className="flex min-h-12 items-center gap-1 rounded-full bg-amber-400 pl-4 text-base text-slate-50">
+          <li key={perk} className="flex min-h-12 items-center gap-1 rounded-full bg-emerald-700/15 pl-4 text-base font-semibold text-emerald-900">
             {perk}
             <button
               type="button"
               onClick={() => onChange(perks.filter((p) => p !== perk))}
-              className="grid size-12 place-items-center rounded-full hover:bg-amber-300"
+              className="grid size-12 place-items-center rounded-full hover:bg-emerald-700/20"
               aria-label={`${perk}: ${t('discard', language)}`}
             >
               <X className="size-5" />
@@ -61,12 +61,12 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
           onKeyDown={(e) => e.key === 'Enter' && submit()}
           placeholder={add.primary}
           aria-label={add.primary}
-          className="min-h-12 min-w-0 flex-1 rounded-full border-[1.5px] border-transparent bg-slate-800 px-3 text-base text-stone-900 placeholder:text-stone-500 focus:border-amber-600 focus:outline-none"
+          className="min-h-12 min-w-0 flex-1 rounded-md border-2 border-stone-300 bg-white/80 px-3 text-base text-stone-900 placeholder:text-stone-500 focus:border-amber-600 focus:outline-none"
         />
         <button
           type="button"
           onClick={submit}
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-slate-800 text-slate-50"
+          className="grid size-12 shrink-0 place-items-center rounded-md bg-stone-800 text-white"
           aria-label={add.primary}
         >
           <Plus className="size-6" />
@@ -89,13 +89,13 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
   })
 
   return (
-    <article className="paper relative overflow-hidden rounded-3xl p-3 text-stone-900 shadow-black/50">
-      <div className="pointer-events-none absolute -right-4 top-24 rotate-12 rounded-lg border-4 border-rose-700/30 px-4 py-1 text-3xl font-medium tracking-widest text-rose-700/30" aria-hidden>
+    <article className="paper relative -rotate-[0.6deg] overflow-hidden rounded-md p-3 text-stone-900 shadow-2xl shadow-black/50">
+      <div className="pointer-events-none absolute -right-4 top-24 rotate-12 rounded-lg border-4 border-rose-700/30 px-4 py-1 text-3xl font-black tracking-widest text-rose-700/30" aria-hidden>
         DRAFT
       </div>
-      <header className="flex items-center gap-2 border-b border-slate-700 px-3 pb-3 pt-1">
+      <header className="flex items-center gap-2 border-b-2 border-dashed border-amber-700/40 px-3 pb-3 pt-1">
         <ScrollText className="size-7 text-amber-800" aria-hidden />
-        <h2 className="text-2xl font-medium">
+        <h2 className="text-2xl font-black">
           {title.primary}
         </h2>
       </header>
@@ -135,7 +135,7 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
                     onEdit({ field: 'rate_unit', value: unit })
                     close()
                   }}
-                  className={`min-h-12 rounded-2xl border-[1.5px] px-4 text-left text-lg font-medium ${
+                  className={`min-h-12 rounded-md border-2 px-4 text-left text-lg font-semibold ${
                     draft.rate_unit === unit ? 'border-emerald-700 bg-emerald-100' : 'border-stone-300 bg-white'
                   }`}
                 >

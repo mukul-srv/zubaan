@@ -355,6 +355,8 @@ export const ui: Partial<Record<UiKey, string>> = {
   speechServiceWeb: 'କଥାକୁ ଲେଖାରେ ବଦଳାଇବା ପାଇଁ ଏହି ବ୍ରାଉଜର ନିଜର ସ୍ପିଚ ସର୍ଭିସ (ଯେପରି Google ବା Apple) ବ୍ୟବହାର କରେ — ଆପଣଙ୍କ ସ୍ୱର ସେମାନଙ୍କ ସର୍ଭରକୁ ଯାଇପାରେ।',
   speechServiceNative: 'ଫୋନର ନିଜ ସ୍ପିଚ ସର୍ଭିସ କଥାକୁ ଲେଖାରେ ବଦଳାଏ — ଯେଉଁଠି ସମ୍ଭବ ଫୋନରେ ହିଁ।',
   verifyLinkLine: 'ଯାଞ୍ଚ କରିବାକୁ ଦବାନ୍ତୁ: {link}',
+  naturalVoice: 'ସ୍ୱାଭାବିକ ଭାରତୀୟ ସ୍ୱର (ଇଣ୍ଟରନେଟ)',
+  naturalVoiceNote: 'ଆପ୍ ଯେଉଁ ବାକ୍ୟ କହେ, ତାହା ସ୍ୱର ଦେବା ପାଇଁ ଇଣ୍ଟରନେଟ ଦ୍ୱାରା Sarvam AI କୁ ପଠାଯାଏ। ରେକର୍ଡିଂ କେବେ ପଠାଯାଏ ନାହିଁ। ଫୋନର ନିଜ ସ୍ୱର ଚାହିଁଲେ ଏହା ବନ୍ଦ କରନ୍ତୁ।',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

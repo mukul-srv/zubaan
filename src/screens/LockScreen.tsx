@@ -22,7 +22,7 @@ export function LockScreen({ pinHash, onUnlock }: { pinHash: string; onUnlock: (
       <ScreenHeading>
         <Txt k="lockTitle" />
       </ScreenHeading>
-      <label htmlFor="unlock-pin" className="text-lg font-medium">
+      <label htmlFor="unlock-pin" className="text-lg font-semibold">
         <Txt k="pinLabel" />
       </label>
       <input
@@ -38,7 +38,7 @@ export function LockScreen({ pinHash, onUnlock }: { pinHash: string; onUnlock: (
           setPin(e.target.value.replace(/\D/g, ''))
           setWrong(false)
         }}
-        className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 text-2xl"
+        className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-2xl"
       />
       {wrong && (
         <p id="pin-error" role="alert" className="text-lg">

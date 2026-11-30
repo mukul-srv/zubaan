@@ -86,13 +86,13 @@ export function VoiceTestScreen({ onHome }: { onHome: () => void }) {
         <Txt k="vtIntro" />
       </p>
       {noAudio && (
-        <p role="alert" className="text-lg font-medium">
+        <p role="alert" className="text-lg font-semibold">
           <Txt k="vtNoAudio" />
         </p>
       )}
 
       <section aria-labelledby="vt-enrol" className="flex flex-col gap-2">
-        <h2 id="vt-enrol" className="text-xl font-medium">
+        <h2 id="vt-enrol" className="text-xl font-bold">
           1. <Txt k="enrollTitle" />
         </h2>
         {([1, 2] as const).map((n) => (
@@ -106,11 +106,11 @@ export function VoiceTestScreen({ onHome }: { onHome: () => void }) {
 
       {ready && (
         <section aria-labelledby="vt-try" className="flex flex-col gap-3">
-          <h2 id="vt-try" className="text-xl font-medium">
+          <h2 id="vt-try" className="text-xl font-bold">
             2. <Txt k="agreeTitle" />
           </h2>
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-base font-medium">{t('heard', language)}: ?</legend>
+            <legend className="text-base font-semibold">{t('heard', language)}: ?</legend>
             {([1, 2] as const).map((n) => (
               <label key={n} className="flex min-h-12 items-center gap-3 text-lg">
                 <input type="radio" name="speaker" checked={speaker === n} onChange={() => setSpeaker(n)} className="size-6" />
@@ -127,7 +127,7 @@ export function VoiceTestScreen({ onHome }: { onHome: () => void }) {
             {turn.listening ? <Txt k="listeningForYou" /> : null} {turn.heard ? `“${turn.heard}”` : ''}
           </p>
           {last && (
-            <p className="text-lg font-medium">
+            <p className="text-lg font-semibold">
               {t('vtResult', language, {
                 who: person(last.turn),
                 verdict: t(last.verdict === 'match' ? 'vtMatch' : last.verdict === 'mismatch' ? 'vtMismatch' : 'vtShort', language),
