@@ -41,6 +41,7 @@ import { digestBlob, sealPact } from './services/certificate/seal'
 import { deviceKeys, signFingerprint } from './services/receipt/signing'
 import type { ShareVia } from './services/share/platform'
 import { getSpeechEngine } from './services/speech/recognition'
+import { setCloudVoiceEnabled } from './services/speech/cloudVoice'
 import { speak } from './services/speech/synthesis'
 import { deleteRecording, getRecording } from './services/storage/audioStore'
 import {
@@ -118,6 +119,10 @@ export default function App() {
   const { state, notice, demoMode } = machine
   const language = settings.language
   const speechSupported = getSpeechEngine().isSupported()
+
+  useEffect(() => {
+    setCloudVoiceEnabled(settings.naturalVoice)
+  }, [settings.naturalVoice])
 
   useEffect(() => {
     document.documentElement.lang = languageInfo(language).bcp47
@@ -304,7 +309,11 @@ export default function App() {
   const inSession = state.status !== 'IDLE' && state.status !== 'CONFIRMED'
   const cloudOn = settings.llmProvider !== 'none' && settings.understandingMode !== 'basic'
   const speechNote = getSpeechEngine().name === 'web-speech' ? t('speechServiceWeb', language) : t('speechServiceNative', language)
-  const privacyNotes = [cloudOn ? t('privacyCloud', language, { p: settings.llmProvider }) : t('privacyLocal', language), speechNote]
+  const privacyNotes = [
+    cloudOn ? t('privacyCloud', language, { p: settings.llmProvider }) : t('privacyLocal', language),
+    speechNote,
+    ...(settings.naturalVoice ? [t('naturalVoiceNote', language)] : []),
+  ]
   const privacy = privacyNotes.join(' ')
   const confirmedPact = state.status === 'CONFIRMED' ? state.pact : null
   const replacedBy = confirmedPact ? pacts.find((p) => p.replaces === confirmedPact.id)?.id : undefined

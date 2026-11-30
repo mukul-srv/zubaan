@@ -607,6 +607,12 @@ const T = {
     english: "Speech is turned into text by the phone's own speech service — on the phone itself where possible.",
   },
   verifyLinkLine: { hinglish: 'Jaanchne ke liye dabayein: {link}', hindi: 'जाँचने के लिए दबाएँ: {link}', english: 'Tap to check: {link}' },
+  naturalVoice: { hinglish: 'Asli jaisi Indian awaaz (internet)', hindi: 'असली जैसी भारतीय आवाज़ (इंटरनेट)', english: 'Natural Indian voice (internet)' },
+  naturalVoiceNote: {
+    hinglish: 'Jo vaakya app bolta hai, woh Sarvam AI ki awaaz se bolne ke liye internet par bheja jaata hai. Recording nahi bheji jaati. Band karne par phone ki apni awaaz use hogi.',
+    hindi: 'जो वाक्य ऐप बोलता है, वह Sarvam AI की आवाज़ से बोलने के लिए इंटरनेट पर भेजा जाता है। रिकॉर्डिंग नहीं भेजी जाती। बंद करने पर फ़ोन की अपनी आवाज़ इस्तेमाल होगी।',
+    english: "Sentences the app speaks are sent over the internet to be voiced by Sarvam AI. Recordings are never sent. Turn this off to use the phone's own voice.",
+  },
 } satisfies Record<string, Localized>
 
 export type UiKey = keyof typeof T

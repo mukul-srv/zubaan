@@ -355,6 +355,8 @@ export const ui: Partial<Record<UiKey, string>> = {
   speechServiceWeb: 'কথাক লিখনিলৈ সলনি কৰিবলৈ এই ব্ৰাউজাৰে নিজৰ স্পীচ ছাৰ্ভিচ (যেনে Google বা Apple) ব্যৱহাৰ কৰে — আপোনাৰ মাত তেওঁলোকৰ ছাৰ্ভাৰলৈ যাব পাৰে।',
   speechServiceNative: 'ফোনৰ নিজৰ স্পীচ ছাৰ্ভিচে কথাক লিখনিলৈ সলনি কৰে — য’ত সম্ভৱ ফোনতে।',
   verifyLinkLine: 'পৰীক্ষা কৰিবলৈ টিপক: {link}',
+  naturalVoice: 'স্বাভাৱিক ভাৰতীয় মাত (ইণ্টাৰনেট)',
+  naturalVoiceNote: 'এপে কোৱা বাক্যবোৰ মাত দিবলৈ ইণ্টাৰনেটৰ জৰিয়তে Sarvam AI-লৈ পঠোৱা হয়। ৰেকৰ্ডিং কেতিয়াও পঠোৱা নহয়। ফোনৰ নিজৰ মাত লাগিলে এইটো বন্ধ কৰক।',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

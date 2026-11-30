@@ -341,6 +341,8 @@ export const ui: Partial<Record<UiKey, string>> = {
   speechServiceWeb: 'பேச்சை எழுத்தாக மாற்ற, இந்த பிரவுசர் தன் சொந்த பேச்சு சேவையை (Google அல்லது Apple போன்றவை) பயன்படுத்துகிறது — உங்கள் குரல் அவர்களின் சர்வருக்குப் போகலாம்.',
   speechServiceNative: 'போனின் சொந்த பேச்சு சேவை பேச்சை எழுத்தாக மாற்றுகிறது — முடிந்தவரை போனிலேயே.',
   verifyLinkLine: 'சரிபார்க்க அழுத்துங்கள்: {link}',
+  naturalVoice: 'இயல்பான இந்தியக் குரல் (இணையம்)',
+  naturalVoiceNote: 'ஆப் பேசும் வாக்கியங்கள், குரல் கொடுப்பதற்காக இணையம் வழியாக Sarvam AI-க்கு அனுப்பப்படும். பதிவு ஒருபோதும் அனுப்பப்படாது. போனின் சொந்தக் குரல் வேண்டுமென்றால் இதை அணைத்து விடுங்கள்.',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

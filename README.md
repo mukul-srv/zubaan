@@ -58,6 +58,16 @@ by itself unless someone taps **Aur sunein** (keep listening). On Android a micr
 required notification) keeps listening while the screen is off; on iOS the `audio` background mode does the same; in
 browsers a screen wake lock prevents sleep.
 
+## Voices (natural Indian speech)
+
+Zubaan speaks prompts and reads the agreement back. Device voices are often American English, which mispronounces Indian words, so:
+
+- **Natural voice (default when available).** The hosted app's `/api/tts` function (`api/tts.ts`, a Vercel Function) uses Sarvam AI Bulbul for Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and Indian English. It can optionally use Azure neural voices for Urdu and Assamese. The key stays on the server. Only the sentence being spoken is sent, never recordings. People can turn it off in Settings.
+- **Hinglish pronunciation.** Romanised Hinglish ("Toh baat pakki hui") is converted to Devanagari before speaking (`src/i18n/spoken.ts`) and read by a Hindi voice. English words and names stay as they are.
+- **Device fallback.** Offline, on self-hosted Docker without the function, or with the setting off, the best installed voice for that Indian locale is used: natural, neural or network voices first. An American voice is never used for Indian text.
+
+**Vercel setup:** add `SARVAM_API_KEY` (and optionally `SARVAM_SPEAKER`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`) under Project → Settings → Environment Variables, then redeploy. `GET /api/tts` reports which languages are live.
+
 ## Mobile apps (Android & iOS)
 
 The same codebase ships as native apps through [Capacitor](https://capacitorjs.com). Inside the apps, the browser speech

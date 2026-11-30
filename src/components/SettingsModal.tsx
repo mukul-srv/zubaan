@@ -102,6 +102,19 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
             <Txt k="showEnglish" />
           </label>
           <label className="flex min-h-12 items-center gap-3 text-lg">
+            <input
+              type="checkbox"
+              checked={settings.naturalVoice}
+              onChange={(e) => onSave({ naturalVoice: e.target.checked })}
+              aria-describedby="natural-voice-note"
+              className="size-6"
+            />
+            <Txt k="naturalVoice" />
+          </label>
+          <p id="natural-voice-note" className="-mt-2 text-base">
+            <Txt k="naturalVoiceNote" />
+          </p>
+          <label className="flex min-h-12 items-center gap-3 text-lg">
             <input type="checkbox" checked={settings.voicePrompts} onChange={(e) => onSave({ voicePrompts: e.target.checked })} className="size-6" />
             <Txt k="voicePrompts" />
           </label>

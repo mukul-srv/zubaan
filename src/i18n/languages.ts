@@ -44,9 +44,12 @@ export function languageInfo(language: Language): LanguageInfo {
   return LANGUAGE_INFO.find((l) => l.id === language) ?? LANGUAGE_INFO[0]
 }
 
-/** Readback voice: Hinglish is read by an Indian-English voice; every other language by its own voice. */
+/**
+ * Voice language: Hinglish is spoken by a Hindi voice (converted to Devanagari first, see i18n/spoken.ts) —
+ * an English voice mispronounces romanised Hindi. Every other language uses its own Indian voice.
+ */
 export function synthesisLang(language: Language): string {
-  return language === 'hinglish' ? 'en-IN' : languageInfo(language).bcp47
+  return languageInfo(language).bcp47
 }
 
 export function recognitionLang(language: Language): string {
