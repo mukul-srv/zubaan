@@ -37,6 +37,10 @@ export function Waveform({ analyser, active, synthetic = false, bars = 40 }: Wav
       if (analyser && active) analyser.getByteFrequencyData(data)
       const gap = 4
       const barWidth = (width - gap * (bars - 1)) / bars
+      if (barWidth <= 0) {
+        raf = requestAnimationFrame(draw)
+        return
+      }
       for (let i = 0; i < bars; i++) {
         let value: number
         if (!active) value = 0.06

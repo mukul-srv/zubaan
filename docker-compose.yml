@@ -1,0 +1,13 @@
+services:
+  zubaan:
+    build:
+      context: .
+      args:
+        VITE_GROQ_API_KEY: ${VITE_GROQ_API_KEY:-}
+        VITE_OPENAI_API_KEY: ${VITE_OPENAI_API_KEY:-}
+        VITE_DEFAULT_LLM_PROVIDER: ${VITE_DEFAULT_LLM_PROVIDER:-none}
+    image: zubaan:latest
+    container_name: zubaan
+    ports:
+      - "3000:3000"
+    restart: unless-stopped

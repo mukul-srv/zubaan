@@ -1,32 +1,114 @@
-# React + TypeScript + Vite
+# Zubaan — *Zubaan hi Samjhauta* (Your word is the agreement)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Zubaan is an ambient verbal-agreement recorder for India's informal labour economy. A worker and an employer talk
+naturally in Hinglish, Hindi or English; Zubaan listens, extracts the terms (trade, wage, duration, perks, settlement day),
+reads them back aloud, collects **dual consent**, and seals a timestamped, tamper-evident audio-certificate that can be
+downloaded or shared on WhatsApp.
 
-Currently, two official plugins are available:
+It runs entirely in the browser — no backend, no account, no API key required.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Quick start
 
-## React Compiler
+### Docker (one command)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+docker compose up --build
+```
 
-## Expanding the Oxlint configuration
+Open **http://localhost:3000**. The app starts without any `.env` file or secret keys.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+### Local development
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm test           # parser + state-machine unit tests
+npm run build      # type-check and production build
+```
+
+> Microphone and speech recognition need a secure context: `http://localhost` or HTTPS.
+> Speech-to-text works best in Chrome/Edge (desktop & Android) and Safari (iOS/macOS).
+> If the microphone is blocked or unavailable, Zubaan automatically switches to **Demo Preset Mode**.
+
+## How it works
+
+Zubaan is driven by an explicit finite-state machine (`src/machine/pactMachine.ts`) with a transition table and guards:
+
+| State | What happens |
+| --- | --- |
+| `IDLE` | Big mic button, language toggle (Hinglish / हिंदी / English), demo scenarios (3-Day Painting, Monthly Cook, Carpentry Fitting), past agreements |
+| `LISTENING` | Live frequency visualiser (Web Audio `AnalyserNode`), timer, streaming transcript (Web Speech API), recording via `MediaRecorder`; after 10 s of silence it pauses and says *"Koi aawaz nahi suni gayi. Dobara bolein."* |
+| `PARSING` | Entity extraction into the contract schema — offline heuristic parser by default, optional Groq / OpenAI |
+| `REVIEW_AND_READBACK` | Spoken summary (*"Toh baat pakki hui: …  Dono sehmat hain?"*), editable **Kaccha Chittha** (draft pact) with missing terms flagged in amber as *Aapasi sehmati baaki*, dual consent by tap or by voice (*Haan / Yes / Theek hai*) |
+| `CONFIRMED` | Sealed certificate with pact ID (`#ZBN-2026-XXXX`), SHA-256 fingerprint, download as PNG, WhatsApp share, playback of the recorded conversation |
+
+### Contract schema
+
+```ts
+interface PactContract {
+  worker_name: string | null
+  employer_name: string | null
+  trade: string
+  rate_amount: number
+  rate_unit: 'per_day' | 'per_month' | 'fixed_job'
+  duration: string
+  perks: string[]
+  settlement_day: string
+  raw_transcript: string
 }
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Guardrails
+
+- **Never hallucinate.** The parser returns `null` for anything not spoken. LLM output is cross-checked against the
+  transcript: amounts, dates and names that do not appear in the speech are discarded (`src/services/parser/validate.ts`).
+- **Consent is locked** until trade, wage, rate basis and duration are filled in. Editing any term after consent
+  resets both consents.
+- **Negotiation aware.** The final agreed amount wins over earlier offers; advances are not mistaken for wages;
+  negated perks (*"khana nahi milega"*) are ignored.
+- **Tamper evidence.** The fingerprint covers the pact ID, contract, timestamps, consent records and the SHA-256 of the
+  audio recording. The confirmed screen re-verifies it every time a pact is opened.
+- **Mic denied / unsupported** → inline alert and automatic Demo Preset Mode.
+
+### Offline parser
+
+`src/services/parser/heuristic.ts` handles romanized Hinglish, Devanagari (Chrome's `hi-IN` recogniser output) and
+English. Devanagari is transliterated and spelling variants are folded (*kaam/kam*, *hazaar/hajar*, *chhutti/chhuti*),
+so one dictionary covers all three. It understands spoken numbers such as *saadhe paanch hazaar* (5,500) and
+*dedh hazaar* (1,500).
+
+## Optional: live AI extraction
+
+Open **Settings** in the app, choose Groq (Llama 3.3 70B) or OpenAI (GPT-4o mini) and paste a key. The key is stored
+only in that browser and sent directly to the provider. Without a key the app shows "Key not set" and uses the offline
+parser. Build-time defaults can be supplied through `.env` (see `.env.example`) — note that `VITE_*` values end up in
+the public bundle, so prefer the in-app setting.
+
+## Project structure
+
+```
+src/
+  machine/        explicit FSM, guards, contract finalisation
+  services/
+    parser/       heuristic parser, LLM client, grounding validation
+    speech/       speech-recognition engine adapter, speech synthesis
+    audio/        microphone capture, analyser, recording
+    certificate/  SHA-256 sealing/verification, canvas certificate
+    share/        WhatsApp text, platform share adapter
+    storage/      localStorage (pacts, settings), IndexedDB (recordings)
+  hooks/          live capture, voice consent, settings
+  screens/        one component per FSM state
+  components/     draft pact card, consent panel, waveform, UI primitives
+  i18n/           bilingual labels, formatting, readback text
+  data/           demo transcripts in Hinglish, Hindi and English
+```
+
+## Privacy
+
+Everything — recordings, transcripts and sealed pacts — stays on the device (localStorage + IndexedDB). Nothing is
+uploaded unless live AI extraction is switched on, in which case only the transcript text is sent to the chosen provider.
+
+## Disclaimer
+
+A Zubaan certificate is a digital record of a spoken agreement intended as evidence of what both parties agreed to.
+It is not a registered legal contract.
