@@ -361,7 +361,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   // Hisaab, dashboard, Ask, paper, status
   navHome: 'হোম',
   navAgreements: 'চুক্তি',
-  navAsk: 'জিজ্ঞেস করুন',
+  navAsk: 'জিজ্ঞাসা',
   navCheck: 'যাচাই',
   mainNav: 'মেইন মেনু',
   dashToPay: 'দেওয়া বাকি',
@@ -442,7 +442,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   rowVoiceUnchecked: '{party} হ্যাঁ বলেছেন (গলা যাচাই হয়নি)',
   byTap: '{party} ট্যাপ করেছেন (গলা যাচাই হয়নি)',
   bySample: 'নমুনা এন্ট্রি',
-  chainOk: '✓ হিসাবের শিকল ঠিক আছে: {n}টা এন্ট্রি, চুক্তির সঙ্গে জোড়া, এই ফোনের সিল {key}।',
+  chainOk: '✓ হিসাবের শিকল ঠিক আছে: {n}টা এন্ট্রি, চুক্তির সঙ্গে জোড়া, ফোন {key}-এর সিল।',
   chainOkUnsigned: '✓ হিসাবের শিকল ঠিক আছে: {n}টা এন্ট্রি, চুক্তির সঙ্গে জোড়া।',
   chainBroken: '⚠ হিসাব এন্ট্রি #{seq}-এ ভেঙে যায় — এই এন্ট্রি পরে বদলানো বা সরানো হয়েছে। তার আগের {n}টা এন্ট্রি ঠিক আছে।',
   entriesHeading: 'এন্ট্রি',
@@ -481,7 +481,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   askHint: 'নিজের চুক্তি নিয়ে জিজ্ঞেস করুন। প্রতিটা উত্তর এই ফোনের হিসাব থেকেই আসে।',
   askPlaceholder: 'যেমন: রমেশের কত বাকি?',
   askSpeak: 'বলে জিজ্ঞেস করুন',
-  askExamples: 'কত বাকি আছে?|রমেশ কদিন কাজ করেছে?|পরের টাকা কবে দিতে হবে?|এই সপ্তাহে কত কাজ হয়েছে?',
+  askExamples: 'কত বাকি আছে?|Ramesh কদিন কাজ করেছে?|পরের টাকা কবে দিতে হবে?|এই সপ্তাহে কত কাজ হয়েছে?',
   askFrom: 'কোথা থেকে: {source}',
   askNoData: 'এই ফোনে এখনও কোনো চুক্তি নেই। আগে একটা চুক্তি বানান, বা নমুনা ডেটা দিয়ে দেখুন।',
   askUnknown: 'এটা বোঝা গেল না। আমি বাকি টাকা, কাজের দিন, পাওয়া টাকা, পরের টাকা আর চলতি চুক্তির কথা বলতে পারি।',
@@ -521,6 +521,18 @@ export const ui: Partial<Record<UiKey, string>> = {
   statusOfflineReady: 'তৈরি — ইন্টারনেট ছাড়াও খুলবে',
   statusOfflineNot: 'এখনও না (একবার ইন্টারনেটে খুলুন)',
   statusUsed: '{used} ব্যবহার হয়েছে',
+  rowHalfDay: 'আধা দিন কাজ',
+  voidSaved: 'বাতিল করা হল: {what}',
+  dupDay: 'খেয়াল করুন: {day}-এর কাজ আগেই লেখা আছে। দুবার গুনতে হলে তবেই হ্যাঁ বলুন।',
+  shareCopyText: 'মেসেজ কপি করুন',
+  shareCopied: 'মেসেজ কপি হয়েছে — এবার যেখানে খুশি পেস্ট করুন।',
+  paperSign: 'সই বা বুড়ো আঙুলের ছাপ (চাইলে)',
+  practiceEndsIn: 'অনুশীলন {n} সেকেন্ডে শেষ হবে (সেভ হবে না)',
+  amountTooBig: 'এত বড় অঙ্ক ঠিক মনে হচ্ছে না। আবার দেখুন।',
+  amountWhole: 'শুধু পুরো টাকা, মাইনাস চিহ্ন ছাড়া।',
+  saveRetry: 'লেখা গেল না। এই স্ক্রিন বন্ধ করে আবার খুলুন।',
+  restoreBad: 'এটা Zubaan-এর ব্যাকআপ ফাইল নয়, বা নষ্ট হয়ে গেছে।',
+  markWrongRow: 'ভুল আছে: {what}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */
@@ -536,4 +548,16 @@ export const labels: Partial<Record<LabelKey, string>> = {
   confirmed: 'চুক্তি সেভ হয়েছে',
   consent: 'দুজনেরই হ্যাঁ',
   basicExtraction: 'সহজ নিয়মে ভরা',
+}
+
+/** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */
+export const askCues = {
+  balance: ['বাকি', 'পাওনা', 'বকেয়া', 'দেনা', 'ধার'],
+  paid: ['দিয়েছ', 'দি\u09DFেছ', 'পেয়েছ', 'পে\u09DFেছ', 'দিলাম', 'দিলেন', 'পেলাম', 'অগ্রিম', 'জমা দিল'],
+  days: ['কদিন', 'কত দিন', 'দিন কাজ', 'হাজিরা', 'কত মাস', 'কাজ করেছ', 'কাজ করল'],
+  week: ['এই সপ্তাহ', 'সপ্তাহে', 'এই হপ্তা', 'হপ্তাতে'],
+  next: ['পরের', 'পরবর্তী', 'আগামী', 'কবে', 'কখন'],
+  active: ['চলছে', 'চালু', 'কটা চুক্তি', 'কতগুলো চুক্তি', 'কোন কোন', 'সব চুক্তি'],
+  rate: ['মজুরি', 'রেট', 'দর কত', 'দরে', 'বেতন', 'রোজ কত', 'দিনে কত'],
+  last: ['শেষ এন্ট্রি', 'সর্বশেষ', 'শেষবার', 'শেষের', 'সবশেষ', 'সাম্প্রতিক'],
 }

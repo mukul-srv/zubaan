@@ -346,7 +346,7 @@ export const ui: Partial<Record<UiKey, string>> = {
 
   // Hisaab, dashboard, Ask, paper, status
   navHome: 'ಮನೆ',
-  navAgreements: 'ಒಪ್ಪಂದಗಳು',
+  navAgreements: 'ಒಪ್ಪಂದ',
   navAsk: 'ಕೇಳಿ',
   navCheck: 'ಪರಿಶೀಲನೆ',
   mainNav: 'ಮುಖ್ಯ ಮೆನು',
@@ -428,7 +428,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   rowVoiceUnchecked: '{party} ಹೌದು ಎಂದರು (ಧ್ವನಿ ಪರಿಶೀಲಿಸಿಲ್ಲ)',
   byTap: '{party} ಟ್ಯಾಪ್ ಮಾಡಿದರು (ಧ್ವನಿ ಪರಿಶೀಲಿಸಿಲ್ಲ)',
   bySample: 'ಮಾದರಿ ಎಂಟ್ರಿ',
-  chainOk: '✓ ಲೆಕ್ಕದ ಸರಪಳಿ ಸರಿ ಇದೆ: {n} ಎಂಟ್ರಿ, ಒಪ್ಪಂದಕ್ಕೆ ಜೋಡಿಸಲಾಗಿದೆ, ಈ ಫೋನ್‌ನ ಮುದ್ರೆ {key}.',
+  chainOk: '✓ ಲೆಕ್ಕದ ಸರಪಳಿ ಸರಿ ಇದೆ: {n} ಎಂಟ್ರಿ, ಒಪ್ಪಂದಕ್ಕೆ ಜೋಡಿಸಲಾಗಿದೆ, ಫೋನ್ {key} ಮುದ್ರೆ.',
   chainOkUnsigned: '✓ ಲೆಕ್ಕದ ಸರಪಳಿ ಸರಿ ಇದೆ: {n} ಎಂಟ್ರಿ, ಒಪ್ಪಂದಕ್ಕೆ ಜೋಡಿಸಲಾಗಿದೆ.',
   chainBroken: '⚠ ಲೆಕ್ಕ ಎಂಟ್ರಿ #{seq} ನಲ್ಲಿ ಮುರಿಯುತ್ತದೆ — ಈ ಎಂಟ್ರಿಯನ್ನು ನಂತರ ಬದಲಿಸಲಾಗಿದೆ ಅಥವಾ ತೆಗೆಯಲಾಗಿದೆ. ಅದಕ್ಕೂ ಮೊದಲಿನ {n} ಎಂಟ್ರಿ ಸರಿ ಇವೆ.',
   entriesHeading: 'ಎಂಟ್ರಿಗಳು',
@@ -467,7 +467,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   askHint: 'ನಿಮ್ಮ ಒಪ್ಪಂದಗಳ ಬಗ್ಗೆ ಕೇಳಿ. ಪ್ರತಿ ಉತ್ತರ ಈ ಫೋನ್‌ನ ಲೆಕ್ಕದಿಂದಲೇ ಬರುತ್ತದೆ.',
   askPlaceholder: 'ಉದಾ: ರಮೇಶ್‌ಗೆ ಎಷ್ಟು ಬಾಕಿ ಇದೆ?',
   askSpeak: 'ಹೇಳಿ ಕೇಳಿ',
-  askExamples: 'ಎಷ್ಟು ಬಾಕಿ ಇದೆ?|ರಮೇಶ್ ಎಷ್ಟು ದಿನ ಕೆಲಸ ಮಾಡಿದರು?|ಮುಂದಿನ ಹಣ ಯಾವಾಗ ಕೊಡಬೇಕು?|ಈ ವಾರ ಎಷ್ಟು ಕೆಲಸ ಆಯಿತು?',
+  askExamples: 'ಎಷ್ಟು ಬಾಕಿ ಇದೆ?|Ramesh ಎಷ್ಟು ದಿನ ಕೆಲಸ ಮಾಡಿದರು?|ಮುಂದಿನ ಹಣ ಯಾವಾಗ ಕೊಡಬೇಕು?|ಈ ವಾರ ಎಷ್ಟು ಕೆಲಸ ಆಯಿತು?',
   askFrom: 'ಎಲ್ಲಿಂದ: {source}',
   askNoData: 'ಈ ಫೋನ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾವ ಒಪ್ಪಂದವೂ ಇಲ್ಲ. ಮೊದಲು ಒಂದು ಒಪ್ಪಂದ ಮಾಡಿ, ಅಥವಾ ಮಾದರಿ ಡೇಟಾದಿಂದ ನೋಡಿ.',
   askUnknown: 'ಇದು ಅರ್ಥವಾಗಲಿಲ್ಲ. ನಾನು ಬಾಕಿ ಹಣ, ಕೆಲಸದ ದಿನಗಳು, ಸಿಕ್ಕ ಹಣ, ಮುಂದಿನ ಪಾವತಿ ಮತ್ತು ನಡೆಯುತ್ತಿರುವ ಒಪ್ಪಂದಗಳನ್ನು ಹೇಳಬಲ್ಲೆ.',
@@ -507,6 +507,18 @@ export const ui: Partial<Record<UiKey, string>> = {
   statusOfflineReady: 'ಸಿದ್ಧ — ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದೆಯೂ ತೆರೆಯುತ್ತದೆ',
   statusOfflineNot: 'ಇನ್ನೂ ಇಲ್ಲ (ಒಮ್ಮೆ ಇಂಟರ್ನೆಟ್‌ನೊಂದಿಗೆ ತೆರೆಯಿರಿ)',
   statusUsed: '{used} ಬಳಸಲಾಗಿದೆ',
+  rowHalfDay: 'ಅರ್ಧ ದಿನ ಕೆಲಸ',
+  voidSaved: 'ರದ್ದು ಮಾಡಲಾಗಿದೆ: {what}',
+  dupDay: 'ಗಮನಿಸಿ: {day} ರ ಕೆಲಸ ಈಗಾಗಲೇ ಬರೆದಿದೆ. ಎರಡು ಸಲ ಎಣಿಸಬೇಕಾದರೆ ಮಾತ್ರ ಹೌದು ಎನ್ನಿ.',
+  shareCopyText: 'ಸಂದೇಶ ಕಾಪಿ ಮಾಡಿ',
+  shareCopied: 'ಸಂದೇಶ ಕಾಪಿ ಆಯಿತು — ಈಗ ಎಲ್ಲಿ ಬೇಕಾದರೂ ಪೇಸ್ಟ್ ಮಾಡಿ.',
+  paperSign: 'ಸಹಿ ಅಥವಾ ಹೆಬ್ಬೆರಳ ಗುರುತು (ಬೇಕಿದ್ದರೆ)',
+  practiceEndsIn: 'ಅಭ್ಯಾಸ {n} ಸೆಕೆಂಡಿನಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ (ಉಳಿಸುವುದಿಲ್ಲ)',
+  amountTooBig: 'ಇಷ್ಟು ದೊಡ್ಡ ಮೊತ್ತ ಸರಿ ಅನಿಸುತ್ತಿಲ್ಲ. ಮತ್ತೆ ನೋಡಿ.',
+  amountWhole: 'ಪೂರ್ತಿ ರೂಪಾಯಿ ಮಾತ್ರ, ಮೈನಸ್ ಇಲ್ಲದೆ.',
+  saveRetry: 'ಬರೆಯಲು ಆಗಲಿಲ್ಲ. ಈ ಪರದೆ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.',
+  restoreBad: 'ಇದು Zubaan ಬ್ಯಾಕಪ್ ಫೈಲ್ ಅಲ್ಲ, ಅಥವಾ ಹಾಳಾಗಿದೆ.',
+  markWrongRow: 'ತಪ್ಪಾಗಿದೆ: {what}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */
@@ -522,4 +534,16 @@ export const labels: Partial<Record<LabelKey, string>> = {
   confirmed: 'ಒಪ್ಪಂದ ಸೇವ್ ಆಯಿತು',
   consent: 'ಇಬ್ಬರೂ ಹೌದು',
   basicExtraction: 'ಸರಳ ನಿಯಮಗಳಿಂದ ತುಂಬಲಾಗಿದೆ',
+}
+
+/** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */
+export const askCues = {
+  balance: ['ಬಾಕಿ', 'ಕೊಡಬೇಕಾದ', 'ಕೊಡಲು ಇದೆ', 'ಸಾಲ', 'ಉಳಿದಿದೆ', 'ಉಳಿದ ಹಣ'],
+  paid: ['ಕೊಟ್ಟ', 'ಸಿಕ್ಕಿದ', 'ಸಿಕ್ಕಿತು', 'ಪಾವತಿಸಿದ', 'ಮುಂಗಡ', 'ಅಡ್ವಾನ್ಸ್'],
+  days: ['ಎಷ್ಟು ದಿನ', 'ದಿನ ಕೆಲಸ', 'ಹಾಜರಿ', 'ಹಾಜರಾತಿ', 'ಎಷ್ಟು ತಿಂಗಳು', 'ಕೆಲಸ ಮಾಡಿದ'],
+  week: ['ಈ ವಾರ', 'ವಾರದಲ್ಲಿ', 'ಈ ವೀಕ್'],
+  next: ['ಮುಂದಿನ', 'ಮುಂದೆ', 'ಯಾವಾಗ', 'ಮುಂಬರುವ'],
+  active: ['ನಡೆಯುತ್ತಿರುವ', 'ಚಾಲ್ತಿ', 'ಎಷ್ಟು ಒಪ್ಪಂದ', 'ಯಾವ ಒಪ್ಪಂದ', 'ಎಲ್ಲಾ ಒಪ್ಪಂದ'],
+  rate: ['ಕೂಲಿ', 'ಸಂಬಳ', 'ದರ ಎಷ್ಟು', 'ದರದಲ್ಲಿ', 'ರೇಟ್', 'ದಿನಕ್ಕೆ ಎಷ್ಟು', 'ಮಜೂರಿ'],
+  last: ['ಕೊನೆಯ', 'ಇತ್ತೀಚಿನ', 'ಕಡೆಯ ಎಂಟ್ರಿ'],
 }
