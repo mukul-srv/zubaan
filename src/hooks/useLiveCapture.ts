@@ -11,6 +11,10 @@ export const SILENCE_TIMEOUT_MS = 10000
 const DEMO_WORD_INTERVAL_MS = 110
 const DEMO_AUTOFINISH_MS = 1400
 const SILENCE_PROMPT_MIN_MS = 4000
+/** Hands-free: quiet this long after people stop talking ends the session automatically. */
+export const END_OF_CONVERSATION_MS = 12000
+const END_COUNTDOWN_MS = 5000
+const MIN_WORDS_FOR_AUTO_END = 8
 
 const SILENCE_PROMPT: Record<Language, string> = {
   hinglish: 'Koi aawaz nahi suni gayi. Dobara bolein.',
@@ -25,6 +29,8 @@ export interface LiveCaptureOptions {
   speechRate: number
   onMicFailure: (kind: MicFailure) => void
   onDemoComplete: () => void
+  /** Called when hands-free mode detects the conversation has ended. */
+  onConversationEnd: () => void
 }
 
 export interface LiveCapture {
@@ -35,6 +41,9 @@ export interface LiveCapture {
   silenced: boolean
   recording: boolean
   demoDone: boolean
+  /** Seconds until hands-free auto-finish, or null when people are still talking. */
+  endingIn: number | null
+  keepListening: () => void
   resume: () => void
   finish: () => Promise<CaptureResult>
 }
@@ -52,6 +61,9 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
   const [silenced, setSilenced] = useState(false)
   const [recording, setRecording] = useState(false)
   const [demoDone, setDemoDone] = useState(false)
+  const [endingIn, setEndingIn] = useState<number | null>(null)
+  const lastSpeechAt = useRef(0)
+  const lastHeardText = useRef('')
 
   const callbacks = useRef(options)
   useEffect(() => {
@@ -178,7 +190,25 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
       setInterval(() => {
         const now = performance.now()
         setElapsedMs(now - startedAt.current)
-        const heard = `${finalRef.current}${interimRef.current}`.trim().length > 0
+        const heardText = `${finalRef.current} ${interimRef.current}`.trim()
+        const heard = heardText.length > 0
+        if (heardText !== lastHeardText.current) {
+          lastHeardText.current = heardText
+          lastSpeechAt.current = now
+          setEndingIn(null)
+        } else if (heard && !silencedRef.current && !finishedRef.current) {
+          const words = heardText.split(/\s+/).length
+          const quietFor = now - lastSpeechAt.current
+          if (words >= MIN_WORDS_FOR_AUTO_END && quietFor >= END_OF_CONVERSATION_MS - END_COUNTDOWN_MS) {
+            const remaining = Math.ceil((END_OF_CONVERSATION_MS - quietFor) / 1000)
+            if (remaining <= 0) {
+              setEndingIn(null)
+              callbacks.current.onConversationEnd()
+            } else {
+              setEndingIn(remaining)
+            }
+          }
+        }
         if (!heard && recognitionActive.current && !silencedRef.current && now - guardStart.current >= SILENCE_TIMEOUT_MS) {
           silencedRef.current = true
           setSilenced(true)
@@ -209,6 +239,11 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
       }
     }
   }, [source, presetTranscript, language, speechRate, setFinal, setInterimText])
+
+  const keepListening = useCallback(() => {
+    lastSpeechAt.current = performance.now()
+    setEndingIn(null)
+  }, [])
 
   const resume = useCallback(() => {
     cancelSpeech()
@@ -250,5 +285,5 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
     return { transcript, source, recordingId, peaks: output.peaks, durationMs: output.durationMs || durationMs }
   }, [source])
 
-  return { finalText, interim, elapsedMs, analyser, silenced, recording, demoDone, resume, finish }
+  return { finalText, interim, elapsedMs, analyser, silenced, recording, demoDone, endingIn, keepListening, resume, finish }
 }

@@ -86,3 +86,23 @@ test('live microphone: transcript streams, parses, seals with audio fingerprint'
   await expect(page.getByRole('button', { name: /Recording sunein/ })).toBeVisible()
   await expect(page.getByText(/No recording on this device/)).toHaveCount(0)
 })
+
+test('hands-free: the session ends by itself when the conversation goes quiet', async ({ page }) => {
+  test.setTimeout(90_000)
+  await installSpeechMock(page, [
+    'Mera naam Verma hai, bathroom ki safai karwani hai.',
+    'Main Raju hoon, poore kaam ka 1200 rupaye, do din mein khatam. Theek hai pakka.',
+  ])
+  await page.goto('/')
+  await page.getByRole('button', { name: /Record conversation/ }).click()
+  await expect(page.getByText(/Theek hai pakka/).first()).toBeVisible({ timeout: 10_000 })
+
+  const countdown = page.getByText('Baat khatam?')
+  await expect(countdown).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: /Aur sunein/ }).click()
+  await expect(countdown).toBeHidden()
+
+  await expect(countdown).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Kaccha Chittha').first()).toBeVisible({ timeout: 25_000 })
+  await expect(page.locator('article')).toContainText('₹1,200')
+})

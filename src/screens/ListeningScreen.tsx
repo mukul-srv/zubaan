@@ -1,9 +1,12 @@
-import { CheckCircle2, Loader2, MicOff, RotateCcw, X } from 'lucide-react'
+import { CheckCircle2, Mic, MicOff, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Bi } from '../components/Bi'
 import { Button } from '../components/Button'
+import { ListeningPill } from '../components/ListeningPill'
 import { Waveform } from '../components/Waveform'
 import { useLiveCapture } from '../hooks/useLiveCapture'
+import { useSessionKeepAlive } from '../hooks/useSessionKeepAlive'
+import { label } from '../i18n/labels'
 import type { MicFailure } from '../machine/pactMachine'
 import type { CaptureResult, CaptureSource, Language } from '../types/pact'
 
@@ -17,15 +20,18 @@ interface ListeningScreenProps {
   onMicFailure: (kind: MicFailure) => void
 }
 
-function formatClock(ms: number): string {
-  const total = Math.floor(ms / 1000)
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+const KEEPALIVE_TEXT: Record<Language, { title: string; body: string }> = {
+  hinglish: { title: 'Zubaan sun raha hai', body: 'Baatcheet record ho rahi hai. Rokne ke liye app kholein.' },
+  hindi: { title: 'ज़ुबान सुन रहा है', body: 'बातचीत रिकॉर्ड हो रही है। रोकने के लिए ऐप खोलें।' },
+  english: { title: 'Zubaan is listening', body: 'Recording the conversation. Open the app to stop.' },
 }
 
 export function ListeningScreen({ source, presetTranscript, language, speechRate, onFinish, onCancel, onMicFailure }: ListeningScreenProps) {
   const [finishing, setFinishing] = useState(false)
+  const [expanded, setExpanded] = useState(true)
   const finishingRef = useRef(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
+  const isDemo = source === 'demo'
 
   const complete = async () => {
     if (finishingRef.current) return
@@ -41,34 +47,37 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
     speechRate,
     onMicFailure,
     onDemoComplete: () => void complete(),
+    onConversationEnd: () => void complete(),
   })
+
+  useSessionKeepAlive(!isDemo && !finishing, KEEPALIVE_TEXT[language])
 
   useEffect(() => {
     const box = transcriptRef.current
     if (box) box.scrollTop = box.scrollHeight
-  }, [live.finalText, live.interim])
+  }, [live.finalText, live.interim, expanded])
 
-  const isDemo = source === 'demo'
   const empty = !live.finalText && !live.interim
+  const words = `${live.finalText} ${live.interim}`.trim().split(/\s+/)
+  const lastWords = empty ? '' : words.slice(-7).join(' ')
+  const badge = isDemo ? 'DEMO' : live.recording ? 'REC' : 'LIVE'
+  const active = !live.silenced && !finishing
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between">
-        <span className="inline-flex min-h-12 items-center gap-2 rounded-full bg-rose-500/15 px-4 font-bold text-rose-300">
-          <span className={`size-3 rounded-full bg-rose-500 ${live.silenced ? '' : 'animate-pulse'}`} aria-hidden />
-          {isDemo ? 'DEMO' : live.recording ? 'REC' : 'LIVE'}
-        </span>
-        <span className="font-mono text-3xl font-bold tabular-nums text-slate-50" aria-label="Elapsed time">
-          {formatClock(live.elapsedMs)}
-        </span>
-      </div>
-
-      <div className="rounded-3xl border-2 border-slate-700 bg-slate-950/60 p-4">
-        <Waveform analyser={live.analyser} active={!live.silenced && !finishing} synthetic={isDemo || !live.analyser} />
-        <p className="mt-2 text-center text-lg font-semibold text-amber-300">
-          {live.silenced ? <Bi k="noSpeech" /> : <Bi k="listening" />}
-        </p>
-      </div>
+    <div className="flex flex-col gap-5 pb-36">
+      <section className="flex flex-col items-center gap-4 pt-2 text-center">
+        <div className="relative grid size-28 place-items-center">
+          {active && <span className="pulse-ring absolute inset-0 rounded-full bg-amber-400/30" aria-hidden />}
+          <span className={`relative grid size-24 place-items-center rounded-full ${active ? 'bg-amber-400 text-slate-900' : 'bg-slate-700 text-slate-300'}`}>
+            {live.silenced ? <MicOff className="size-11" aria-hidden /> : <Mic className="size-11" aria-hidden />}
+          </span>
+        </div>
+        <p className="text-xl font-bold text-amber-300">{live.silenced ? <Bi k="noSpeech" /> : <Bi k="listening" />}</p>
+        <p className="max-w-sm text-base text-slate-300">{label('handsFree', language)}</p>
+        <div className="w-full rounded-3xl border-2 border-slate-800 bg-slate-950/60 px-4 py-2">
+          <Waveform analyser={live.analyser} active={active} synthetic={isDemo || !live.analyser} className="h-20 w-full" />
+        </div>
+      </section>
 
       {live.silenced && (
         <div role="alert" className="flex flex-col gap-3 rounded-2xl border-2 border-amber-400 bg-amber-950/70 p-4">
@@ -83,46 +92,49 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
         </div>
       )}
 
-      <section aria-labelledby="transcript-heading">
-        <h2 id="transcript-heading" className="mb-2 text-base font-bold text-slate-300">
-          <Bi k="liveTranscript" />
-        </h2>
-        <div
-          ref={transcriptRef}
-          aria-live="polite"
-          className="max-h-64 min-h-40 overflow-y-auto rounded-2xl border-2 border-slate-700 bg-slate-800/70 p-4 text-lg leading-relaxed"
-        >
-          {empty ? (
-            <span className="text-slate-500">
-              {language === 'english' ? 'Start talking — words will appear here…' : 'Boliye — shabd yahan dikhenge…'}
-            </span>
-          ) : (
-            <>
-              <span className="text-slate-50">{live.finalText}</span> <span className="text-slate-400 italic">{live.interim}</span>
-            </>
+      {expanded && (
+        <section aria-labelledby="transcript-heading">
+          <h2 id="transcript-heading" className="mb-2 text-base font-bold text-slate-300">
+            <Bi k="liveTranscript" />
+          </h2>
+          <div
+            ref={transcriptRef}
+            aria-live="polite"
+            className="max-h-64 min-h-32 overflow-y-auto rounded-2xl border-2 border-slate-700 bg-slate-800/70 p-4 text-lg leading-relaxed"
+          >
+            {empty ? (
+              <span className="text-slate-500">
+                {language === 'english' ? 'Start talking — words will appear here…' : 'Boliye — shabd yahan dikhenge…'}
+              </span>
+            ) : (
+              <>
+                <span className="text-slate-50">{live.finalText}</span> <span className="text-slate-400 italic">{live.interim}</span>
+              </>
+            )}
+          </div>
+          {isDemo && live.demoDone && (
+            <p className="mt-2 flex items-center gap-2 text-base text-emerald-300">
+              <CheckCircle2 className="size-5" aria-hidden /> Demo baatcheet poori / Demo conversation complete
+            </p>
           )}
-        </div>
-        {isDemo && live.demoDone && (
-          <p className="mt-2 flex items-center gap-2 text-base text-emerald-300">
-            <CheckCircle2 className="size-5" aria-hidden /> Demo baatcheet poori / Demo conversation complete
-          </p>
-        )}
-      </section>
+        </section>
+      )}
 
-      <div className="flex flex-col gap-3">
-        <Button
-          size="lg"
-          block
-          onClick={() => void complete()}
-          disabled={finishing}
-          icon={finishing ? <Loader2 className="size-6 animate-spin" /> : <CheckCircle2 className="size-6" />}
-        >
-          <Bi k="finishParse" />
-        </Button>
-        <Button variant="ghost" block onClick={onCancel} disabled={finishing} icon={<X className="size-5" />}>
-          <Bi k="cancel" />
-        </Button>
-      </div>
+      <ListeningPill
+        badge={badge}
+        elapsedMs={live.elapsedMs}
+        analyser={live.analyser}
+        active={active}
+        synthetic={isDemo || !live.analyser}
+        lastWords={lastWords}
+        endingIn={isDemo ? null : live.endingIn}
+        expanded={expanded}
+        finishing={finishing}
+        onToggleExpanded={() => setExpanded((e) => !e)}
+        onKeepListening={live.keepListening}
+        onFinish={() => void complete()}
+        onCancel={onCancel}
+      />
     </div>
   )
 }

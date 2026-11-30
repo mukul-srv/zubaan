@@ -5,10 +5,11 @@ interface WaveformProps {
   active: boolean
   synthetic?: boolean
   bars?: number
+  className?: string
 }
 
 /** Live frequency bars from an AnalyserNode, or a gentle synthetic animation in demo mode. */
-export function Waveform({ analyser, active, synthetic = false, bars = 40 }: WaveformProps) {
+export function Waveform({ analyser, active, synthetic = false, bars = 40, className = 'h-28 w-full' }: WaveformProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -65,5 +66,5 @@ export function Waveform({ analyser, active, synthetic = false, bars = 40 }: Wav
     }
   }, [analyser, active, synthetic, bars])
 
-  return <canvas ref={canvasRef} className="h-28 w-full" aria-hidden />
+  return <canvas ref={canvasRef} className={className} aria-hidden />
 }
