@@ -31,7 +31,7 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
   return (
     <section aria-labelledby="insights-heading" className="flex flex-col gap-3 rounded-md border-2 border-sky-400/60 bg-sky-400/10 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="insights-heading" className="flex items-center gap-2 text-lg font-bold text-sky-100">
+        <h2 id="insights-heading" className="flex flex-wrap items-center gap-2 text-lg font-bold text-sky-100">
           <Sparkles className="size-6 text-sky-300" aria-hidden />
           <Bi k="aiUnderstood" />
         </h2>

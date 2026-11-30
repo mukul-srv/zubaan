@@ -81,24 +81,22 @@ export function ListeningPill({
         >
           <X className="size-5" strokeWidth={2.5} aria-hidden />
           {/* On narrow phones the cross alone, so "Done" never falls off the screen. */}
-          <span className="sr-only min-[400px]:not-sr-only">{discardLabel}</span>
+          <span className="sr-only min-[420px]:not-sr-only">{discardLabel}</span>
         </button>
 
         <button
           type="button"
           onClick={onToggleExpanded}
           aria-expanded={expanded}
-          aria-label={`${badge} ${clock(elapsedMs)} · ${toggleLabel}`}
-          className="flex min-h-12 items-center gap-2 rounded-full px-2 hover:bg-white/5"
+          className="flex min-h-12 min-w-0 items-center gap-2 rounded-full px-2 hover:bg-white/5"
         >
           <span className="flex items-center gap-1 text-base font-bold tracking-wider text-white">
             <span className={`size-2 rounded-full bg-white ${active ? 'animate-pulse' : 'opacity-40'}`} aria-hidden />
             {badge}
           </span>
           <Waveform readLevel={readLevel} active={active} bars={12} color="#ffffff" className="h-7 w-10 min-[380px]:w-16" />
-          <span className="w-12 text-right font-mono font-medium tracking-wide text-base text-white/80 tabular-nums" aria-hidden>
-            {clock(elapsedMs)}
-          </span>
+          <span className="w-12 text-right font-mono font-medium tracking-wide text-base text-white/80 tabular-nums">{clock(elapsedMs)}</span>
+          <span className="sr-only">{toggleLabel}</span>
         </button>
 
         <button

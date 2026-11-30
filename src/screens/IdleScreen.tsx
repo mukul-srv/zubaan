@@ -59,7 +59,7 @@ function ActiveTile({ pact, hisaab, sample, onOpen }: { pact: SealedPact; hisaab
   return (
     <button type="button" onClick={onOpen} className="raised flex w-full flex-col gap-3 rounded-md border-[3px] border-amber-400 bg-slate-900 p-4 text-left">
       <span className="flex w-full items-start gap-3">
-        <TradeIcon trade={pact.contract.trade} className="mt-0.5 size-9 shrink-0" />
+        <TradeIcon trade={pact.contract.trade} className="mt-0.5 size-9 shrink" />
         <span className="min-w-0 flex-1">
           <span className="block text-lg leading-tight font-bold [overflow-wrap:anywhere]">
             {partyName(pact, 'worker', language)} ↔ {partyName(pact, 'employer', language)}
@@ -67,7 +67,7 @@ function ActiveTile({ pact, hisaab, sample, onOpen }: { pact: SealedPact; hisaab
           <span className="block text-base">{pact.contract.trade}</span>
         </span>
         {sample && <span className="shrink-0 rounded-sm border-2 border-rose-400 px-1.5 text-xs font-black tracking-wider text-rose-400">{t('sampleTag', language)}</span>}
-        <ChevronRight className="size-6 shrink-0" aria-hidden />
+        <ChevronRight className="size-6 shrink" aria-hidden />
       </span>
       {share !== null && (
         <span className="block h-2.5 w-full overflow-hidden rounded-full border-2 border-amber-400" aria-hidden>
@@ -116,6 +116,7 @@ export function IdleScreen({
     <button
       type="button"
       onClick={onRecord}
+      disabled={!speechSupported}
       className={`relative grid shrink-0 place-items-center rounded-full shadow-[6px_6px_0_#14163f] transition-transform active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_#14163f] focus-visible:ring-4 focus-visible:ring-slate-50 focus-visible:ring-offset-4 focus-visible:ring-offset-slate-900 ${
         hasPacts ? 'size-20' : 'size-44'
       } ${micDisabled ? 'bg-slate-700 text-slate-300' : `bg-amber-400 text-slate-900 outline-[3px] outline-dashed outline-slate-900 ${hasPacts ? '-outline-offset-[8px]' : '-outline-offset-[13px]'}`}`}

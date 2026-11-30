@@ -22,8 +22,8 @@ interface VerifyScreenProps {
 function messageMismatch(text: string, verified: number): string | null {
   const withoutCode = text.replace(/ZB(?:[01]|H1)\.[A-Za-z0-9_-]+/g, '')
   const amounts = [...withoutCode.matchAll(/₹\s?([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, ''))).filter((n) => n > 0)
-  const wrong = amounts.find((n) => n !== verified)
-  return wrong ? `₹${wrong.toLocaleString('en-IN')}` : null
+  const wrong = [...new Set(amounts.filter((n) => n !== verified))]
+  return wrong.length ? wrong.map((n) => `₹${n.toLocaleString('en-IN')}`).join(', ') : null
 }
 
 const LOCAL_KEYS: Record<'same' | 'different' | 'not-found', UiKey> = {
@@ -42,6 +42,11 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
   const [shortResult, setShortResult] = useState<{ id: string | null } | null>(null)
   const [statement, setStatement] = useState<Extract<StatementCheck, { status: 'checked' }> | null>(null)
 
+  // The readable text of a message can be edited; when it disagrees with the code the heading must not show a tick.
+  const textTampered =
+    !!result &&
+    result.status !== 'invalid' &&
+    (statement ? statementTextWrong(text, statement) : !!messageMismatch(text, result.payload.contract.rate_amount))
   const verdictKey = (check: ReceiptCheck, input: string): UiKey =>
     check.status === 'intact' ? 'checkIntact' : check.status === 'altered' ? 'checkAltered' : /ZB[01H]1?\./.test(input) ? 'checkBroken' : 'checkInvalid'
 
@@ -155,7 +160,7 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
             </p>
           )}
           <h2 id="result-heading" className="text-xl font-bold">
-            {result.status === 'intact' && result.signed === 'valid' ? '✓ ' : '⚠ '}
+            {result.status === 'intact' && result.signed === 'valid' && !textTampered ? '✓ ' : '⚠ '}
             {result.status === 'intact' && result.signed === 'valid' ? (
               <Txt k="signedBy" vars={{ key: result.keyId ?? '' }} />
             ) : result.status === 'intact' ? (
@@ -220,8 +225,17 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
 /** Rupee amounts in the message text that the verified account does not contain (the text can be edited; the code cannot). */
 function statementMismatch(text: string, allowed: Set<number>): string | null {
   const withoutCode = text.replace(/ZB(?:[01]|H1)\.[A-Za-z0-9_-]+/g, '')
-  const wrong = [...withoutCode.matchAll(/₹\s?([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, ''))).find((n) => n > 0 && !allowed.has(n))
-  return wrong ? `₹${wrong.toLocaleString('en-IN')}` : null
+  const wrong = [...new Set([...withoutCode.matchAll(/₹\s?([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, ''))).filter((n) => n > 0 && !allowed.has(n)))]
+  return wrong.length ? wrong.map((n) => `₹${n.toLocaleString('en-IN')}`).join(', ') : null
+}
+
+function statementTextWrong(text: string, statement: Extract<StatementCheck, { status: 'checked' }>): boolean {
+  const receipt = statement.receipt.payload
+  const pact = { ...receipt, recordingId: null, peaks: [], parserEngine: 'heuristic' } as unknown as SealedPact
+  const h = computeHisaab(pact, statement.rows.slice(0, statement.chain.verified))
+  const allowed = new Set<number>([receipt.contract.rate_amount, h.earned, h.paid, h.advances, Math.abs(h.balance), h.rate])
+  for (const r of statement.rows) if (r.amount) allowed.add(r.amount)
+  return !!statementMismatch(text, allowed)
 }
 
 function StatementResult({ statement, text }: { statement: Extract<StatementCheck, { status: 'checked' }>; text: string }) {

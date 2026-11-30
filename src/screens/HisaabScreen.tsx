@@ -434,7 +434,7 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
                       type="button"
                       aria-label={t('markWrongRow', language, { what: `${entryText(row, chain, unit, language)}, ${dayText(row.day, language)}` })}
                       onClick={() => setVoidTarget(row)}
-                      className="min-h-10 shrink-0 rounded-md px-2 text-sm font-bold text-rose-400 underline underline-offset-4">
+                      className="min-h-10 max-w-[40%] rounded-md px-2 text-right text-sm font-bold text-rose-400 underline underline-offset-4">
                       <Txt k="markWrong" />
                     </button>
                   )}
@@ -577,7 +577,7 @@ function PaymentDialog({
             />
           </span>
         </label>
-        {(malformed || tooBig) && amount.trim() !== '' && (
+        {(malformed || tooBig || cleaned.includes('.')) && amount.trim() !== '' && (
           <p role="alert" className="font-bold text-rose-400">
             <Txt k={tooBig ? 'amountTooBig' : 'amountWhole'} />
           </p>

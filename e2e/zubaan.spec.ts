@@ -34,7 +34,7 @@ test.describe('practice runs', () => {
     await expectNoA11yViolations(page)
     await practice(page, /3-Din Painting/)
     await expect(page.getByText(/Practice: yeh asli samjhauta nahi/)).toBeVisible()
-    await expect(page.getByText('Toh baat pakki hui: 3 din ka Painting, 800 rupaye roz ka')).toBeVisible()
+    await expect(page.getByText(/Toh baat pakki hui: Painting, 3 din ke liye, 800 rupaye roz ka/)).toBeVisible()
     const card = page.locator('article')
     for (const text of ['₹800', 'roz ka', '3 din', 'Shanivar', 'Chai-nashta', 'Ramesh', 'Sharma']) await expect(card).toContainText(text)
     await expectNoA11yViolations(page)

@@ -67,8 +67,9 @@ html {
 
 body {
   @apply text-slate-50 antialiased;
-  /* Long Indian-language words and 200% text sizes wrap instead of making the page scroll sideways. */
-  overflow-wrap: break-word;
+  /* Long Indian-language words and 200% text sizes wrap instead of making the page scroll sideways.
+     "anywhere" (unlike break-word) also lowers each element's minimum width, so rows can shrink. */
+  overflow-wrap: anywhere;
   background: #2b2f7a;
   min-height: 100dvh;
 }
@@ -85,6 +86,11 @@ body {
   select {
     accent-color: #2b2f7a;
   }
+}
+
+/* Flex and grid children may shrink below their content width; long words then wrap inside them. */
+main :where(*) {
+  min-width: 0;
 }
 
 /* The app column is the top sheet of the pad: paper, a hard shadow, and a row of punched holes. */

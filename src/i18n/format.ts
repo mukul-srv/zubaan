@@ -123,14 +123,14 @@ interface ReadbackTemplate {
 
 const READBACK: Localized<ReadbackTemplate> = {
   hinglish: {
-    agreed: 'Toh baat pakki hui: {D} ka {T}, {A} rupaye {U}, {S}. Dono sehmat hain?',
+    agreed: 'Toh baat pakki hui: {T}, {D} ke liye, {A} rupaye {U}, {S}. Dono sehmat hain?',
     settle: (d) => `paisa ${d} ko milega`,
     noSettle: 'paisa kab milega, yeh baad mein tay hoga',
     pending: (f) => `Kuch shartein abhi baaki hain: ${f}. Kripya inhe bharein, phir sehmati dein.`,
     confirmFirst: (p) => `Pehle yeh pakka kar lein: ${p}.`,
   },
   hindi: {
-    agreed: 'तो बात पक्की हुई: {D} का {T}, {A} रुपये {U}, {S}। दोनों सहमत हैं?',
+    agreed: 'तो बात पक्की हुई: {T}, {D} के लिए, {A} रुपये {U}, {S}। दोनों सहमत हैं?',
     settle: (d) => `हिसाब ${d} को`,
     noSettle: 'हिसाब का दिन अभी तय नहीं',
     pending: (f) => `कुछ शर्तें अभी बाकी हैं: ${f}। कृपया इन्हें भरें, फिर सहमति दें।`,
@@ -239,7 +239,8 @@ export function buildReadback(
   opts: { question?: boolean; names?: boolean } = {},
 ): string {
   const text = readbackSentence(draft, language)
-  const body = opts.question === false ? text.replace(/\s*[^.।۔?؟!]*[?؟]\s*$/u, '').trim() : text
+  // The closing question may sit before the extras ("… Dono sehmat hain? Saath mein milega: …"), so drop it wherever it is.
+  const body = opts.question === false ? text.replace(/\s*[^.।۔?؟!]*[?؟]/u, '').replace(/\s+/g, ' ').trim() : text
   if (!opts.names || (!draft.worker_name && !draft.employer_name)) return body
   const who = [
     draft.worker_name ? `${fieldLabel('worker_name', language)}: ${draft.worker_name}` : null,

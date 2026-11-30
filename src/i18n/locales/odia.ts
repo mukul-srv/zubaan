@@ -527,6 +527,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   shareCopyText: 'ମେସେଜ କପି କରନ୍ତୁ',
   shareCopied: 'ମେସେଜ କପି ହୋଇଗଲା — ଏବେ ଯେଉଁଠି ବି ପେଷ୍ଟ କରନ୍ତୁ।',
   paperSign: 'ଦସ୍ତଖତ କିମ୍ବା ଟିପଚିହ୍ନ (ଇଚ୍ଛା ହେଲେ)',
+  pinWait: 'ଅନେକ ଥର ଭୁଲ PIN। {n} ସେକେଣ୍ଡ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   practiceEndsIn: 'ଅଭ୍ୟାସ {n} ସେକେଣ୍ଡରେ ଶେଷ ହେବ (ସେଭ ହେବ ନାହିଁ)',
   amountTooBig: 'ଏତେ ବଡ଼ ରାଶି ଠିକ୍ ଲାଗୁନାହିଁ। ପୁଣି ଦେଖନ୍ତୁ।',
   amountWhole: 'କେବଳ ପୂରା ଟଙ୍କା, ମାଇନସ ଚିହ୍ନ ବିନା।',

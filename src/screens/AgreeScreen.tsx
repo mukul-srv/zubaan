@@ -44,6 +44,10 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
   const [pendingConfirm, setPendingConfirm] = useState<{ party: Party; evidence: VoiceEvidence } | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const prompted = useRef<string | null>(null)
+  const consentRef = useRef(consent)
+  useEffect(() => {
+    consentRef.current = consent
+  })
   const problemRef = useRef<HTMLParagraphElement>(null)
   const turnHeading = useRef<HTMLHeadingElement>(null)
   const practice = review.source === 'demo'
@@ -99,6 +103,8 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
         : // No enrolled voices on this device: the spoken yes is recorded, unmatched.
           { clipId: result.clipId, clipDigest: result.clipDigest, heard: result.heard, match: 'unavailable', score: null, otherScore: null }
       if (result.reply === 'yes' && (!decision || decision.status === 'match')) {
+        // The second yes moves straight to sealing: let its acknowledgement be heard out.
+        if (consentRef.current[other(p)]) bothAgreed.current = true
         onConsent(p, { method: 'voice', at: now, voice: evidence })
         announce(t('agreedBy', lang, { party: label(p, lang) }), { speak: true })
         return
@@ -144,17 +150,19 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [party, practice, consent.worker?.at, voicePrompts, speechRate, listenFor, langOf])
 
+  // Leaving the screen stops its prompts, except when both said yes: then "Malik ne haan kaha" is heard out.
+  const bothAgreed = useRef(false)
   useEffect(
     () => () => {
       prompted.current = null
-      cancelSpeech()
+      if (!bothAgreed.current) cancelSpeech()
     },
     [],
   )
 
   // A refusal or a problem must be seen, not left below the fold.
   useEffect(() => {
-    if (problem) problemRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (problem) problemRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }, [problem])
 
   const done = (['worker', 'employer'] as const).filter((p) => consent[p]).length
@@ -251,6 +259,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
                   size="lg"
                   block
                   onClick={() => {
+                    if (consent[party === 'worker' ? 'employer' : 'worker']) bothAgreed.current = true
                     onConsent(party, { method: 'voice', at: new Date().toISOString(), voice: pendingConfirm.evidence })
                     setPendingConfirm(null)
                   }}

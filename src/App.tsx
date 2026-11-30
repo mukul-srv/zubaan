@@ -253,12 +253,21 @@ export default function App() {
     }
   }, [state, savedDraft])
 
-  // Information (not warnings or errors) clears itself so it does not follow people across screens.
+  // Information (not warnings or errors) clears itself after a while, or as soon as the screen changes.
   useEffect(() => {
     if (notice?.tone !== 'info') return
     const timer = setTimeout(() => dispatch({ type: 'DISMISS_NOTICE' }), 6000)
     return () => clearTimeout(timer)
   }, [notice])
+  // Only a notice that was already showing on the previous screen is cleared (a notice raised by the move itself,
+  // like "Agreement deleted", stays).
+  const noticeScreen = useRef({ key: `${view}:${state.status}`, notice })
+  useEffect(() => {
+    const key = `${view}:${state.status}`
+    const prev = noticeScreen.current
+    if (prev.key !== key && notice?.tone === 'info' && notice === prev.notice) dispatch({ type: 'DISMISS_NOTICE' })
+    noticeScreen.current = { key, notice }
+  }, [view, state.status, notice])
 
   const goHome = useCallback(() => {
     setView('session')
@@ -682,7 +691,9 @@ export default function App() {
               aria-label={`${t('languageButton', language)}: ${languageInfo(language).native}`}
             >
               <Languages className="size-5" aria-hidden />
-              <span lang={languageInfo(language).bcp47}>{languageInfo(language).native}</span>
+              <span lang={languageInfo(language).bcp47} className="sr-only min-[380px]:not-sr-only">
+                {languageInfo(language).native}
+              </span>
             </button>
             <button
               type="button"

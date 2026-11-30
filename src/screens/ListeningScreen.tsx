@@ -137,7 +137,11 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
         <h2 id="transcript-heading" className="text-base font-bold">
           {label('liveTranscript', language)}
         </h2>
-        <div ref={transcriptRef} className={`${expanded ? 'max-h-64' : 'max-h-24'} min-h-16 overflow-y-auto p-2 text-lg leading-relaxed`}>
+        <div
+          ref={transcriptRef}
+          tabIndex={0}
+          className={`${expanded ? 'max-h-64' : 'max-h-24'} min-h-16 overflow-y-auto p-2 text-lg leading-relaxed focus-visible:outline-4 focus-visible:outline-slate-50`}
+        >
           {empty ? (
             <span>{label('speakPlaceholder', language)}</span>
           ) : (

@@ -188,6 +188,7 @@ export const LEDGER_T = {
   saveRetry: { hinglish: 'Likha nahi ja saka. Screen band karke dobara kholein.', hindi: 'लिखा नहीं जा सका। स्क्रीन बंद करके दोबारा खोलें।', english: 'Could not write it. Close this screen and open it again.' },
   restoreBad: { hinglish: 'Yeh Zubaan ka backup file nahi hai, ya kharab hai.', hindi: 'यह ज़ुबान का बैकअप फ़ाइल नहीं है, या ख़राब है।', english: 'This is not a Zubaan backup file, or it is damaged.' },
   markWrongRow: { hinglish: 'Galat hai: {what}', hindi: 'ग़लत है: {what}', english: 'This is wrong: {what}' },
+  pinWait: { hinglish: 'Kai baar galat PIN. {n} second baad phir koshish karein.', hindi: 'कई बार ग़लत PIN। {n} सेकंड बाद फिर कोशिश करें।', english: 'Too many wrong PINs. Try again in {n} s.' },
   paperDate: { hinglish: 'Din', hindi: 'दिन', english: 'Day' },
   paperEntry: { hinglish: 'Entry', hindi: 'एंट्री', english: 'Entry' },
   paperConfirmed: { hinglish: 'Kisne pakka kiya', hindi: 'किसने पक्का किया', english: 'Confirmed by' },
