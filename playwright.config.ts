@@ -33,6 +33,8 @@ export default defineConfig({
     ? undefined
     : {
         command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+        // Browser tests need the fake-voice seam, which real builds compile out.
+        env: { VITE_E2E: '1' },
         url: `http://localhost:${PORT}`,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,

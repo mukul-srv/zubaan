@@ -53,7 +53,14 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
     setShortResult(null)
     const check = await checkReceipt(input, pacts)
     setResult(check)
-    announce(t(verdictKey(check, input), language), { speak: true })
+    announce(
+      check.status === 'intact' && check.signed === 'valid'
+        ? t('signedBy', language, { key: check.keyId ?? '' })
+        : check.status === 'intact'
+          ? t('unsignedWarn', language)
+          : t(verdictKey(check, input), language),
+      { speak: true },
+    )
   }
 
   useEffect(() => {
@@ -130,15 +137,28 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
 
       {result && (
         <section aria-labelledby="result-heading" className="flex flex-col gap-2">
+          {result.status !== 'invalid' && result.local === 'different' && (
+            <p role="alert" className="text-xl font-bold">
+              ⚠ <Txt k="checkLocalDifferent" />
+            </p>
+          )}
           <h2 id="result-heading" className="text-xl font-bold">
-            {result.status === 'intact' ? '✓ ' : '⚠ '}
-            <Txt k={verdictKey(result, text)} />
+            {result.status === 'intact' && result.signed === 'valid' ? '✓ ' : '⚠ '}
+            {result.status === 'intact' && result.signed === 'valid' ? (
+              <Txt k="signedBy" vars={{ key: result.keyId ?? '' }} />
+            ) : result.status === 'intact' ? (
+              <Txt k="unsignedWarn" />
+            ) : (
+              <Txt k={verdictKey(result, text)} />
+            )}
           </h2>
           {result.status !== 'invalid' && (
             <>
-              <p className="text-lg font-semibold">
-                <Txt k={LOCAL_KEYS[result.local]} />
-              </p>
+              {result.local !== 'different' && (
+                <p className="text-lg font-semibold">
+                  <Txt k={LOCAL_KEYS[result.local]} />
+                </p>
+              )}
               {messageMismatch(text, result.payload.contract.rate_amount) && (
                 <p role="alert" className="text-lg font-semibold">
                   {t('messageMismatch', language, { amount: messageMismatch(text, result.payload.contract.rate_amount)! })}
@@ -170,7 +190,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
                 ))}
               </dl>
               <p className="text-base">
-                <Txt k="checkLimit" />
+                <Txt k={result.signed === 'valid' ? 'signLimit' : 'checkLimit'} />
               </p>
             </>
           )}

@@ -90,7 +90,7 @@ test('real agreement: voice enrolment, check, each party says yes in their own v
   await page.getByRole('button', { name: 'Raseed jaanchein' }).click()
   await page.getByLabel('Raseed ka message ya code').fill(shared)
   await page.getByRole('button', { name: 'Jaanchein' }).click()
-  await expect(page.getByRole('heading', { name: /Shartein apni digital chhaap se mel khaati hain/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Phone [0-9A-F]{4}-[0-9A-F]{4} ne is raseed par sign kiya tha/ })).toBeVisible()
   await expect(page.getByText('Is phone par bhi yahi samjhauta save hai.')).toBeVisible()
   await page.getByLabel('Raseed ka message ya code').fill(short)
   await page.getByRole('button', { name: 'Jaanchein' }).click()
@@ -329,4 +329,27 @@ test('each person enrols and agrees in their own language', async ({ page }) => 
   const turn = page.locator('section[lang="ta-IN"]')
   await expect(turn).toBeVisible()
   await expect(page.getByText(/Karigar \(.*\) ne Haan kaha ✓/)).toBeVisible({ timeout: 15_000 })
+})
+
+test('a broken receipt link opens the checker instead of a blank page', async ({ page }) => {
+  await seedSettings(page)
+  await page.goto('/#verify=%E0%A4')
+  await expect(page.getByRole('heading', { level: 1, name: 'Raseed jaanchein' })).toBeVisible()
+  await page.goto('/#verify=ZB0.eyJpZCI6IngifQ')
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Raseed jaanchein' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /jaanch code toota hua|jaanch code nahi mila/i })).toBeVisible()
+})
+
+test('an enrolment that yields no usable voice is asked again, never accepted unchecked', async ({ page }) => {
+  await seedSettings(page)
+  await installSpeechSessions(page, [ENROL_WORKER, ENROL_WORKER])
+  await page.addInitScript(() => {
+    // Audio is captured but produces no signature (e.g. too short / unusable).
+    Object.defineProperty(window, '__ZUBAAN_TEST_VOICE__', { configurable: true, value: () => null })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Baat shuru karein' }).click()
+  await expect(page.getByRole('alert')).toContainText('Awaaz saaf nahi aayi', { timeout: 15_000 })
+  await expect(page.getByText(/Karigar ne haan kaha/)).toHaveCount(0)
 })

@@ -6,6 +6,8 @@ services:
         VITE_GROQ_API_KEY: ${VITE_GROQ_API_KEY:-}
         VITE_OPENAI_API_KEY: ${VITE_OPENAI_API_KEY:-}
         VITE_DEFAULT_LLM_PROVIDER: ${VITE_DEFAULT_LLM_PROVIDER:-none}
+        VITE_E2E: ${VITE_E2E:-}
+        VITE_PUBLIC_URL: ${VITE_PUBLIC_URL:-}
     image: zubaan:latest
     container_name: zubaan
     ports:

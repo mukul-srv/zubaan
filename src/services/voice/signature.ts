@@ -5,13 +5,13 @@
  * consent. Each party records an enrolment phrase; later clips are compared to
  * both enrolments and accepted only if they sound clearly closer to their own.
  *
- * KNOWN LIMITATION: this is a classical, text-independent, utterance-level
- * statistic (no ML model, no network). The thresholds below are PROVISIONAL:
- * they were tuned on synthetic source-filter voices only and MUST be calibrated
- * with real recordings from the target phones before being trusted. It is a
- * speed bump against casual impersonation, not biometric-grade verification;
- * mimicry, noisy rooms, colds, shouting vs whispering and very similar voices
- * will cause errors in both directions.
+ * KNOWN LIMITATION: this is a classical, text-independent, utterance-level statistic (no ML model, no network).
+ * Thresholds were first tuned on synthetic source-filter voices, then re-checked on real synthesized speech
+ * (Windows TTS voices, 5 phrases x 3 speeds, clean and at 15 dB SNR; src/services/voice/tts-eval.test.ts):
+ * 72/72 genuine attempts accepted, 0/144 impostor attempts accepted. That led to relaxing the absolute floor
+ * (MATCH_MIN) in favour of the relative margin, which is what separates two enrolled people. Still NOT human
+ * field data: real voices, phones and rooms (docs/ux/FIELD_TEST_PROTOCOL.md) must confirm it. It is a speed
+ * bump against impersonation, not biometric-grade verification; mimicry and very similar voices can fool it.
  */
 
 export interface VoiceSignature {
@@ -29,8 +29,8 @@ export type TurnDecision = {
 
 /** Minimum voiced speech needed for a usable signature. */
 export const MIN_VOICED_SECONDS = 0.35
-/** Own similarity must be at least this. (provisional) */
-export const MATCH_MIN = 0.1
+/** Own similarity must be at least this; the margin below does the real work. (provisional) */
+export const MATCH_MIN = -0.1
 /** Own similarity must beat the other party's by this. (provisional) */
 export const MATCH_MARGIN = 0.12
 /** Enrolments with similarity above this are probably the same person. (provisional) */
@@ -45,6 +45,7 @@ const N_MFCC = 12
 const PRE_EMPH = 0.97
 const DYNAMIC_RANGE_DB = 30
 const MIN_RMS = 0.004
+const DITHER = 0.001
 const PITCH_WIN = 320
 const PITCH_MIN_HZ = 70
 const PITCH_MAX_HZ = 380
@@ -219,8 +220,15 @@ const W_F0 = 2.2
 
 export function signatureFromPcm(pcm: Float32Array, sampleRate: number): VoiceSignature | null {
   if (!pcm.length || !(sampleRate > 0)) return null
-  const x16 = resample(pcm, sampleRate)
+  const x16 = Float32Array.from(resample(pcm, sampleRate))
   if (x16.length < FRAME + HOP) return null
+  // Deterministic dither at about -60 dBFS: real microphones always have a noise floor, but digitally silent
+  // stretches (e.g. synthesized or gated audio) would otherwise give extreme log-mel values that swamp the voice.
+  let seed = 0x2545f491
+  for (let i = 0; i < x16.length; i++) {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0
+    x16[i] += ((seed / 0xffffffff) * 2 - 1) * DITHER
+  }
 
   // pre-emphasis
   const x = new Float64Array(x16.length)

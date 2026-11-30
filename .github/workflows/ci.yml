@@ -28,6 +28,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Test seams are not in the real build
+        run: "! grep -rl '__ZUBAAN_TEST_VOICE__' dist"
       - uses: actions/upload-artifact@v4
         with:
           name: web-dist
@@ -43,7 +45,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Build and start the container (no .env, no keys)
+      - name: Build and start the container (no .env, no keys; test seam on for browser tests only)
+        env:
+          VITE_E2E: '1'
         run: docker compose up -d --build
       - name: Wait for the app on port 3000
         run: |

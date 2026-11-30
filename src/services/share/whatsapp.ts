@@ -4,7 +4,7 @@ import { localize, type Localized } from '../../i18n/languages'
 import { t } from '../../i18n/ui'
 import type { Language, SealedPact } from '../../types/pact'
 import { shortFingerprint } from '../certificate/seal'
-import { shortCode } from '../receipt/code'
+import { receiptLink, shortCode } from '../receipt/code'
 
 /** Plain-text receipt for messaging apps. `code` is the portable check code any Zubaan app can verify. */
 export function buildShareText(pact: SealedPact, code?: string, forLanguage?: Language): string {
@@ -14,6 +14,7 @@ export function buildShareText(pact: SealedPact, code?: string, forLanguage?: La
   const L = (key: Parameters<typeof label>[0]) => label(key, language)
   const lines = [
     `*Zubaan ${L('agreement')}* #${pact.id}`,
+    ...(code && receiptLink(code) ? [t('verifyLinkLine', language, { link: receiptLink(code)! })] : []),
     `${L('trade')}: ${contract.trade}`,
     `${L('rate')}: ${formatRate(contract.rate_amount, contract.rate_unit, language)}`,
     `${L('duration')}: ${contract.duration}`,
@@ -42,6 +43,7 @@ export function buildShareText(pact: SealedPact, code?: string, forLanguage?: La
   if (pact.replaces) lines.push(t('replaces', language, { id: pact.replaces }))
   lines.push(t('legalLine', language))
   lines.push(`${t('shortCodeLabel', language)}: ${shortCode(pact.fingerprint)}`)
+  if (pact.signature) lines.push(`${t('phoneSign', language)}: ${pact.signature.keyId}`)
   if (code) lines.push('', `${t('receiptCode', language)} (${t('checkReceipt', language)} → Zubaan):`, code)
   return lines.join('\n')
 }
@@ -57,7 +59,7 @@ export function whatsappUrl(pact: SealedPact, code?: string, phone?: string | nu
   return phone ? `https://wa.me/${phone}?text=${text}` : `https://api.whatsapp.com/send?text=${text}`
 }
 
-export function telegramUrl(pact: SealedPact, code?: string, link?: string, forLanguage?: Language): string {
+export function telegramUrl(pact: SealedPact, code?: string, link?: string | null, forLanguage?: Language): string {
   // Telegram requires a url parameter; without an app link the check code stands in for it.
   const params = new URLSearchParams({ url: link || code || pact.id, text: buildShareText(pact, code, forLanguage) })
   return `https://t.me/share/url?${params.toString()}`

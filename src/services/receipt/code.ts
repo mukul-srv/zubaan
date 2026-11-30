@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import type { SealedPact } from '../../types/pact'
 import { fingerprintPayload, sha256Hex } from '../certificate/seal'
+import { verifySignature } from './signing'
 
 /** Everything the fingerprint covers, plus the display-only language/source and the fingerprint itself. */
 export interface ReceiptPayload {
@@ -13,6 +14,7 @@ export interface ReceiptPayload {
   recordingConsent?: SealedPact['recordingConsent']
   replaces?: string | null
   history?: SealedPact['history']
+  signature?: SealedPact['signature']
   language: SealedPact['language']
   source: SealedPact['source']
   fingerprint: string
@@ -78,6 +80,7 @@ function payloadOf(pact: SealedPact): ReceiptPayload {
     recordingConsent: pact.recordingConsent,
     replaces: pact.replaces ?? undefined,
     history: pact.history?.length ? pact.history : undefined,
+    signature: pact.signature,
     language: pact.language,
     source: pact.source,
     fingerprint: pact.fingerprint,
@@ -101,22 +104,40 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
+const isStr = (v: unknown): v is string => typeof v === 'string'
+const isStrOrNull = (v: unknown) => v === null || typeof v === 'string'
+const isConsent = (v: unknown) => isObject(v) && isStr(v.method) && isStr(v.at) && (v.voice === undefined || isObject(v.voice))
+
+/** Every field a screen reads is checked, so a hand-made or truncated code is "invalid", never a crash. */
 function looksLikePayload(v: unknown): v is ReceiptPayload {
   if (!isObject(v)) return false
   const c = v.contract
   const consent = v.consent
   return (
-    typeof v.id === 'string' &&
-    typeof v.createdAt === 'string' &&
-    typeof v.fingerprint === 'string' &&
-    typeof v.language === 'string' &&
-    typeof v.source === 'string' &&
+    isStr(v.id) &&
+    isStr(v.createdAt) &&
+    !Number.isNaN(Date.parse(v.createdAt)) &&
+    isStr(v.fingerprint) &&
+    /^[0-9a-f]{64}$/.test(v.fingerprint) &&
+    isStr(v.language) &&
+    isStr(v.source) &&
     isObject(c) &&
-    typeof c.trade === 'string' &&
+    isStr(c.trade) &&
     typeof c.rate_amount === 'number' &&
+    Number.isFinite(c.rate_amount) &&
+    ['per_day', 'per_month', 'fixed_job'].includes(c.rate_unit as string) &&
+    isStr(c.duration) &&
+    Array.isArray(c.perks) &&
+    c.perks.every(isStr) &&
+    isStrOrNull(c.settlement_day) &&
+    isStrOrNull(c.worker_name) &&
+    isStrOrNull(c.employer_name) &&
+    isStr(c.raw_transcript) &&
     isObject(consent) &&
-    isObject(consent.worker) &&
-    isObject(consent.employer)
+    isConsent(consent.worker) &&
+    isConsent(consent.employer) &&
+    (v.signature === undefined || (isObject(v.signature) && isStr(v.signature.value) && isStr(v.signature.keyId) && isObject(v.signature.publicKey))) &&
+    (v.history === undefined || Array.isArray(v.history))
   )
 }
 
@@ -140,11 +161,20 @@ export async function decodeReceipt(code: string): Promise<ReceiptPayload> {
 
 export type ReceiptCheck =
   | { status: 'invalid' }
-  | { status: 'intact' | 'altered'; payload: ReceiptPayload; local: 'same' | 'different' | 'not-found' }
+  | {
+      status: 'intact' | 'altered'
+      payload: ReceiptPayload
+      local: 'same' | 'different' | 'not-found'
+      /** valid = signed by the phone with keyId; missing = old/unsigned receipt (only internally consistent). */
+      signed: 'valid' | 'missing'
+      keyId: string | null
+      /** This phone holds a different receipt with the same id signed by the same phone: both are evidence. */
+      sameSignerConflict: boolean
+    }
 
 /**
- * "intact" means the terms still hash to the fingerprint in the code. The hash is unkeyed, so this proves
- * internal consistency, not who made the agreement.
+ * "intact" = the terms hash to the fingerprint AND, when signed, the signature over that fingerprint is valid.
+ * An invalid signature counts as altered. Unsigned receipts can only be internally consistent, and the UI says so.
  */
 export async function checkReceipt(text: string, localPacts: SealedPact[]): Promise<ReceiptCheck> {
   let payload: ReceiptPayload
@@ -159,9 +189,19 @@ export async function checkReceipt(text: string, localPacts: SealedPact[]): Prom
   } catch {
     return { status: 'invalid' }
   }
+  if (payload.signature && !(await verifySignature(payload.fingerprint, payload.signature))) status = 'altered'
   const mine = localPacts.find((p) => p.id === payload.id)
   const local = !mine ? 'not-found' : mine.fingerprint === payload.fingerprint ? 'same' : 'different'
-  return { status, payload, local }
+  const sameSignerConflict =
+    local === 'different' && !!mine?.signature && !!payload.signature && mine.signature.keyId === payload.signature.keyId
+  return {
+    status,
+    payload,
+    local,
+    signed: payload.signature ? 'valid' : 'missing',
+    keyId: payload.signature?.keyId ?? null,
+    sameSignerConflict,
+  }
 }
 
 /** First 12 hex characters, upper-cased, e.g. AB12-CD34-EF56. */
@@ -184,9 +224,22 @@ export async function receiptQrDataUrl(code: string): Promise<string> {
   }
 }
 
-export function receiptLink(code: string): string {
-  if (typeof location === 'undefined') return `#verify=${code}`
-  return `${location.origin}${location.pathname}#verify=${code}`
+/**
+ * Public address of the app, for links the other party can open: VITE_PUBLIC_URL when configured, else the
+ * current address if it is a real public http(s) site. Null inside the native app or on localhost.
+ */
+export function publicBaseUrl(): string | null {
+  const configured = import.meta.env?.VITE_PUBLIC_URL?.trim()
+  if (configured) return configured.replace(/\/+$/, '') + '/'
+  if (typeof location === 'undefined') return null
+  const local = /^(localhost|127\.|10\.|192\.168\.|\[::1\])/.test(location.hostname)
+  return location.protocol.startsWith('http') && !local ? `${location.origin}${location.pathname}` : null
+}
+
+/** Tap-to-verify link for a receipt, or null when the app has no public address yet. */
+export function receiptLink(code: string): string | null {
+  const base = publicBaseUrl()
+  return base ? `${base}#verify=${code}` : null
 }
 
 interface QrDetector {

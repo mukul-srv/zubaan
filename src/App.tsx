@@ -4,6 +4,7 @@ import { Button } from './components/Button'
 import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
 import { SettingsModal } from './components/SettingsModal'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Announcer, ConfirmDialog, Txt } from './components/ui'
 import { PrefsContext, type Prefs } from './components/prefs'
 import { presetTranscript, type PresetId } from './data/presets'
@@ -37,6 +38,7 @@ import { VerifyScreen } from './screens/VerifyScreen'
 import { VoiceTestScreen } from './screens/VoiceTestScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { digestBlob, sealPact } from './services/certificate/seal'
+import { deviceKeys, signFingerprint } from './services/receipt/signing'
 import type { ShareVia } from './services/share/platform'
 import { getSpeechEngine } from './services/speech/recognition'
 import { speak } from './services/speech/synthesis'
@@ -70,7 +72,13 @@ function readSavedDraft(): SavedDraft | null {
 
 function verifyCodeFromHash(): string | null {
   const match = /^#verify=(.+)$/.exec(window.location.hash)
-  return match ? decodeURIComponent(match[1]) : null
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    // A broken link still opens the checker, which then reports "no valid code".
+    return match[1]
+  }
 }
 
 /** Every recording a sealed pact owns: the conversation and each consent / enrolment clip. */
@@ -189,7 +197,8 @@ export default function App() {
     if (state.status !== 'SEALING') return
     const timer = setTimeout(async () => {
       const current = machineRef.current.state
-      if (current.status !== 'SEALING') return
+      if (current.status !== 'SEALING' || current.saving) return
+      dispatch({ type: 'SAVE_START' })
       const contract = finalizeContract(current.draft)
       if (!contract) return
       try {
@@ -210,6 +219,9 @@ export default function App() {
           now: new Date(),
           exists: pactIdExists,
         })
+        // Sign the fingerprint with this phone's key so nobody else can remake the receipt with other terms.
+        const keys = current.source === 'demo' ? null : await deviceKeys()
+        if (keys) pact.signature = await signFingerprint(keys, pact.fingerprint)
         if (current.source !== 'demo') setPacts(savePact(pact))
         clearDraft()
         setSavedDraft(null)
@@ -266,7 +278,7 @@ export default function App() {
       else if (current.status === 'ENROLL') discardSession()
       else if (current.status === 'LISTENING' || current.status === 'CHECK') setBackConfirm(true)
       else if (current.status === 'AGREE') dispatch({ type: 'BACK_TO_CHECK' })
-      else if (current.status === 'SEALING') dispatch({ type: 'UNDO_SEAL' })
+      else if (current.status === 'SEALING' && !current.saving) dispatch({ type: 'UNDO_SEAL' })
       else if (current.status === 'CONFIRMED') {
         dispatch({ type: 'RESET' })
         setView(returnToRef.current)
@@ -290,7 +302,10 @@ export default function App() {
   const gated = !settings.onboarded || (locked && !!settings.pinHash)
   const busy = state.status === 'LISTENING' || state.status === 'PARSING' || state.status === 'ENROLL' || state.status === 'SEALING'
   const inSession = state.status !== 'IDLE' && state.status !== 'CONFIRMED'
-  const privacy = settings.llmProvider === 'none' || settings.understandingMode === 'basic' ? t('privacyLocal', language) : t('privacyCloud', language, { p: settings.llmProvider })
+  const cloudOn = settings.llmProvider !== 'none' && settings.understandingMode !== 'basic'
+  const speechNote = getSpeechEngine().name === 'web-speech' ? t('speechServiceWeb', language) : t('speechServiceNative', language)
+  const privacyNotes = [cloudOn ? t('privacyCloud', language, { p: settings.llmProvider }) : t('privacyLocal', language), speechNote]
+  const privacy = privacyNotes.join(' ')
   const confirmedPact = state.status === 'CONFIRMED' ? state.pact : null
   const replacedBy = confirmedPact ? pacts.find((p) => p.replaces === confirmedPact.id)?.id : undefined
 
@@ -353,6 +368,7 @@ export default function App() {
         body = (
           <EnrollScreen
             renewOfId={state.renewOf?.id ?? null}
+            privacyNotes={privacyNotes}
             onEnrolled={(recordingConsent, voices) => dispatch({ type: 'ENROLLED', recordingConsent, voices, at: Date.now() })}
             onCancel={discardSession}
             onMicFailure={(kind) => {
@@ -419,7 +435,7 @@ export default function App() {
         )
         break
       case 'SEALING':
-        body = <SealingScreen sealAt={state.sealAt} practice={state.source === 'demo'} onUndo={() => dispatch({ type: 'UNDO_SEAL' })} />
+        body = <SealingScreen sealAt={state.sealAt} saving={!!state.saving} practice={state.source === 'demo'} onUndo={() => dispatch({ type: 'UNDO_SEAL' })} />
         break
       case 'CONFIRMED':
         body = (
@@ -494,7 +510,11 @@ export default function App() {
 
           {notice && <NoticeBanner notice={notice} onDismiss={() => dispatch({ type: 'DISMISS_NOTICE' })} />}
 
-          <main className="flex-1">{body}</main>
+          <main className="flex-1">
+            <ErrorBoundary key={`${state.status}:${view}`} onHome={goHome}>
+              {body}
+            </ErrorBoundary>
+          </main>
         </div>
 
         <Announcer message={announcement.screen === screenKey ? announcement.text : ''} />

@@ -48,11 +48,11 @@ for (let min = -0.3; min <= 0.61; min += 0.05) {
   }
 }
 
-const current = grid.reduce((best, g) => (Math.abs(g.min - 0.1) + Math.abs(g.margin - 0.12) < Math.abs(best.min - 0.1) + Math.abs(best.margin - 0.12) ? g : best))
-console.log(`\nCurrent thresholds (min 0.10, margin 0.12): false rejects ${pct(current.frr)}, false accepts ${pct(current.far)}`)
+const current = grid.reduce((best, g) => (Math.abs(g.min + 0.1) + Math.abs(g.margin - 0.12) < Math.abs(best.min + 0.1) + Math.abs(best.margin - 0.12) ? g : best))
+console.log(`\nCurrent thresholds (min -0.10, margin 0.12): false rejects ${pct(current.frr)}, false accepts ${pct(current.far)}`)
 
 // Consent fraud is worse than asking someone to repeat: prefer the lowest false-accept rate with false rejects ≤ 15%.
-const distance = (g) => Math.abs(g.min - 0.1) + Math.abs(g.margin - 0.12)
+const distance = (g) => Math.abs(g.min + 0.1) + Math.abs(g.margin - 0.12)
 const usable = grid.filter((g) => g.frr <= 0.15).sort((a, b) => a.far - b.far || a.frr - b.frr || distance(a) - distance(b))
 const eer = [...grid].sort((a, b) => Math.abs(a.far - a.frr) - Math.abs(b.far - b.frr))[0]
 console.log('\nBest options with false rejects ≤ 15% (lower false accepts first):')

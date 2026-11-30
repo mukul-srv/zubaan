@@ -18,20 +18,20 @@ import type { Language, Party, PartyEnrolment, RecordingConsent } from '../types
 interface EnrollScreenProps {
   /** Agreement being changed, shown so people know the new one replaces it. */
   renewOfId?: string | null
+  /** Where the voice and transcript go (speech service, cloud AI) — part of what people consent to. */
+  privacyNotes?: string[]
   onEnrolled: (consent: RecordingConsent, voices: EnrolledVoices) => void
   onCancel: () => void
   onMicFailure: (kind: MicErrorKind) => void
 }
 
-type Feedback = { kind: 'refused' | 'nothing' | 'noYes' | 'sameVoice'; heard: string } | null
-
-const MAX_SAME_VOICE_RETRIES = 2
+type Feedback = { kind: 'refused' | 'nothing' | 'noYes' | 'sameVoice' | 'unclearVoice'; heard: string } | null
 
 /**
  * Both parties agree to be recorded, each in their own voice and their own language; their phrases become the
  * voice enrolment, and the chosen languages are used for their later turns and their copy of the receipt.
  */
-export function EnrollScreen({ renewOfId, onEnrolled, onCancel, onMicFailure }: EnrollScreenProps) {
+export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCancel, onMicFailure }: EnrollScreenProps) {
   const language = useLanguage()
   const { voicePrompts, speechRate, announce } = usePrefs()
   const turn = useVoiceTurn(language)
@@ -40,7 +40,7 @@ export function EnrollScreen({ renewOfId, onEnrolled, onCancel, onMicFailure }: 
   const [results, setResults] = useState<Partial<Record<Party, TurnResult>>>({})
   const [langs, setLangs] = useState<Record<Party, Language>>({ worker: language, employer: language })
   const [feedback, setFeedback] = useState<Feedback>(null)
-  const [sameVoiceTries, setSameVoiceTries] = useState(0)
+  const [ackNoVoiceCheck, setAckNoVoiceCheck] = useState(false)
   const [keepAudio, setKeepAudio] = useState(true)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const prompted = useRef<string | null>(null)
@@ -53,6 +53,12 @@ export function EnrollScreen({ renewOfId, onEnrolled, onCancel, onMicFailure }: 
       const result = await listen('enroll', party, lang)
       if (result.micError) {
         onMicFailure(result.micError)
+        return
+      }
+      if (result.reply === 'yes' && result.audioAvailable && !result.signature) {
+        // Audio was recorded but no usable voice came out of it: never enrol a voice we cannot check later.
+        if (result.clipId) void deleteRecording(result.clipId)
+        setFeedback({ kind: 'unclearVoice', heard: result.heard })
         return
       }
       if (result.reply === 'yes') {
@@ -99,15 +105,14 @@ export function EnrollScreen({ renewOfId, onEnrolled, onCancel, onMicFailure }: 
   const comparable = !!worker?.signature && !!employer?.signature
   const distinct = comparable ? enrolmentsDistinct(worker.signature!, employer.signature!).distinct : null
 
-  // Same voice twice: ask both to speak again (a few times), then allow continuing with the doubt recorded.
+  // Same voice twice: one person cannot be both parties. Ask both to speak again; there is no way around it.
   useEffect(() => {
-    if (!bothDone || distinct !== false || sameVoiceTries >= MAX_SAME_VOICE_RETRIES) return
-    setSameVoiceTries((n) => n + 1)
+    if (!bothDone || distinct !== false) return
     setFeedback({ kind: 'sameVoice', heard: '' })
     for (const r of [worker, employer]) if (r?.clipId) void deleteRecording(r.clipId)
     prompted.current = null
     setResults({})
-  }, [bothDone, distinct, sameVoiceTries, worker, employer])
+  }, [bothDone, distinct, worker, employer])
 
   const toEnrolment = (r: TurnResult): PartyEnrolment => ({
     name: r.name,
@@ -189,6 +194,11 @@ export function EnrollScreen({ renewOfId, onEnrolled, onCancel, onMicFailure }: 
             <p className="text-lg">
               <Txt k="enrollIntro" />
             </p>
+            {privacyNotes.map((note) => (
+              <p key={note} className="text-base">
+                {note}
+              </p>
+            ))}
             <p className="text-lg font-semibold">
               <Txt k="enrollSay" />
             </p>
@@ -206,29 +216,31 @@ export function EnrollScreen({ renewOfId, onEnrolled, onCancel, onMicFailure }: 
                 {feedback.kind === 'nothing' && <Txt k="heardNothing" />}
                 {feedback.kind === 'noYes' && <Txt k="heardNoYes" vars={{ heard: feedback.heard }} />}
                 {feedback.kind === 'sameVoice' && <Txt k="sameVoice" />}
+                {feedback.kind === 'unclearVoice' && <Txt k="voiceTooShort" />}
               </p>
             )}
           </section>
         </LanguageContext.Provider>
       )}
 
-      {bothDone && (distinct !== false || sameVoiceTries >= MAX_SAME_VOICE_RETRIES) && (
+      {bothDone && distinct !== false && (
         <section className="flex flex-col gap-4">
           {audioMissing && (
-            <p className="text-base">
-              <Txt k="voiceNoMatchCheck" />
-            </p>
-          )}
-          {distinct === false && (
-            <p role="alert" className="text-base">
-              <Txt k="sameVoice" />
-            </p>
+            <div role="alert" className="flex flex-col gap-2">
+              <p className="text-lg font-semibold">
+                <Txt k="voiceCheckOff" />
+              </p>
+              <label className="flex min-h-12 items-center gap-3 text-lg">
+                <input type="checkbox" checked={ackNoVoiceCheck} onChange={(e) => setAckNoVoiceCheck(e.target.checked)} className="size-6" />
+                <Txt k="voiceCheckOffAck" />
+              </label>
+            </div>
           )}
           <label className="flex min-h-12 items-center gap-3 text-lg">
             <input type="checkbox" checked={keepAudio} onChange={(e) => setKeepAudio(e.target.checked)} className="size-6" />
             <Txt k="keepAudio" />
           </label>
-          <Button size="lg" block onClick={finish}>
+          <Button size="lg" block disabled={!!audioMissing && !ackNoVoiceCheck} onClick={finish}>
             <Txt k="startRecording" />
           </Button>
         </section>

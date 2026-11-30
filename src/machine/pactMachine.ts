@@ -75,7 +75,7 @@ export type MachineState =
   | ({ status: 'PARSING'; capture: CaptureResult } & SessionBase)
   | ({ status: 'CHECK' } & ReviewData)
   | ({ status: 'AGREE'; consent: ConsentState } & ReviewData)
-  | ({ status: 'SEALING'; consent: { worker: ConsentRecord; employer: ConsentRecord }; sealAt: number } & ReviewData)
+  | ({ status: 'SEALING'; consent: { worker: ConsentRecord; employer: ConsentRecord }; sealAt: number; saving?: boolean } & ReviewData)
   | { status: 'CONFIRMED'; pact: SealedPact; fresh: boolean; practice: boolean }
 
 export interface AppMachine {
@@ -107,6 +107,7 @@ export type MachineEvent =
   | { type: 'LOG'; entry: HistoryEntry }
   | { type: 'REVOKE'; party: Party }
   | { type: 'UNDO_SEAL' }
+  | { type: 'SAVE_START' }
   | { type: 'SEALED'; pact: SealedPact }
   | { type: 'SEAL_FAILED'; notice: Notice }
   | { type: 'OPEN_PACT'; pact: SealedPact }
@@ -129,7 +130,7 @@ export const TRANSITIONS: Record<Status, readonly EventType[]> = {
   PARSING: ['PARSED', 'RELISTEN', 'CANCEL'],
   CHECK: ['EDIT', 'SETTLEMENT_LATER', 'CHOOSE_AMOUNT', 'PROCEED', 'CANCEL'],
   AGREE: ['CONSENT', 'REVOKE', 'BACK_TO_CHECK', 'LOG', 'CANCEL'],
-  SEALING: ['UNDO_SEAL', 'SEALED', 'SEAL_FAILED'],
+  SEALING: ['UNDO_SEAL', 'SAVE_START', 'SEALED', 'SEAL_FAILED'],
   CONFIRMED: ['OPEN_PACT', 'START'],
 }
 
@@ -370,8 +371,13 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       const consent = event.party === 'worker' ? EMPTY_CONSENT : { ...state.consent, employer: null }
       return { ...machine, state: { ...state, consent } }
     }
-    case 'UNDO_SEAL': {
+    case 'SAVE_START': {
       if (state.status !== 'SEALING') return machine
+      return { ...machine, state: { ...state, saving: true } }
+    }
+    case 'UNDO_SEAL': {
+      // Too late once saving has begun: the screen no longer offers undo, and a stray press is ignored.
+      if (state.status !== 'SEALING' || state.saving) return machine
       return {
         ...machine,
         notice: { tone: 'info', titleKey: 'undoTitle', bodyKey: 'undoBody', title: 'Stopped', body: 'Nothing was saved. Both need to say yes again.' },

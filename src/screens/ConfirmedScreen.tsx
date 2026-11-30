@@ -214,6 +214,12 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
         </p>
       )}
 
+      {(pact.consent.worker.voice?.match === 'unavailable' || pact.consent.employer.voice?.match === 'unavailable') && (
+        <p role="note" className="text-lg font-bold">
+          ⚠ <Txt k="voiceNotCheckedBanner" />
+        </p>
+      )}
+
       {verify && (
         <p role="status" className="text-lg font-semibold">
           {verify === 'valid' ? '✓ ' : '⚠ '}
@@ -351,6 +357,9 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
         </summary>
         <p className="mt-2 text-base">
           <Txt k="shortCodeLabel" />: <span className="font-mono">{shortCode(pact.fingerprint)}</span>
+        </p>
+        <p className="mt-2 text-base">
+          <Txt k="phoneSign" />: <span className="font-mono">{pact.signature?.keyId ?? '—'}</span>
         </p>
         {extras && (
           <Button

@@ -102,7 +102,7 @@ describe('receipt code', () => {
     expect(await receiptQrDataUrl(bigCode)).toMatch(/^data:image\/png;base64,/)
   })
 
-  it('builds a link outside the browser', () => {
-    expect(receiptLink('ZB1.abc')).toContain('#verify=ZB1.abc')
+  it('gives no tap-to-verify link when the app has no public address', () => {
+    expect(receiptLink('ZB1.abc')).toBeNull()
   })
 })

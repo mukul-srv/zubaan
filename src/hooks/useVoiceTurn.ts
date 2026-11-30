@@ -152,7 +152,8 @@ export function useVoiceTurn(language: Language) {
               clipId = null
             }
           }
-          const testHook = typeof window !== 'undefined' ? window.__ZUBAAN_TEST_VOICE__ : undefined
+          // Test seam: compiled out of real builds (VITE_E2E is only '1' for end-to-end test builds).
+          const testHook = import.meta.env.VITE_E2E === '1' && typeof window !== 'undefined' ? window.__ZUBAAN_TEST_VOICE__ : undefined
           const signature = testHook ? testHook({ kind, party }) : blob ? await signatureFromBlob(blob) : null
           activeRef.current = false
           setListening(false)

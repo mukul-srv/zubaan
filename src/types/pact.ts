@@ -113,6 +113,16 @@ export interface RecordingConsent {
   languages?: { worker: Language; employer: Language }
 }
 
+/** ECDSA P-256 signature of a receipt fingerprint by the phone that sealed it. */
+export interface ReceiptSignature {
+  alg: 'ES256'
+  /** Short, human-comparable id of the signing phone's public key, e.g. "3F9A-12C4". */
+  keyId: string
+  publicKey: JsonWebKey
+  /** base64url of the raw (r||s) signature over the fingerprint hex string. */
+  value: string
+}
+
 export type HistoryKind = 'edit' | 'refused' | 'mismatch' | 'undo' | 'chosen'
 
 /** Things that happened before sealing that matter in a dispute (refusals, hand edits, wrong voices, undo). */
@@ -148,6 +158,8 @@ export interface SealedPact {
   /** What happened before sealing (sealed with the agreement). */
   history?: HistoryEntry[]
   fingerprint: string
+  /** The sealing phone's signature over the fingerprint (absent on older or key-less devices). */
+  signature?: ReceiptSignature
 }
 
 export interface CaptureResult {

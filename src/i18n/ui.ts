@@ -68,9 +68,9 @@ const T = {
   // Enrol (recording consent by voice)
   enrollTitle: { hinglish: 'Recording ki anumati', hindi: 'रिकॉर्डिंग की अनुमति', english: 'Permission to record' },
   enrollIntro: {
-    hinglish: 'Yeh baatcheet record hogi, sirf samjhauta banane ke liye, aur sirf is phone par rahegi. Dono apni awaaz mein haan kahein.',
-    hindi: 'यह बातचीत रिकॉर्ड होगी, सिर्फ़ समझौता बनाने के लिए, और सिर्फ़ इस फ़ोन पर रहेगी। दोनों अपनी आवाज़ में हाँ कहें।',
-    english: 'This conversation will be recorded only to make the agreement, and stays on this phone. Each person says yes in their own voice.',
+    hinglish: 'Yeh baatcheet sirf samjhauta banane ke liye record hogi. Recording is phone par save hogi. Dono apni awaaz mein haan kahein.',
+    hindi: 'यह बातचीत सिर्फ़ समझौता बनाने के लिए रिकॉर्ड होगी। रिकॉर्डिंग इस फ़ोन पर सेव होगी। दोनों अपनी आवाज़ में हाँ कहें।',
+    english: 'This conversation will be recorded only to make the agreement. The recording is saved on this phone. Each person says yes in their own voice.',
   },
   enrollTurn: { hinglish: '{party} ki baari', hindi: '{party} की बारी', english: "{party}'s turn" },
   enrollSay: {
@@ -396,9 +396,9 @@ const T = {
   how3: { hinglish: 'Dono apni awaaz mein Haan kehte hain — raseed ban jaati hai.', hindi: 'दोनों अपनी आवाज़ में हाँ कहते हैं — रसीद बन जाती है।', english: 'Both say yes in their own voice — a receipt is made.' },
   allowMic: { hinglish: 'Mic chalu karein', hindi: 'माइक चालू करें', english: 'Allow microphone' },
   micWhy: {
-    hinglish: 'Sunne ke liye mic chahiye. Recording sirf is phone par rehti hai.',
-    hindi: 'सुनने के लिए माइक चाहिए। रिकॉर्डिंग सिर्फ़ इस फ़ोन पर रहती है।',
-    english: 'Zubaan needs the microphone to listen. Recordings stay on this phone.',
+    hinglish: 'Sunne ke liye mic chahiye. Recording is phone par save hoti hai.',
+    hindi: 'सुनने के लिए माइक चाहिए। रिकॉर्डिंग इस फ़ोन पर सेव होती है।',
+    english: 'Zubaan needs the microphone to listen. Recordings are saved on this phone.',
   },
   micLater: {
     hinglish: 'Agar phone poochhe to "Allow" dabayein. Mana karne par baad mein phone settings se chalu kar sakte hain.',
@@ -572,6 +572,41 @@ const T = {
   moreTime: { hinglish: 'Mujhe zyada samay chahiye (har intezaar dugna)', hindi: 'मुझे ज़्यादा समय चाहिए (हर इंतज़ार दुगना)', english: 'I need more time (every wait doubled)' },
   renewBanner: { hinglish: 'Badlav: yeh samjhauta #{id} ki jagah lega', hindi: 'बदलाव: यह समझौता #{id} की जगह लेगा', english: 'Change: this agreement will replace #{id}' },
   deleteConfirm: { hinglish: 'Pakka hataayein', hindi: 'पक्का हटाएँ', english: 'Yes, delete' },
+
+  // Judge follow-up
+  savingNow: { hinglish: 'Save ho raha hai — ab roka nahi ja sakta.', hindi: 'सेव हो रहा है — अब रोका नहीं जा सकता।', english: 'Saving — it can no longer be stopped.' },
+  voiceCheckOff: {
+    hinglish: 'Is phone par awaaz-pehchaan nahi ho sakti. Dono ki "Haan" record hogi, par kaun bola yeh jaancha nahi jaayega — raseed par yeh saaf likha hoga.',
+    hindi: 'इस फ़ोन पर आवाज़-पहचान नहीं हो सकती। दोनों की "हाँ" रिकॉर्ड होगी, पर कौन बोला यह जाँचा नहीं जाएगा — रसीद पर यह साफ़ लिखा होगा।',
+    english: 'This phone cannot check voices. Both "yes" answers will be recorded, but who said them will not be checked — the receipt will say so clearly.',
+  },
+  voiceCheckOffAck: { hinglish: 'Samajh gaye, phir bhi aage badhein', hindi: 'समझ गए, फिर भी आगे बढ़ें', english: 'Understood, continue anyway' },
+  voiceNotCheckedBanner: { hinglish: 'Is samjhaute mein awaaz ki jaanch nahi hui thi.', hindi: 'इस समझौते में आवाज़ की जाँच नहीं हुई थी।', english: 'Voices were not checked for this agreement.' },
+  errorTitle: { hinglish: 'Kuch gadbad ho gayi', hindi: 'कुछ गड़बड़ हो गई', english: 'Something went wrong' },
+  errorBody: { hinglish: 'Yeh screen khul nahi paayi. Aapke samjhaute surakshit hain.', hindi: 'यह स्क्रीन खुल नहीं पाई। आपके समझौते सुरक्षित हैं।', english: 'This screen could not open. Your agreements are safe.' },
+  signedBy: { hinglish: 'Phone {key} ne is raseed par sign kiya tha — sign ke baad shartein nahi badli.', hindi: 'फ़ोन {key} ने इस रसीद पर साइन किया था — साइन के बाद शर्तें नहीं बदलीं।', english: 'Phone {key} signed this receipt — the terms have not changed since.' },
+  unsignedWarn: {
+    hinglish: 'Is raseed par phone ka sign nahi hai. Yeh sirf andar se mel khaati hai, isliye koi bhi ise badal kar bana sakta hai.',
+    hindi: 'इस रसीद पर फ़ोन का साइन नहीं है। यह सिर्फ़ अंदर से मेल खाती है, इसलिए कोई भी इसे बदलकर बना सकता है।',
+    english: 'This receipt has no phone signature. It is only internally consistent, so anyone could have edited and remade it.',
+  },
+  signLimit: {
+    hinglish: 'Sign batata hai ki raseed kis phone ne banayi, yeh nahi ki phone kiska hai. Apni pehli mili copy ka phone-sign isse milaayein. Ek hi phone ki do alag raseed milein to dono saboot hain.',
+    hindi: 'साइन बताता है कि रसीद किस फ़ोन ने बनाई, यह नहीं कि फ़ोन किसका है। अपनी पहली मिली कॉपी का फ़ोन-साइन इससे मिलाएँ। एक ही फ़ोन की दो अलग रसीदें मिलें तो दोनों सबूत हैं।',
+    english: 'A signature shows which phone made the receipt, not who owns that phone. Compare it with the phone signature on the copy you got first. Two different receipts signed by the same phone are both evidence.',
+  },
+  phoneSign: { hinglish: 'Phone sign', hindi: 'फ़ोन साइन', english: 'Phone signature' },
+  speechServiceWeb: {
+    hinglish: 'Awaaz ko shabdon mein badalne ke liye yeh browser apni speech service (jaise Google ya Apple) use karta hai — awaaz unke server tak ja sakti hai.',
+    hindi: 'आवाज़ को शब्दों में बदलने के लिए यह ब्राउज़र अपनी स्पीच सर्विस (जैसे Google या Apple) इस्तेमाल करता है — आवाज़ उनके सर्वर तक जा सकती है।',
+    english: 'To turn speech into text, this browser uses its own speech service (such as Google or Apple) — your voice may be sent to their servers.',
+  },
+  speechServiceNative: {
+    hinglish: 'Awaaz ko shabdon mein phone ki apni speech service badalti hai — jahan ho sake phone par hi.',
+    hindi: 'आवाज़ को शब्दों में फ़ोन की अपनी स्पीच सर्विस बदलती है — जहाँ हो सके फ़ोन पर ही।',
+    english: "Speech is turned into text by the phone's own speech service — on the phone itself where possible.",
+  },
+  verifyLinkLine: { hinglish: 'Jaanchne ke liye dabayein: {link}', hindi: 'जाँचने के लिए दबाएँ: {link}', english: 'Tap to check: {link}' },
 } satisfies Record<string, Localized>
 
 export type UiKey = keyof typeof T

@@ -72,6 +72,12 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
         announce(t('refused', lang, { party: label(p, lang) }), { speak: true })
         return
       }
+      if (!!own !== !!theirs) {
+        // One enrolled voice missing (e.g. an old saved draft): refuse rather than skip the check.
+        if (result.clipId) void deleteRecording(result.clipId)
+        setProblem({ kind: 'tooShort', party: p, heard: result.heard })
+        return
+      }
       const decision = own && theirs ? decideTurn(result.signature, own, theirs) : null
       if (decision && decision.status === 'mismatch') {
         if (result.clipId) void deleteRecording(result.clipId)

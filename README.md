@@ -172,8 +172,10 @@ src/
 
 ## Privacy
 
-Everything — recordings, transcripts and sealed pacts — stays on the device (localStorage + IndexedDB). Nothing is
-uploaded unless live AI extraction is switched on, in which case only the transcript text is sent to the chosen provider.
+- **Storage:** recordings, transcripts and sealed agreements are saved only on the device (localStorage + IndexedDB). There is no Zubaan server.
+- **Speech-to-text:** in a browser, the Web Speech API uses the browser's own speech service (e.g. Google in Chrome, Apple in Safari), which can send audio to that company's servers. The native apps use the phone's recogniser and prefer on-device recognition. The app says which applies, on Home and in the recording-consent step.
+- **Cloud AI (optional, off by default):** when a Groq/OpenAI key is set, the transcript text is sent to that provider. The app asks for confirmation before enabling it and states it in the consent step.
+- **Receipts** are signed with a per-phone key (ECDSA P-256, non-extractable, in IndexedDB). A signature shows which phone made a receipt and that it was not edited afterwards. It does not show who owns the phone.
 
 ## Disclaimer
 
