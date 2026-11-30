@@ -1,0 +1,345 @@
+import { capitalizeWords, findNumbers, fold, normalizeForParsing, transliterate, type NumberToken } from '../../lib/hindi'
+import type { Language, PactDraft, RateUnit } from '../../types/pact'
+import {
+  ADVANCE_CUE,
+  ADVANCE_LABEL,
+  AGREEMENT_CUE,
+  CURRENCY,
+  DURATION_LABELS,
+  DURATION_UNITS,
+  EMPLOYER_CUES,
+  EVERY_CUE,
+  HONORIFIC_LATIN,
+  LEAVE_CUE,
+  LEAVE_LABEL,
+  MONTH_DATE,
+  MONTH_DATE_LABEL,
+  NAME_STOPWORDS,
+  NEGATION_AFTER,
+  NEGATION_BEFORE,
+  NOT_A_DURATION_AFTER,
+  ONGOING_CUE,
+  ONGOING_LABEL,
+  PERKS,
+  SETTLEMENT_CUE,
+  SETTLEMENT_PATTERNS,
+  TRADES,
+  UNIT_CUES,
+  WEEKDAYS,
+  WORKER_CUES,
+} from './dictionaries'
+
+interface Context {
+  text: string
+  numbers: NumberToken[]
+  language: Language
+}
+
+function wordsBefore(text: string, index: number, count: number): string[] {
+  return text.slice(0, index).trim().split(/\s+/).filter(Boolean).slice(-count)
+}
+
+function wordsAfter(text: string, index: number, count: number): string[] {
+  return text.slice(index).trim().split(/\s+/).filter(Boolean).slice(0, count)
+}
+
+function formatCount(n: number): string {
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100)
+}
+
+function isNegated(text: string, start: number, end: number): boolean {
+  return NEGATION_AFTER.test(text.slice(end)) || NEGATION_BEFORE.test(text.slice(Math.max(0, start - 12), start))
+}
+
+function advanceTokens(ctx: Context): NumberToken[] {
+  return ctx.numbers.filter((n) => {
+    const before = ctx.text.slice(Math.max(0, n.start - 30), n.start)
+    return ADVANCE_CUE.test(before) && n.value >= 50
+  })
+}
+
+function hasCurrency(ctx: Context, token: NumberToken): boolean {
+  const near = [...wordsBefore(ctx.text, token.start, 2), ...wordsAfter(ctx.text, token.end, 2)]
+  return near.some((w) => CURRENCY.test(w))
+}
+
+function unitNear(ctx: Context, token: NumberToken): RateUnit | null {
+  const after = ctx.text.slice(token.end, token.end + 32)
+  const before = ctx.text.slice(Math.max(0, token.start - 22), token.start)
+  for (const window of [after, before]) {
+    for (const cue of UNIT_CUES) {
+      if (cue.pattern.test(window)) return cue.unit
+    }
+  }
+  return null
+}
+
+interface RateResult {
+  amount: number | null
+  unit: RateUnit | null
+  token: NumberToken | null
+}
+
+function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
+  const candidates = ctx.numbers.filter(
+    (n) => n.value >= 50 && !excluded.includes(n) && (hasCurrency(ctx, n) || unitNear(ctx, n) !== null),
+  )
+  if (candidates.length === 0) return { amount: null, unit: null, token: null }
+
+  const agreed = candidates.filter((n) => {
+    const sentenceEnd = ctx.text.indexOf(' . ', n.end)
+    const tail = ctx.text.slice(n.end, sentenceEnd === -1 ? undefined : sentenceEnd)
+    const head = ctx.text.slice(Math.max(0, n.start - 20), n.start)
+    return AGREEMENT_CUE.test(tail) || AGREEMENT_CUE.test(head)
+  })
+  const chosen = (agreed.length > 0 ? agreed : candidates)[(agreed.length > 0 ? agreed : candidates).length - 1]
+
+  let unit = unitNear(ctx, chosen)
+  if (!unit) {
+    const present = UNIT_CUES.filter((cue) => cue.pattern.test(ctx.text))
+    if (present.length === 1) unit = present[0].unit
+  }
+  return { amount: Math.round(chosen.value), unit, token: chosen }
+}
+
+function extractDuration(ctx: Context, rateToken: NumberToken | null, rateUnit: RateUnit | null): string | null {
+  for (const n of ctx.numbers) {
+    if (n === rateToken || n.value <= 0 || n.value > 400) continue
+    const [nextWord] = wordsAfter(ctx.text, n.end, 1)
+    if (!nextWord) continue
+    const unit = DURATION_UNITS.find((u) => u.pattern.test(nextWord))
+    if (!unit) continue
+    const unitEnd = ctx.text.indexOf(nextWord, n.end) + nextWord.length
+    if (NOT_A_DURATION_AFTER.test(ctx.text.slice(unitEnd))) continue
+    const before = wordsBefore(ctx.text, n.start, 1)[0] ?? ''
+    if (/^(har|per|every|prati|each|a)$/.test(before)) continue
+    if (rateToken && n.value === 1 && Math.abs(n.start - rateToken.end) < 24) continue
+    if (rateToken && Math.abs(n.start - rateToken.end) < 4) continue
+    return DURATION_LABELS[unit.kind][ctx.language](formatCount(n.value), n.value !== 1)
+  }
+  if (ONGOING_CUE.test(ctx.text) && rateUnit === 'per_month') return ONGOING_LABEL[ctx.language]
+  return null
+}
+
+function extractTrade(ctx: Context): string | null {
+  let best: { label: string; score: number; index: number } | null = null
+  TRADES.forEach((trade, index) => {
+    const matches = ctx.text.match(trade.pattern)
+    const score = matches?.length ?? 0
+    if (score > 0 && (!best || score > best.score)) best = { label: trade.label[ctx.language], score, index }
+  })
+  return (best as { label: string } | null)?.label ?? null
+}
+
+function weekdayAt(text: string): { label: string; index: number; end: number }[] {
+  const found: { label: string; index: number; end: number }[] = []
+  for (const day of WEEKDAYS) {
+    const re = new RegExp(day.pattern.source, 'g')
+    for (const m of text.matchAll(re)) found.push({ label: day.label.hinglish, index: m.index, end: m.index + m[0].length })
+  }
+  return found.sort((a, b) => a.index - b.index)
+}
+
+function localizedWeekday(hinglishLabel: string, language: Language): string {
+  const entry = WEEKDAYS.find((d) => d.label.hinglish === hinglishLabel)
+  return entry ? entry.label[language] : hinglishLabel
+}
+
+function isLeaveContext(text: string, index: number, end: number): boolean {
+  const around = text.slice(Math.max(0, index - 14), end + 16)
+  return /\b(chhuti|chuti|off|leave|holiday)\b/.test(around)
+}
+
+function extractSettlement(ctx: Context): string | null {
+  const { text, language } = ctx
+  const everyWord: Record<Language, string> = { hinglish: 'Har', hindi: 'हर', english: 'Every' }
+  const days = weekdayAt(text).filter((d) => !isLeaveContext(text, d.index, d.end))
+
+  const withCue = days.find((d) => SETTLEMENT_CUE.test(text.slice(Math.max(0, d.index - 40), d.end + 40)))
+  const pickDay = (d: { label: string; index: number }) => {
+    const label = localizedWeekday(d.label, language)
+    return EVERY_CUE.test(text.slice(Math.max(0, d.index - 12), d.index)) ? `${everyWord[language]} ${label}` : label
+  }
+  if (withCue) return pickDay(withCue)
+
+  const date = MONTH_DATE.exec(text)
+  if (date) {
+    const day = parseInt(date[1], 10)
+    if (day >= 1 && day <= 31) return MONTH_DATE_LABEL[language](day)
+  }
+
+  for (const entry of SETTLEMENT_PATTERNS) {
+    if (entry.pattern.test(text)) return entry.label[language]
+  }
+
+  if (days.length > 0) return pickDay(days[days.length - 1])
+  return null
+}
+
+function extractPerks(ctx: Context, advances: NumberToken[]): string[] {
+  const { text, language } = ctx
+  const perks: string[] = []
+
+  for (const perk of PERKS) {
+    const re = new RegExp(perk.pattern.source, 'g')
+    for (const m of text.matchAll(re)) {
+      if (!isNegated(text, m.index, m.index + m[0].length)) {
+        perks.push(perk.label[language])
+        break
+      }
+    }
+  }
+
+  for (const m of text.matchAll(LEAVE_CUE)) {
+    const start = m.index
+    const end = start + m[0].length
+    if (isNegated(text, start, end)) continue
+    const count = ctx.numbers.find((n) => n.end <= start && start - n.end <= 3 && n.value < 31) ?? null
+    const day = weekdayAt(text.slice(Math.max(0, start - 16), start))[0] ?? null
+    const perMonth = /\b(mahine|mahina|month|a month)\b/.test(text.slice(Math.max(0, start - 30), end + 16))
+    const weekdayLabel = day ? localizedWeekday(day.label, language) : null
+    perks.push(LEAVE_LABEL[language](count ? count.value : null, perMonth, weekdayLabel))
+    break
+  }
+
+  const advance = advances[advances.length - 1]
+  if (advance) perks.push(ADVANCE_LABEL[language](Math.round(advance.value)))
+
+  return [...new Set(perks)]
+}
+
+type Role = 'worker' | 'employer'
+
+interface NameHit {
+  name: string
+  index: number
+  end: number
+  role: Role | null
+}
+
+const DEVA_WORD = '[\\u0900-\\u0963\\u0966-\\u097F]+'
+const DEVA_HONORIFIC = '(?:मिसेज\\u093C?|मिस्टर|श्रीमती|श्री)'
+
+const INTRO_PATTERNS: readonly RegExp[] = [
+  /\b(?:mera naam|mera nam|my name is|my name's)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)(?:\s+([A-Z][a-z]+))?/gi,
+  /\b(?:main|mai|i am|i'm)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)(?=\s*(?:[,.!?]|\bhoon\b|\bhun\b|\bhu\b|\bji\b|$))/gi,
+  /\b()([A-Za-z]+)\s+(?:naam hai|nam hai|is my name)\b/gi,
+  new RegExp(`(?:मेरा नाम)\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})`, 'g'),
+  new RegExp(`(?:मैं)\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})(?=\\s*(?:[,।.!?]|हूँ|हूं|जी|$))`, 'g'),
+  new RegExp(`()(${DEVA_WORD})\\s+नाम है`, 'g'),
+]
+
+const ADDRESS_PATTERNS: readonly { pattern: RegExp; role: Role }[] = [
+  { pattern: /\b([A-Z][a-z]{2,})\s+(?:bhaiya|bhai|didi)\b/g, role: 'worker' },
+  { pattern: /\b([A-Z][a-z]{2,})\s+(?:ji|sahab|saab|madam|sir)\b/g, role: 'employer' },
+  { pattern: new RegExp(`(${DEVA_WORD})\\s+(?:भैया|भाई|दीदी)`, 'g'), role: 'worker' },
+  { pattern: new RegExp(`(${DEVA_WORD})\\s+(?:जी|साहब|साब|मैडम)`, 'g'), role: 'employer' },
+]
+
+function isPlausibleName(word: string): boolean {
+  const folded = fold(transliterate(word).toLowerCase())
+  if (folded.length < 3 || NAME_STOPWORDS.has(folded)) return false
+  if (findNumbers(folded).length > 0) return false
+  const probe = ` ${folded} `
+  if (TRADES.some((t) => new RegExp(t.pattern.source).test(probe))) return false
+  if (WEEKDAYS.some((d) => d.pattern.test(probe))) return false
+  return !new RegExp(WORKER_CUES.source).test(probe) && !new RegExp(EMPLOYER_CUES.source).test(probe)
+}
+
+function nearestCueDistance(normalized: string, cues: RegExp, from: number, to: number): number {
+  let best = Infinity
+  for (const m of normalized.matchAll(new RegExp(cues.source, 'g'))) {
+    const distance = m.index >= to ? (m.index - to) * 0.7 : m.index + m[0].length <= from ? from - (m.index + m[0].length) : 0
+    best = Math.min(best, distance)
+  }
+  return best
+}
+
+function inferRole(original: string, index: number, end: number): Role | null {
+  const left = normalizeForParsing(original.slice(Math.max(0, index - 80), index))
+  const self = normalizeForParsing(original.slice(index, end))
+  const right = normalizeForParsing(original.slice(end, end + 80))
+  const joined = `${left} ${self} ${right}`
+  const from = left.length + 1
+  const to = from + self.length
+  const worker = nearestCueDistance(joined, WORKER_CUES, from, to)
+  const employer = nearestCueDistance(joined, EMPLOYER_CUES, from, to)
+  if (worker === Infinity && employer === Infinity) return null
+  return worker <= employer ? 'worker' : 'employer'
+}
+
+function cleanName(honorific: string | undefined, first: string, second: string | undefined): string | null {
+  if (!isPlausibleName(first)) return null
+  const parts = [first]
+  if (second && isPlausibleName(second)) parts.push(second)
+  const name = parts.map((p) => (/[ऀ-ॿ]/.test(p) ? p : capitalizeWords(p.toLowerCase()))).join(' ')
+  const title = honorific?.trim()
+  if (!title) return name
+  const normalizedTitle = HONORIFIC_LATIN.test(title) ? capitalizeWords(title.replace(/\.?$/, '.').toLowerCase()) : title
+  return `${normalizedTitle} ${name}`
+}
+
+function extractNames(original: string): { worker: string | null; employer: string | null } {
+  const text = original.normalize('NFC')
+  const hits: NameHit[] = []
+  for (const pattern of INTRO_PATTERNS) {
+    for (const m of text.matchAll(new RegExp(pattern.source, pattern.flags))) {
+      const name = cleanName(m[1], m[2], m[3])
+      if (!name) continue
+      hits.push({ name, index: m.index, end: m.index + m[0].length, role: inferRole(text, m.index, m.index + m[0].length) })
+    }
+  }
+  hits.sort((a, b) => a.index - b.index)
+
+  const result: Record<Role, string | null> = { worker: null, employer: null }
+  const assigned = new Set<string>()
+  for (const hit of hits) {
+    if (assigned.has(hit.name) || !hit.role || result[hit.role]) continue
+    result[hit.role] = hit.name
+    assigned.add(hit.name)
+  }
+  for (const hit of hits) {
+    if (assigned.has(hit.name) || hit.role) continue
+    const free: Role | null = !result.worker ? 'worker' : !result.employer ? 'employer' : null
+    if (free && (result.worker || result.employer)) {
+      result[free] = hit.name
+      assigned.add(hit.name)
+    }
+  }
+  for (const { pattern, role } of ADDRESS_PATTERNS) {
+    if (result[role]) continue
+    for (const m of text.matchAll(new RegExp(pattern.source, pattern.flags))) {
+      const name = cleanName(undefined, m[1], undefined)
+      if (name && !assigned.has(name)) {
+        result[role] = name
+        assigned.add(name)
+        break
+      }
+    }
+  }
+  return result
+}
+
+/**
+ * Deterministic entity extraction for Hinglish, Devanagari Hindi and English
+ * transcripts. Values that were not spoken are returned as null.
+ */
+export function parseHeuristic(transcript: string, language: Language): PactDraft {
+  const text = normalizeForParsing(transcript)
+  const ctx: Context = { text, numbers: findNumbers(text), language }
+  const advances = advanceTokens(ctx)
+  const rate = extractRate(ctx, advances)
+  const names = extractNames(transcript)
+
+  return {
+    worker_name: names.worker,
+    employer_name: names.employer,
+    trade: extractTrade(ctx),
+    rate_amount: rate.amount,
+    rate_unit: rate.unit,
+    duration: extractDuration(ctx, rate.token, rate.unit),
+    perks: extractPerks(ctx, advances),
+    settlement_day: extractSettlement(ctx),
+    raw_transcript: transcript.trim(),
+  }
+}
