@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RECOGNITION_LANG, SYNTHESIS_LANG } from '../i18n/labels'
+import { localize, recognitionLang, synthesisLang, type Localized } from '../i18n/languages'
 import type { MicFailure } from '../machine/pactMachine'
 import { AudioCapture, MicError, syntheticPeaks } from '../services/audio/capture'
 import { getSpeechEngine, type RecognitionSession } from '../services/speech/recognition'
@@ -16,10 +16,21 @@ export const END_OF_CONVERSATION_MS = 12000
 const END_COUNTDOWN_MS = 5000
 const MIN_WORDS_FOR_AUTO_END = 8
 
-const SILENCE_PROMPT: Record<Language, string> = {
+const SILENCE_PROMPT: Localized = {
   hinglish: 'Koi aawaz nahi suni gayi. Dobara bolein.',
   hindi: 'कोई आवाज़ नहीं सुनी गई। दोबारा बोलें।',
   english: 'Koi aawaz nahi suni gayi. Dobara bolein. No speech was heard, please speak again.',
+  bengali: 'কোনো আওয়াজ শোনা যায়নি। আবার বলুন।',
+  marathi: 'कोणताही आवाज ऐकू आला नाही. पुन्हा बोला.',
+  gujarati: 'કોઈ અવાજ સંભળાયો નહીં. ફરી બોલો.',
+  punjabi: 'ਕੋਈ ਆਵਾਜ਼ ਨਹੀਂ ਸੁਣੀ। ਦੁਬਾਰਾ ਬੋਲੋ।',
+  tamil: 'எந்த ஒலியும் கேட்கவில்லை. மீண்டும் பேசுங்கள்.',
+  telugu: 'ఏ శబ్దం వినిపించలేదు. మళ్ళీ మాట్లాడండి.',
+  kannada: 'ಯಾವುದೇ ಧ್ವನಿ ಕೇಳಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಮಾತನಾಡಿ.',
+  malayalam: 'ഒരു ശബ്ദവും കേട്ടില്ല. വീണ്ടും സംസാരിക്കൂ.',
+  odia: 'କୌଣସି ଶବ୍ଦ ଶୁଣାଗଲା ନାହିଁ। ପୁଣି କୁହନ୍ତୁ।',
+  urdu: 'کوئی آواز سنائی نہیں دی۔ دوبارہ بولیں۔',
+  assamese: "কোনো শব্দ শুনা নগ'ল। আকৌ কওক।",
 }
 
 export interface LiveCaptureOptions {
@@ -128,7 +139,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
     }
 
     const engine = getSpeechEngine()
-    const lang = RECOGNITION_LANG[language]
+    const lang = recognitionLang(language)
 
     const startRecognition = () => {
       recognitionActive.current = true
@@ -215,7 +226,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
           sessionRef.current?.stop()
           sessionRef.current = null
           const minimumDisplay = new Promise((resolve) => setTimeout(resolve, SILENCE_PROMPT_MIN_MS))
-          const prompt = speak(SILENCE_PROMPT[language], { lang: SYNTHESIS_LANG[language], rate: speechRate })
+          const prompt = speak(localize(SILENCE_PROMPT, language), { lang: synthesisLang(language), rate: speechRate })
           void Promise.all([prompt, minimumDisplay]).then(() => {
             if (cancelled || finishedRef.current || !silencedRef.current) return
             silencedRef.current = false

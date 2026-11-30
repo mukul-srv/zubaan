@@ -2,6 +2,7 @@ import { BrainCircuit, Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Bi } from '../components/Bi'
 import { useLanguage } from '../i18n/LanguageContext'
+import { localize } from '../i18n/languages'
 import { understandTranscript } from '../services/understanding'
 import type { AppSettings, CaptureResult, ParseOutcome } from '../types/pact'
 
@@ -55,7 +56,7 @@ export function ParsingScreen({ capture, settings, onParsed }: ParsingScreenProp
             }`}
           >
             {i < step ? <Check className="size-6 shrink-0" /> : <Loader2 className={`size-6 shrink-0 ${i === step ? 'animate-spin' : ''}`} />}
-            {s[language]}
+            {localize(s, language)}
           </li>
         ))}
       </ol>

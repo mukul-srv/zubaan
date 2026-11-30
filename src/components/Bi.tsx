@@ -16,13 +16,14 @@ export function Bi({ k, className = '', secondaryClassName = 'opacity-70 font-no
     return (
       <span className={`flex flex-col leading-tight ${className}`}>
         <span>{primary}</span>
-        <span className={`text-base ${secondaryClassName}`}>{secondary}</span>
+        {secondary && <span className={`text-base ${secondaryClassName}`}>{secondary}</span>}
       </span>
     )
   }
   return (
     <span className={className}>
-      {primary} <span className={secondaryClassName}>/ {secondary}</span>
+      {primary}
+      {secondary && <span className={secondaryClassName}> / {secondary}</span>}
     </span>
   )
 }

@@ -7,7 +7,7 @@ import { DraftPactCard } from '../components/DraftPactCard'
 import { InsightsPanel } from '../components/InsightsPanel'
 import { useVoiceConsent } from '../hooks/useVoiceConsent'
 import { buildReadbackWithUnclear } from '../i18n/format'
-import { SYNTHESIS_LANG } from '../i18n/labels'
+import { synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { bothConsented, missingMandatory, type FieldEdit } from '../machine/pactMachine'
 import { cancelSpeech, isSynthesisSupported, speak } from '../services/speech/synthesis'
@@ -73,7 +73,7 @@ export function ReviewScreen({
     const controller = new AbortController()
     speechAbort.current = controller
     setSpeaking(true)
-    await speak(latestReadback.current, { lang: SYNTHESIS_LANG[language], rate: speechRate, signal: controller.signal })
+    await speak(latestReadback.current, { lang: synthesisLang(language), rate: speechRate, signal: controller.signal })
     if (controller.signal.aborted) return
     setSpeaking(false)
     if (autoVoice.current) {

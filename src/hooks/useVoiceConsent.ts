@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { classifyReply, type VoiceReply } from '../i18n/format'
-import { RECOGNITION_LANG } from '../i18n/labels'
+import { recognitionLang } from '../i18n/languages'
 import { getSpeechEngine } from '../services/speech/recognition'
 import type { Language } from '../types/pact'
 
@@ -32,7 +32,7 @@ export function useVoiceConsent({ enabled, language, onReply }: VoiceConsentOpti
     if (!enabled || !supported || blocked) return
     let processed = 0
     let cancelled = false
-    const session = getSpeechEngine().start(RECOGNITION_LANG[language], {
+    const session = getSpeechEngine().start(recognitionLang(language), {
       onResult: (finalText, interim) => {
         if (cancelled) return
         setHeard(interim || finalText.slice(processed))

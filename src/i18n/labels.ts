@@ -1,6 +1,8 @@
 import type { Language, ParserEngine } from '../types/pact'
+import { INDIC_LABELS } from './indicLabels'
+import { localize, type Localized } from './languages'
 
-export type LabelSet = Record<Language, string>
+export type LabelSet = Localized
 
 export const LABELS = {
   appTagline: { hinglish: 'Zubaan hi Samjhauta', hindi: 'ज़ुबान ही समझौता', english: 'Your word is the agreement' },
@@ -70,22 +72,20 @@ export const LABELS = {
 
 export type LabelKey = keyof typeof LABELS
 
-/** Primary label in the chosen language, secondary in the other script so every label stays bilingual. */
-export function bilingual(key: LabelKey, language: Language): { primary: string; secondary: string } {
-  const set = LABELS[key]
-  if (language === 'english') return { primary: set.english, secondary: set.hinglish }
-  return { primary: set[language], secondary: set.english }
-}
-
 export function label(key: LabelKey, language: Language): string {
-  return LABELS[key][language]
+  const translated = (INDIC_LABELS[language] as Partial<Record<LabelKey, string>> | undefined)?.[key]
+  return translated ?? localize(LABELS[key] as LabelSet, language)
 }
 
-export const LANGUAGE_OPTIONS: readonly { value: Language; short: string; name: string }[] = [
-  { value: 'hinglish', short: 'Hinglish', name: 'Hinglish' },
-  { value: 'hindi', short: 'हिंदी', name: 'Hindi' },
-  { value: 'english', short: 'English', name: 'English' },
-]
+/**
+ * Primary label in the chosen language with English as the secondary line, so every label stays
+ * bilingual (English users see Hinglish as the secondary). Untranslated labels show once.
+ */
+export function bilingual(key: LabelKey, language: Language): { primary: string; secondary: string } {
+  if (language === 'english') return { primary: LABELS[key].english, secondary: LABELS[key].hinglish }
+  const primary = label(key, language)
+  return { primary, secondary: primary === LABELS[key].english ? '' : LABELS[key].english }
+}
 
 export const ENGINE_LABELS: Record<ParserEngine, { name: string; where: LabelSet }> = {
   'apple-intelligence': {
@@ -107,7 +107,3 @@ export const ENGINE_LABELS: Record<ParserEngine, { name: string; where: LabelSet
     where: { hinglish: 'offline', hindi: 'ऑफ़लाइन', english: 'offline' },
   },
 }
-
-export const RECOGNITION_LANG: Record<Language, string> = { hinglish: 'hi-IN', hindi: 'hi-IN', english: 'en-IN' }
-
-export const SYNTHESIS_LANG: Record<Language, string> = { hinglish: 'en-IN', hindi: 'hi-IN', english: 'en-IN' }

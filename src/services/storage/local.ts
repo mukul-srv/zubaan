@@ -1,10 +1,11 @@
+import { LANGUAGE_IDS } from '../../i18n/languages'
 import type { AppSettings, Language, LlmProvider, SealedPact, UnderstandingMode } from '../../types/pact'
 
 const SETTINGS_KEY = 'zubaan.settings.v1'
 const PACTS_KEY = 'zubaan.pacts.v1'
 const MAX_PACTS = 50
 
-const LANGUAGES: readonly Language[] = ['hinglish', 'hindi', 'english']
+const LANGUAGES: readonly Language[] = LANGUAGE_IDS
 const PROVIDERS: readonly LlmProvider[] = ['none', 'groq', 'openai']
 const MODES: readonly UnderstandingMode[] = ['auto', 'basic']
 

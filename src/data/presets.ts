@@ -1,12 +1,13 @@
+import { localize, type Localized } from '../i18n/languages'
 import type { Language } from '../types/pact'
 
 export type PresetId = 'painting' | 'cook' | 'carpentry'
 
 export interface DemoPreset {
   id: PresetId
-  title: { hinglish: string; hindi: string; english: string }
+  title: Localized
   subtitle: string
-  transcripts: Record<Language, string>
+  transcripts: Localized
 }
 
 export const DEMO_PRESETS: readonly DemoPreset[] = [
@@ -84,4 +85,14 @@ export function findPreset(id: PresetId): DemoPreset {
   const preset = DEMO_PRESETS.find((p) => p.id === id)
   if (!preset) throw new Error(`Unknown preset: ${id}`)
   return preset
+}
+
+/** Demo transcripts exist in Hinglish, Hindi and English; other languages replay the Hinglish conversation. */
+export function presetTranscript(id: PresetId, language: Language): string {
+  const preset = findPreset(id)
+  return preset.transcripts[language] ?? preset.transcripts.hinglish
+}
+
+export function presetTitle(preset: DemoPreset, language: Language): string {
+  return localize(preset.title, language)
 }

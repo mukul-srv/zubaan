@@ -1,4 +1,18 @@
-export type Language = 'hinglish' | 'hindi' | 'english'
+export type Language =
+  | 'hinglish'
+  | 'hindi'
+  | 'english'
+  | 'bengali'
+  | 'marathi'
+  | 'gujarati'
+  | 'punjabi'
+  | 'tamil'
+  | 'telugu'
+  | 'kannada'
+  | 'malayalam'
+  | 'odia'
+  | 'urdu'
+  | 'assamese'
 
 export type RateUnit = 'per_day' | 'per_month' | 'fixed_job'
 

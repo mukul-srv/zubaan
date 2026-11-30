@@ -2,7 +2,7 @@ import { ChevronRight, FileCheck2, Mic, MicOff, PlayCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Bi } from '../components/Bi'
 import { Button } from '../components/Button'
-import { DEMO_PRESETS, type PresetId } from '../data/presets'
+import { DEMO_PRESETS, presetTitle, type PresetId } from '../data/presets'
 import { formatRate, formatTimestamp } from '../i18n/format'
 import { useLanguage } from '../i18n/LanguageContext'
 import type { SealedPact } from '../types/pact'
@@ -71,7 +71,7 @@ export function IdleScreen({ demoMode, speechSupported, pacts, onRecord, onDemo,
         >
           {DEMO_PRESETS.map((preset) => (
             <option key={preset.id} value={preset.id}>
-              {preset.title[language]} — {preset.subtitle}
+              {presetTitle(preset, language)} — {preset.subtitle}
             </option>
           ))}
         </select>

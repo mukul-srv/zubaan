@@ -95,12 +95,24 @@ export function fold(text: string): string {
     .replace(/([bcdgjklmnprstvy])\1/g, '$1')
 }
 
+/** Zero digit code points of Indian scripts (and Perso-Arabic for Urdu); each block runs 0–9 consecutively. */
+const DIGIT_ZEROS = [0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0x0660, 0x06f0]
+
+/** Converts Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam and Urdu numerals to 0–9. */
+export function normalizeDigits(text: string): string {
+  return text.replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯٠-٩۰-۹]/g, (ch) => {
+    const code = ch.charCodeAt(0)
+    const zero = DIGIT_ZEROS.find((z) => code >= z && code <= z + 9) ?? code
+    return String(code - zero)
+  })
+}
+
 /** Lower-cased, transliterated, folded, punctuation-light text used by the parser. */
 export function normalizeForParsing(text: string): string {
-  return fold(transliterate(text).toLowerCase())
+  return fold(transliterate(normalizeDigits(text)).toLowerCase())
     .replace(/₹\s*/g, ' rs ')
     .replace(/(\d),(?=\d)/g, '$1')
-    .replace(/[^\p{L}\p{N}\s.]/gu, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s.]/gu, ' ')
     .replace(/\.(?!\d)/g, ' . ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -152,7 +164,7 @@ interface Word {
 
 function tokenize(text: string): Word[] {
   const words: Word[] = []
-  for (const m of text.matchAll(/[\p{L}\p{N}]+(?:\.\d+)?/gu)) {
+  for (const m of text.matchAll(/[\p{L}\p{M}\p{N}]+(?:\.\d+)?/gu)) {
     words.push({ w: m[0], start: m.index, end: m.index + m[0].length })
   }
   return words

@@ -3,9 +3,10 @@ import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState }
 import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
 import { SettingsModal } from './components/SettingsModal'
-import { findPreset, type PresetId } from './data/presets'
+import { presetTranscript, type PresetId } from './data/presets'
 import { useSettings } from './hooks/useSettings'
 import { bilingual } from './i18n/labels'
+import { languageInfo } from './i18n/languages'
 import { LanguageContext } from './i18n/LanguageContext'
 import { finalizeContract, initialMachine, pactReducer, type FieldEdit, type MicFailure } from './machine/pactMachine'
 import { ConfirmedScreen } from './screens/ConfirmedScreen'
@@ -35,7 +36,7 @@ export default function App() {
   const speechSupported = getSpeechEngine().isSupported()
 
   useEffect(() => {
-    document.documentElement.lang = language === 'english' ? 'en-IN' : 'hi-IN'
+    document.documentElement.lang = languageInfo(language).bcp47
   }, [language])
 
   useEffect(() => {
@@ -175,7 +176,7 @@ export default function App() {
             <ListeningScreen
               key={state.startedAt}
               source={state.source}
-              presetTranscript={state.presetId ? findPreset(state.presetId).transcripts[language] : null}
+              presetTranscript={state.presetId ? presetTranscript(state.presetId, language) : null}
               language={language}
               speechRate={settings.speechRate}
               onFinish={handleFinish}

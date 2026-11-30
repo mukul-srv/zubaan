@@ -1,4 +1,5 @@
 import { capitalizeWords, findNumbers, fold, normalizeForParsing, transliterate, type NumberToken } from '../../lib/hindi'
+import { localize, type Localized } from '../../i18n/languages'
 import type { Language, PactDraft, RateUnit } from '../../types/pact'
 import {
   ADVANCE_CUE,
@@ -11,6 +12,10 @@ import {
   EVERY_CUE,
   HONORIFIC_LATIN,
   LEAVE_CUE,
+  NATIVE_AGREEMENT,
+  NATIVE_CURRENCY_STEMS,
+  NATIVE_DURATION_STEMS,
+  NATIVE_UNIT_CUES,
   LEAVE_LABEL,
   MONTH_DATE,
   MONTH_DATE_LABEL,
@@ -60,14 +65,14 @@ function advanceTokens(ctx: Context): NumberToken[] {
 
 function hasCurrency(ctx: Context, token: NumberToken): boolean {
   const near = [...wordsBefore(ctx.text, token.start, 2), ...wordsAfter(ctx.text, token.end, 2)]
-  return near.some((w) => CURRENCY.test(w))
+  return near.some((w) => CURRENCY.test(w) || NATIVE_CURRENCY_STEMS.some((stem) => w.startsWith(stem)))
 }
 
 function unitNear(ctx: Context, token: NumberToken): RateUnit | null {
   const after = ctx.text.slice(token.end, token.end + 32)
   const before = ctx.text.slice(Math.max(0, token.start - 22), token.start)
   for (const window of [after, before]) {
-    for (const cue of UNIT_CUES) {
+    for (const cue of [...UNIT_CUES, ...NATIVE_UNIT_CUES]) {
       if (cue.pattern.test(window)) return cue.unit
     }
   }
@@ -90,13 +95,13 @@ function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
     const sentenceEnd = ctx.text.indexOf(' . ', n.end)
     const tail = ctx.text.slice(n.end, sentenceEnd === -1 ? undefined : sentenceEnd)
     const head = ctx.text.slice(Math.max(0, n.start - 20), n.start)
-    return AGREEMENT_CUE.test(tail) || AGREEMENT_CUE.test(head)
+    return AGREEMENT_CUE.test(tail) || AGREEMENT_CUE.test(head) || NATIVE_AGREEMENT.test(tail) || NATIVE_AGREEMENT.test(head)
   })
   const chosen = (agreed.length > 0 ? agreed : candidates)[(agreed.length > 0 ? agreed : candidates).length - 1]
 
   let unit = unitNear(ctx, chosen)
   if (!unit) {
-    const present = UNIT_CUES.filter((cue) => cue.pattern.test(ctx.text))
+    const present = [...UNIT_CUES, ...NATIVE_UNIT_CUES].filter((cue) => cue.pattern.test(ctx.text))
     if (present.length === 1) unit = present[0].unit
   }
   return { amount: Math.round(chosen.value), unit, token: chosen }
@@ -107,7 +112,9 @@ function extractDuration(ctx: Context, rateToken: NumberToken | null, rateUnit: 
     if (n === rateToken || n.value <= 0 || n.value > 400) continue
     const [nextWord] = wordsAfter(ctx.text, n.end, 1)
     if (!nextWord) continue
-    const unit = DURATION_UNITS.find((u) => u.pattern.test(nextWord))
+    const unit =
+      DURATION_UNITS.find((u) => u.pattern.test(nextWord)) ??
+      NATIVE_DURATION_STEMS.find((u) => u.stems.some((stem) => nextWord.startsWith(stem)))
     if (!unit) continue
     const unitEnd = ctx.text.indexOf(nextWord, n.end) + nextWord.length
     if (NOT_A_DURATION_AFTER.test(ctx.text.slice(unitEnd))) continue
@@ -115,9 +122,9 @@ function extractDuration(ctx: Context, rateToken: NumberToken | null, rateUnit: 
     if (/^(har|per|every|prati|each|a)$/.test(before)) continue
     if (rateToken && n.value === 1 && Math.abs(n.start - rateToken.end) < 24) continue
     if (rateToken && Math.abs(n.start - rateToken.end) < 4) continue
-    return DURATION_LABELS[unit.kind][ctx.language](formatCount(n.value), n.value !== 1)
+    return localize(DURATION_LABELS[unit.kind], ctx.language)(formatCount(n.value), n.value !== 1)
   }
-  if (ONGOING_CUE.test(ctx.text) && rateUnit === 'per_month') return ONGOING_LABEL[ctx.language]
+  if (ONGOING_CUE.test(ctx.text) && rateUnit === 'per_month') return localize(ONGOING_LABEL, ctx.language)
   return null
 }
 
@@ -126,7 +133,7 @@ function extractTrade(ctx: Context): string | null {
   TRADES.forEach((trade, index) => {
     const matches = ctx.text.match(trade.pattern)
     const score = matches?.length ?? 0
-    if (score > 0 && (!best || score > best.score)) best = { label: trade.label[ctx.language], score, index }
+    if (score > 0 && (!best || score > best.score)) best = { label: localize(trade.label, ctx.language), score, index }
   })
   return (best as { label: string } | null)?.label ?? null
 }
@@ -142,7 +149,7 @@ function weekdayAt(text: string): { label: string; index: number; end: number }[
 
 function localizedWeekday(hinglishLabel: string, language: Language): string {
   const entry = WEEKDAYS.find((d) => d.label.hinglish === hinglishLabel)
-  return entry ? entry.label[language] : hinglishLabel
+  return entry ? localize(entry.label, language) : hinglishLabel
 }
 
 function isLeaveContext(text: string, index: number, end: number): boolean {
@@ -152,24 +159,24 @@ function isLeaveContext(text: string, index: number, end: number): boolean {
 
 function extractSettlement(ctx: Context): string | null {
   const { text, language } = ctx
-  const everyWord: Record<Language, string> = { hinglish: 'Har', hindi: 'हर', english: 'Every' }
+  const everyWord: Localized = { hinglish: 'Har', hindi: 'हर', english: 'Every', marathi: 'दर', urdu: 'ہر', punjabi: 'ਹਰ', gujarati: 'દર' }
   const days = weekdayAt(text).filter((d) => !isLeaveContext(text, d.index, d.end))
 
   const withCue = days.find((d) => SETTLEMENT_CUE.test(text.slice(Math.max(0, d.index - 40), d.end + 40)))
   const pickDay = (d: { label: string; index: number }) => {
     const label = localizedWeekday(d.label, language)
-    return EVERY_CUE.test(text.slice(Math.max(0, d.index - 12), d.index)) ? `${everyWord[language]} ${label}` : label
+    return EVERY_CUE.test(text.slice(Math.max(0, d.index - 12), d.index)) ? `${localize(everyWord, language)} ${label}` : label
   }
   if (withCue) return pickDay(withCue)
 
   const date = MONTH_DATE.exec(text)
   if (date) {
     const day = parseInt(date[1], 10)
-    if (day >= 1 && day <= 31) return MONTH_DATE_LABEL[language](day)
+    if (day >= 1 && day <= 31) return localize(MONTH_DATE_LABEL, language)(day)
   }
 
   for (const entry of SETTLEMENT_PATTERNS) {
-    if (entry.pattern.test(text)) return entry.label[language]
+    if (entry.pattern.test(text)) return localize(entry.label, language)
   }
 
   if (days.length > 0) return pickDay(days[days.length - 1])
@@ -184,7 +191,7 @@ function extractPerks(ctx: Context, advances: NumberToken[]): string[] {
     const re = new RegExp(perk.pattern.source, 'g')
     for (const m of text.matchAll(re)) {
       if (!isNegated(text, m.index, m.index + m[0].length)) {
-        perks.push(perk.label[language])
+        perks.push(localize(perk.label, language))
         break
       }
     }
@@ -198,12 +205,12 @@ function extractPerks(ctx: Context, advances: NumberToken[]): string[] {
     const day = weekdayAt(text.slice(Math.max(0, start - 16), start))[0] ?? null
     const perMonth = /\b(mahine|mahina|month|a month)\b/.test(text.slice(Math.max(0, start - 30), end + 16))
     const weekdayLabel = day ? localizedWeekday(day.label, language) : null
-    perks.push(LEAVE_LABEL[language](count ? count.value : null, perMonth, weekdayLabel))
+    perks.push(localize(LEAVE_LABEL, language)(count ? count.value : null, perMonth, weekdayLabel))
     break
   }
 
   const advance = advances[advances.length - 1]
-  if (advance) perks.push(ADVANCE_LABEL[language](Math.round(advance.value)))
+  if (advance) perks.push(localize(ADVANCE_LABEL, language)(Math.round(advance.value)))
 
   return [...new Set(perks)]
 }

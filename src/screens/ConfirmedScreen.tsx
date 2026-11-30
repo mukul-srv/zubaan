@@ -2,7 +2,7 @@ import { BadgeCheck, Download, FileJson, Pause, Play, Plus, Share2, ShieldAlert,
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bi } from '../components/Bi'
 import { Button } from '../components/Button'
-import { SYNTHESIS_LANG } from '../i18n/labels'
+import { synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { renderCertificate } from '../services/certificate/render'
 import { verifyPact, type VerifyResult } from '../services/certificate/seal'
@@ -71,7 +71,7 @@ export function ConfirmedScreen({ pact, fresh, speechRate, onNew }: ConfirmedScr
       await audioRef.current.play().catch(() => setPlaying(false))
       return
     }
-    await speak(pact.contract.raw_transcript, { lang: SYNTHESIS_LANG[pact.language], rate: speechRate })
+    await speak(pact.contract.raw_transcript, { lang: synthesisLang(pact.language), rate: speechRate })
     setPlaying(false)
   }
 

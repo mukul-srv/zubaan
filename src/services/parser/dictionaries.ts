@@ -1,7 +1,7 @@
-import type { Language, RateUnit } from '../../types/pact'
+import type { Localized } from '../../i18n/languages'
+import type { RateUnit } from '../../types/pact'
 
-/** Localized label triple. Patterns below operate on folded, transliterated text. */
-export type Localized = Record<Language, string>
+export type { Localized }
 
 export interface TradeEntry {
   key: string
@@ -111,26 +111,76 @@ export const NOT_A_DURATION_AFTER = /^\s*(ka |ki |se |of )?(experience|expiriens
 
 export const ONGOING_CUE = /\b(regular|permanent|lagatar|jab tak|ongoing|long term|pakki naukri|har mahine kam)\b/
 
-export const DURATION_LABELS: Record<DurationKind, Record<Language, (n: string, plural: boolean) => string>> = {
+type DurationLabel = (n: string, plural: boolean) => string
+
+function words(singular: string, plural = singular): DurationLabel {
+  return (n, isPlural) => `${n} ${isPlural ? plural : singular}`
+}
+
+export const DURATION_LABELS: Record<DurationKind, Localized<DurationLabel>> = {
   day: {
-    hinglish: (n) => `${n} din`,
-    hindi: (n) => `${n} दिन`,
-    english: (n, plural) => `${n} ${plural ? 'days' : 'day'}`,
+    hinglish: words('din'),
+    hindi: words('दिन'),
+    english: words('day', 'days'),
+    bengali: words('দিন'),
+    marathi: words('दिवस'),
+    gujarati: words('દિવસ'),
+    punjabi: words('ਦਿਨ'),
+    tamil: words('நாள்', 'நாட்கள்'),
+    telugu: words('రోజు', 'రోజులు'),
+    kannada: words('ದಿನ', 'ದಿನಗಳು'),
+    malayalam: words('ദിവസം', 'ദിവസങ്ങൾ'),
+    odia: words('ଦିନ'),
+    urdu: words('دن'),
+    assamese: words('দিন'),
   },
   week: {
-    hinglish: (n, plural) => `${n} ${plural ? 'hafte' : 'hafta'}`,
-    hindi: (n, plural) => `${n} ${plural ? 'हफ़्ते' : 'हफ़्ता'}`,
-    english: (n, plural) => `${n} ${plural ? 'weeks' : 'week'}`,
+    hinglish: words('hafta', 'hafte'),
+    hindi: words('हफ़्ता', 'हफ़्ते'),
+    english: words('week', 'weeks'),
+    bengali: words('সপ্তাহ'),
+    marathi: words('आठवडा', 'आठवडे'),
+    gujarati: words('અઠવાડિયું', 'અઠવાડિયા'),
+    punjabi: words('ਹਫ਼ਤਾ', 'ਹਫ਼ਤੇ'),
+    tamil: words('வாரம்', 'வாரங்கள்'),
+    telugu: words('వారం', 'వారాలు'),
+    kannada: words('ವಾರ', 'ವಾರಗಳು'),
+    malayalam: words('ആഴ്ച', 'ആഴ്ചകൾ'),
+    odia: words('ସପ୍ତାହ'),
+    urdu: words('ہفتہ', 'ہفتے'),
+    assamese: words('সপ্তাহ'),
   },
   month: {
-    hinglish: (n, plural) => `${n} ${plural ? 'mahine' : 'mahina'}`,
-    hindi: (n, plural) => `${n} ${plural ? 'महीने' : 'महीना'}`,
-    english: (n, plural) => `${n} ${plural ? 'months' : 'month'}`,
+    hinglish: words('mahina', 'mahine'),
+    hindi: words('महीना', 'महीने'),
+    english: words('month', 'months'),
+    bengali: words('মাস'),
+    marathi: words('महिना', 'महिने'),
+    gujarati: words('મહિનો', 'મહિના'),
+    punjabi: words('ਮਹੀਨਾ', 'ਮਹੀਨੇ'),
+    tamil: words('மாதம்', 'மாதங்கள்'),
+    telugu: words('నెల', 'నెలలు'),
+    kannada: words('ತಿಂಗಳು', 'ತಿಂಗಳುಗಳು'),
+    malayalam: words('മാസം', 'മാസങ്ങൾ'),
+    odia: words('ମାସ'),
+    urdu: words('مہینہ', 'مہینے'),
+    assamese: words('মাহ'),
   },
   year: {
-    hinglish: (n) => `${n} saal`,
-    hindi: (n) => `${n} साल`,
-    english: (n, plural) => `${n} ${plural ? 'years' : 'year'}`,
+    hinglish: words('saal'),
+    hindi: words('साल'),
+    english: words('year', 'years'),
+    bengali: words('বছর'),
+    marathi: words('वर्ष'),
+    gujarati: words('વર્ષ'),
+    punjabi: words('ਸਾਲ'),
+    tamil: words('ஆண்டு', 'ஆண்டுகள்'),
+    telugu: words('సంవత్సరం', 'సంవత్సరాలు'),
+    kannada: words('ವರ್ಷ', 'ವರ್ಷಗಳು'),
+    malayalam: words('വർഷം', 'വർഷങ്ങൾ'),
+    odia: words('ବର୍ଷ'),
+    urdu: words('سال'),
+    assamese: words('বছৰ'),
   },
 }
 
@@ -180,7 +230,7 @@ export const SETTLEMENT_PATTERNS: readonly { pattern: RegExp; label: Localized }
 
 export const MONTH_DATE = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of every month|of each month|of the month|tarikh|date)\b/
 
-export const MONTH_DATE_LABEL: Record<Language, (n: number) => string> = {
+export const MONTH_DATE_LABEL: Localized<(n: number) => string> = {
   hinglish: (n) => `Har mahine ki ${n} tareekh`,
   hindi: (n) => `हर महीने की ${n} तारीख`,
   english: (n) => `${n}${ordinalSuffix(n)} of every month`,
@@ -238,7 +288,7 @@ export const PERKS: readonly PerkEntry[] = [
 
 export const LEAVE_CUE = /\b(chhuti|chuti|chhutiyan|leaves?|days? off|vik off)\b/g
 
-export const LEAVE_LABEL: Record<Language, (count: number | null, perMonth: boolean, weekday: string | null) => string> = {
+export const LEAVE_LABEL: Localized<(count: number | null, perMonth: boolean, weekday: string | null) => string> = {
   hinglish: (count, perMonth, weekday) =>
     weekday ? `${weekday} chhutti` : count ? `${count} chhutti${perMonth ? ' / mahina' : ''}` : 'Chhutti milegi',
   hindi: (count, perMonth, weekday) =>
@@ -247,7 +297,7 @@ export const LEAVE_LABEL: Record<Language, (count: number | null, perMonth: bool
     weekday ? `${weekday} off` : count ? `${count} ${count === 1 ? 'day' : 'days'} off${perMonth ? ' / month' : ''}` : 'Paid leave',
 }
 
-export const ADVANCE_LABEL: Record<Language, (amount: number) => string> = {
+export const ADVANCE_LABEL: Localized<(amount: number) => string> = {
   hinglish: (a) => `Advance ₹${a.toLocaleString('en-IN')}`,
   hindi: (a) => `एडवांस ₹${a.toLocaleString('en-IN')}`,
   english: (a) => `Advance ₹${a.toLocaleString('en-IN')}`,
@@ -269,3 +319,55 @@ export const NAME_STOPWORDS = new Set([
 ])
 
 export const HONORIFIC_LATIN = /^(mr|mrs|ms|shri|smt|shrimati)\.?$/i
+
+/* ---------- Other Indian languages (matched in their own scripts) ---------- */
+
+/** Builds a Unicode-aware whole-word matcher (JS \b only understands ASCII letters). */
+export function nativeWords(words: readonly string[]): RegExp {
+  const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length)
+  return new RegExp(`(?<![\\p{L}\\p{M}])(?:${escaped.join('|')})`, 'u')
+}
+
+/** Rupee words by script, matched as word prefixes so inflections like ரூபாய்க்கு still count. */
+export const NATIVE_CURRENCY_STEMS: readonly string[] = [
+  'টাকা', 'টকা', 'ৰুপী', 'રૂપિય', 'રૂ', 'ਰੁਪਏ', 'ਰੁਪਈ', 'ਰੁਪਿਆ', 'ரூபாய', 'ரூ', 'రూపాయ', 'రూ', 'ರೂಪಾಯ', 'ರೂ',
+  'രൂപ', 'ଟଙ୍କା', 'ଟଙ୍କ', 'روپے', 'روپی', 'روپئے',
+]
+
+export const NATIVE_UNIT_CUES: readonly { unit: RateUnit; pattern: RegExp }[] = [
+  {
+    unit: 'per_day',
+    pattern: nativeWords([
+      'প্রতিদিন', 'দৈনিক', 'রোজ', 'দিনে', 'રોજ', 'દૈનિક', 'દિવસના', 'ਰੋਜ਼', 'ਰੋਜ', 'ਦਿਹਾੜੀ', 'ਦਿਨ ਦੇ', 'நாளுக்கு', 'தினமும்',
+      'தினக்கூலி', 'ఒక్క రోజుకు', 'రోజుకు', 'రోజుకి', 'రోజువారీ', 'ದಿನಕ್ಕೆ', 'ದಿನಗೂಲಿ', 'ദിവസേന', 'ദിവസക്കൂലി', 'ദിവസത്തിന്',
+      'ଦିନକୁ', 'ଦୈନିକ', 'روزانہ', 'روز', 'دیہاڑی',
+    ]),
+  },
+  {
+    unit: 'per_month',
+    pattern: nativeWords([
+      'মাসে', 'মাসিক', 'মাহে', 'দৰমহা', 'মহিনে', 'મહિને', 'મહિનાના', 'માસિક', 'પગાર', 'ਮਹੀਨੇ', 'ਤਨਖ਼ਾਹ', 'ਤਨਖਾਹ', 'மாதம்',
+      'மாதத்திற்கு', 'சம்பளம்', 'నెలకు', 'జీతం', 'ತಿಂಗಳಿಗೆ', 'ಸಂಬಳ', 'മാസം', 'ശമ്പളം', 'ମାସକୁ', 'ଦରମା', 'ماہانہ', 'مہینے',
+      'تنخواہ',
+    ]),
+  },
+  {
+    unit: 'fixed_job',
+    pattern: nativeWords([
+      'পুরো কাজ', 'চুক্তিতে', 'গোটেই কাম', 'ঠিকা', 'આખા કામ', 'ઉચ્ચક', 'ਪੂਰੇ ਕੰਮ', 'ਠੇਕਾ', 'முழு வேலை', 'மொத்தம்',
+      'మొత్తం పని', 'కాంట్రాక్ట్', 'ಪೂರ್ತಿ ಕೆಲಸ', 'ಗುತ್ತಿಗೆ', 'മുഴുവൻ ജോലി', 'ପୁରା କାମ', 'ଠିକା', 'پورے کام', 'ٹھیکہ', 'ٹھیکے',
+    ]),
+  },
+]
+
+export const NATIVE_AGREEMENT = nativeWords([
+  'পাকা', 'পকা', 'ঠিক আছে', 'রাজি', 'પાકું', 'બરાબર', 'ਪੱਕਾ', 'ਠੀਕ', 'சரி', 'உறுதி', 'సరే', 'ఖరారు', 'ಸರಿ', 'ಪಕ್ಕಾ', 'ശരി',
+  'ഉറപ്പ്', 'ପକ୍କା', 'ଠିକ', 'پکا', 'ٹھیک', 'منظور',
+])
+
+export const NATIVE_DURATION_STEMS: readonly { kind: DurationKind; stems: readonly string[] }[] = [
+  { kind: 'day', stems: ['দিন', 'দিবস', 'દિવસ', 'ਦਿਨ', 'நாள்', 'நாட்க', 'நாள', 'రోజు', 'రోజుల', 'ದಿನ', 'ദിവസ', 'ଦିନ', 'دن'] },
+  { kind: 'week', stems: ['সপ্তাহ', 'અઠવાડિ', 'ਹਫ਼ਤ', 'ਹਫਤ', 'வார', 'వార', 'ವಾರ', 'ആഴ്ച', 'ସପ୍ତାହ', 'ہفت'] },
+  { kind: 'month', stems: ['মাস', 'মাহ', 'મહિન', 'ਮਹੀਨ', 'மாத', 'నెల', 'ತಿಂಗಳ', 'മാസ', 'ମାସ', 'مہین'] },
+  { kind: 'year', stems: ['বছর', 'বছৰ', 'વર્ષ', 'ਸਾਲ', 'ஆண்டு', 'வருட', 'సంవత్సర', 'ವರ್ಷ', 'വർഷ', 'ବର୍ଷ', 'سال'] },
+]

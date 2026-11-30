@@ -7,6 +7,7 @@ import { Waveform } from '../components/Waveform'
 import { useLiveCapture } from '../hooks/useLiveCapture'
 import { useSessionKeepAlive } from '../hooks/useSessionKeepAlive'
 import { label } from '../i18n/labels'
+import { localize, type Localized } from '../i18n/languages'
 import type { MicFailure } from '../machine/pactMachine'
 import type { CaptureResult, CaptureSource, Language } from '../types/pact'
 
@@ -20,7 +21,7 @@ interface ListeningScreenProps {
   onMicFailure: (kind: MicFailure) => void
 }
 
-const KEEPALIVE_TEXT: Record<Language, { title: string; body: string }> = {
+const KEEPALIVE_TEXT: Localized<{ title: string; body: string }> = {
   hinglish: { title: 'Zubaan sun raha hai', body: 'Baatcheet record ho rahi hai. Rokne ke liye app kholein.' },
   hindi: { title: 'ज़ुबान सुन रहा है', body: 'बातचीत रिकॉर्ड हो रही है। रोकने के लिए ऐप खोलें।' },
   english: { title: 'Zubaan is listening', body: 'Recording the conversation. Open the app to stop.' },
@@ -50,7 +51,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
     onConversationEnd: () => void complete(),
   })
 
-  useSessionKeepAlive(!isDemo && !finishing, KEEPALIVE_TEXT[language])
+  useSessionKeepAlive(!isDemo && !finishing, localize(KEEPALIVE_TEXT, language))
 
   useEffect(() => {
     const box = transcriptRef.current

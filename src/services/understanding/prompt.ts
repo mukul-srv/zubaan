@@ -1,11 +1,6 @@
 import { hasDevanagari, transliterate } from '../../lib/hindi'
+import { languageInfo } from '../../i18n/languages'
 import type { Language } from '../../types/pact'
-
-const OUTPUT_LANGUAGE: Record<Language, string> = {
-  hinglish: 'romanized Hinglish (Hindi written in English letters), e.g. "3 din", "Painting (Putai)", "Shanivar"',
-  hindi: 'Hindi in Devanagari script, e.g. "3 दिन", "पुताई", "शनिवार"',
-  english: 'simple English, e.g. "3 days", "Painting", "Saturday"',
-}
 
 /** JSON Schema of the interpretation every engine must return. */
 export const INTERPRETATION_SCHEMA = {
@@ -57,7 +52,7 @@ export function buildInstructions(language: Language): string {
     '- unclear_points: anything ambiguous or not settled that both people should confirm. [] if none.',
     '',
     'Rules: never guess or invent. If something was not clearly said, use null (or []) and mention it in unclear_points.',
-    `Write all text values in ${OUTPUT_LANGUAGE[language]}.`,
+    `Write all text values in ${languageInfo(language).promptName}. The conversation itself may be in any Indian language.`,
   ].join('\n')
 }
 

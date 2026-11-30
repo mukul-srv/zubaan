@@ -1,10 +1,11 @@
 import { Plus, ScrollText, X } from 'lucide-react'
 import { useState } from 'react'
-import { RATE_UNIT_LABELS, RATE_UNIT_OPTIONS, formatRupees } from '../i18n/format'
+import { RATE_UNIT_LABELS, RATE_UNIT_OPTIONS, formatRupees, rateUnitLabel } from '../i18n/format'
+import { localize, type Localized } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { bilingual } from '../i18n/labels'
 import { isFieldMissing, type FieldEdit } from '../machine/pactMachine'
-import { MANDATORY_FIELDS, type Language, type PactDraft } from '../types/pact'
+import { MANDATORY_FIELDS, type PactDraft } from '../types/pact'
 import { EditableField } from './EditableField'
 
 interface DraftPactCardProps {
@@ -12,13 +13,13 @@ interface DraftPactCardProps {
   onEdit: (edit: FieldEdit) => void
 }
 
-const DURATION_SUGGESTIONS: Record<Language, readonly string[]> = {
+const DURATION_SUGGESTIONS: Localized<readonly string[]> = {
   hinglish: ['1 din', '3 din', '1 hafta', '1 mahina', 'Lagatar (mahina-dar-mahina)'],
   hindi: ['1 दिन', '3 दिन', '1 हफ़्ता', '1 महीना', 'लगातार (महीने-दर-महीने)'],
   english: ['1 day', '3 days', '1 week', '1 month', 'Ongoing (month-to-month)'],
 }
 
-const SETTLEMENT_SUGGESTIONS: Record<Language, readonly string[]> = {
+const SETTLEMENT_SUGGESTIONS: Localized<readonly string[]> = {
   hinglish: ['Roz shaam (rozana)', 'Har Shanivar', 'Kaam khatam hone par', 'Har mahine ki 1 tareekh'],
   hindi: ['रोज़ शाम', 'हर शनिवार', 'काम पूरा होने पर', 'हर महीने की 1 तारीख'],
   english: ['Every evening (daily)', 'Every Saturday', 'On job completion', '1st of every month'],
@@ -118,7 +119,7 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
         />
         <EditableField
           labelKey="rateUnit"
-          display={draft.rate_unit ? RATE_UNIT_LABELS[draft.rate_unit][language] : null}
+          display={draft.rate_unit ? rateUnitLabel(draft.rate_unit, language) : null}
           missing={isFieldMissing(draft, 'rate_unit')}
           mandatory
           initialValue={draft.rate_unit ?? ''}
@@ -137,14 +138,14 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
                     draft.rate_unit === unit ? 'border-emerald-700 bg-emerald-100' : 'border-stone-300 bg-white'
                   }`}
                 >
-                  {RATE_UNIT_LABELS[unit][language]} <span className="text-stone-500">/ {RATE_UNIT_LABELS[unit].english}</span>
+                  {rateUnitLabel(unit, language)} <span className="text-stone-500">/ {RATE_UNIT_LABELS[unit].english}</span>
                 </button>
               ))}
             </div>
           )}
         />
-        <EditableField labelKey="duration" suggestions={DURATION_SUGGESTIONS[language]} {...textField('duration')} />
-        <EditableField labelKey="settlement" suggestions={SETTLEMENT_SUGGESTIONS[language]} {...textField('settlement_day')} />
+        <EditableField labelKey="duration" suggestions={localize(DURATION_SUGGESTIONS, language)} {...textField('duration')} />
+        <EditableField labelKey="settlement" suggestions={localize(SETTLEMENT_SUGGESTIONS, language)} {...textField('settlement_day')} />
         <PerksEditor perks={draft.perks} onChange={(perks) => onEdit({ field: 'perks', value: perks })} />
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           <EditableField labelKey="worker" {...textField('worker_name')} />
