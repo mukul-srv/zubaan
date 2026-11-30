@@ -94,7 +94,7 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
 
   return (
     <article className="paper relative -rotate-[0.6deg] overflow-hidden rounded-3xl p-3 text-stone-900 shadow-2xl shadow-black/50">
-      <div className="pointer-events-none absolute -right-6 top-6 rotate-12 rounded-lg border-4 border-rose-700/30 px-4 py-1 text-3xl font-black tracking-widest text-rose-700/30" aria-hidden>
+      <div className="pointer-events-none absolute -right-4 top-24 rotate-12 rounded-lg border-4 border-rose-700/30 px-4 py-1 text-3xl font-black tracking-widest text-rose-700/30" aria-hidden>
         DRAFT
       </div>
       <header className="flex items-center gap-2 border-b-2 border-dashed border-amber-700/40 px-3 pb-3 pt-1">

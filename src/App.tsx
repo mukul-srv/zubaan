@@ -1,5 +1,5 @@
 import { Mic, Settings } from 'lucide-react'
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
 import { SettingsModal } from './components/SettingsModal'
@@ -26,7 +26,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [sealing, setSealing] = useState(false)
   const machineRef = useRef(machine)
-  useEffect(() => {
+  useLayoutEffect(() => {
     machineRef.current = machine
   })
 

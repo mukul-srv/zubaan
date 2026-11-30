@@ -126,7 +126,7 @@ const MIC_NOTICES: Record<MicFailure, Notice> = {
   },
   unsupported: {
     tone: 'warning',
-    title: 'Is browser mein awaaz pehchaan nahi / Speech not supported',
+    title: 'Mic ya awaaz-pehchaan uplabdh nahi / Mic or speech recognition unavailable',
     body: 'Chrome ya Safari use karein. Tab tak Demo Preset Mode chalu hai. Use Chrome or Safari; demo mode is on meanwhile.',
   },
   error: {

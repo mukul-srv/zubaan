@@ -64,6 +64,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
   const baseRef = useRef('')
   const silencedRef = useRef(false)
   const finishedRef = useRef(false)
+  const recognitionActive = useRef(false)
   const captureRef = useRef<AudioCapture | null>(null)
   const sessionRef = useRef<RecognitionSession | null>(null)
   const startRecognitionRef = useRef<() => void>(() => undefined)
@@ -83,6 +84,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
   useEffect(() => {
     let cancelled = false
     finishedRef.current = false
+    recognitionActive.current = false
     startedAt.current = performance.now()
     guardStart.current = performance.now()
     const timers: ReturnType<typeof setInterval>[] = []
@@ -116,6 +118,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
     const lang = RECOGNITION_LANG[language]
 
     const startRecognition = () => {
+      recognitionActive.current = true
       sessionRef.current?.stop()
       sessionRef.current = engine.start(lang, {
         onResult: (text, partial) => {
@@ -160,10 +163,8 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
           setRecording(true)
         } catch (error) {
           if (cancelled) return
-          if (error instanceof MicError && error.kind === 'denied') {
-            callbacks.current.onMicFailure('denied')
-            return
-          }
+          callbacks.current.onMicFailure(error instanceof MicError ? error.kind : 'error')
+          return
         }
       }
       if (cancelled) return
@@ -177,7 +178,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
         const now = performance.now()
         setElapsedMs(now - startedAt.current)
         const heard = `${finalRef.current}${interimRef.current}`.trim().length > 0
-        if (!heard && !silencedRef.current && now - guardStart.current >= SILENCE_TIMEOUT_MS) {
+        if (!heard && recognitionActive.current && !silencedRef.current && now - guardStart.current >= SILENCE_TIMEOUT_MS) {
           silencedRef.current = true
           setSilenced(true)
           sessionRef.current?.stop()
