@@ -30,6 +30,34 @@ npm run build      # type-check and production build
 > Speech-to-text works best in Chrome/Edge (desktop & Android) and Safari (iOS/macOS).
 > If the microphone is blocked or unavailable, Zubaan automatically switches to **Demo Preset Mode**.
 
+## How Zubaan understands a conversation
+
+Zubaan separates **hearing** (voice → text) from **understanding** (text → deal). Both run on the user's own device first.
+
+| Step | iPhone | Android | Browser |
+| --- | --- | --- | --- |
+| Hearing | Apple on-device speech recognizer (Siri dictation engine) | Google on-device speech recognizer (Assistant / Gboard engine) | Web Speech API |
+| Understanding | **Apple Foundation Models** (Apple Intelligence, iOS 26+) | **Gemini Nano** via ML Kit GenAI Prompt API / AICore | **Chrome built-in AI** (Gemini Nano, desktop) |
+
+`src/services/understanding/` tries each engine in order — phone AI → desktop Chrome AI → cloud (only if a Groq/OpenAI key is set)
+→ deterministic rules — and the first available one reads the whole conversation. It returns the contract fields plus a
+**summary**, **conditional terms** (e.g. "first week 700, then 800") and **points to confirm**, which are also read aloud
+before consent. Every answer passes the grounding check (`validate.ts`): amounts, dates and names that were never spoken
+are discarded, so no model can invent terms. When no model is available the draft is clearly marked **Basic extraction**
+and people are asked to check every term.
+
+On-device models need recent hardware (Apple Intelligence iPhones; Gemini Nano on recent flagships), and their Hindi
+support is limited, so the model receives a romanized copy of Devanagari transcripts. The engine interface is built so
+cloud Indic speech/understanding models (e.g. Sarvam, AI4Bharat IndicConformer) can be added as another engine.
+
+### Hands-free listening pill
+
+One tap starts a session; a floating, Wispr-Flow-style pill (timer, live waveform, last words, Done/Cancel) stays on
+screen. When the conversation goes quiet for ~12 s a short countdown appears ("Baat khatam?") and the session wraps up
+by itself unless someone taps **Aur sunein** (keep listening). On Android a microphone foreground service (with its
+required notification) keeps listening while the screen is off; on iOS the `audio` background mode does the same; in
+browsers a screen wake lock prevents sleep.
+
 ## Mobile apps (Android & iOS)
 
 The same codebase ships as native apps through [Capacitor](https://capacitorjs.com). Inside the apps, the browser speech
@@ -38,6 +66,8 @@ APIs (missing from Android's WebView) are replaced by native modules through sma
 | Capability | Browser | Native app |
 | --- | --- | --- |
 | Speech-to-text | Web Speech API | Android `SpeechRecognizer` / iOS `SFSpeechRecognizer` |
+| Understanding | Chrome built-in AI (desktop) | Gemini Nano (ML Kit GenAI) / Apple Foundation Models — `OnDeviceAI` plugin |
+| Background listening | Screen wake lock | Microphone foreground service / `audio` background mode |
 | Read-back voice | `speechSynthesis` | Native text-to-speech |
 | Receipt PNG | File download | Saved to cache and opened in the share sheet |
 | WhatsApp | `api.whatsapp.com` link | Opens the WhatsApp app (falls back to the share sheet) |
