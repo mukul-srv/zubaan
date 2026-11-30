@@ -80,3 +80,17 @@ export async function shareReceipt(
 }
 
 export { buildShareText }
+
+/** Shares plain text (an account statement): system share sheet when there is one, else WhatsApp. */
+export async function shareText(text: string): Promise<'share' | 'whatsapp'> {
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text })
+      return 'share'
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return 'share'
+    }
+  }
+  await openUrl(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`)
+  return 'whatsapp'
+}

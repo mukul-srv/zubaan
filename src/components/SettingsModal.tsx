@@ -9,6 +9,7 @@ import type { AppSettings, LlmProvider } from '../types/pact'
 import { Button } from './Button'
 import { LanguageToggle } from './LanguageToggle'
 import { ConfirmDialog, Txt } from './ui'
+import { PhoneStatus } from './PhoneStatus'
 import { UnderstandingSettings } from './UnderstandingSettings'
 
 interface SettingsModalProps {
@@ -252,6 +253,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
             <Txt k="advanced" />
           </summary>
           <div className="mt-4 flex flex-col gap-6">
+            <PhoneStatus settings={settings} />
             <UnderstandingSettings draft={settings} onChange={onSave} />
 
             <Button variant="secondary" block onClick={onVoiceTest}>

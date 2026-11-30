@@ -5,11 +5,14 @@ import { usePrefs } from '../components/prefs'
 import { fieldLabel, formatRate, formatTimestamp } from '../i18n/format'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t, type UiKey } from '../i18n/ui'
-import { canScanQr, checkReceipt, scanQrFromImage, shortCode, type ReceiptCheck } from '../services/receipt/code'
-import type { SealedPact } from '../types/pact'
+import { canScanQr, checkReceipt, checkStatement, hasStatementCode, scanQrFromImage, shortCode, type ReceiptCheck, type StatementCheck } from '../services/receipt/code'
+import { computeHisaab } from '../services/ledger/derive'
+import { balanceText, dayText, entryText } from '../services/ledger/words'
+import type { LedgerEntry, SealedPact } from '../types/pact'
 
 interface VerifyScreenProps {
   pacts: SealedPact[]
+  ledger: Record<string, LedgerEntry[]>
   /** Code arriving through a #verify= link. */
   initialCode: string | null
   onHome: () => void
@@ -17,7 +20,7 @@ interface VerifyScreenProps {
 
 /** Rupee amounts written in the message text that differ from the verified amount (the text can be edited; the code cannot). */
 function messageMismatch(text: string, verified: number): string | null {
-  const withoutCode = text.replace(/ZB[01]\.[A-Za-z0-9_-]+/g, '')
+  const withoutCode = text.replace(/ZB(?:[01]|H1)\.[A-Za-z0-9_-]+/g, '')
   const amounts = [...withoutCode.matchAll(/₹\s?([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, ''))).filter((n) => n > 0)
   const wrong = amounts.find((n) => n !== verified)
   return wrong ? `₹${wrong.toLocaleString('en-IN')}` : null
@@ -30,16 +33,17 @@ const LOCAL_KEYS: Record<'same' | 'different' | 'not-found', UiKey> = {
 }
 
 /** Check a receipt received from someone else: do its terms still match their fingerprint? */
-export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) {
+export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScreenProps) {
   const language = useLanguage()
   const { announce } = usePrefs()
   const [text, setText] = useState(initialCode ?? '')
   const [result, setResult] = useState<ReceiptCheck | null>(null)
   const [scanError, setScanError] = useState(false)
   const [shortResult, setShortResult] = useState<{ id: string | null } | null>(null)
+  const [statement, setStatement] = useState<Extract<StatementCheck, { status: 'checked' }> | null>(null)
 
   const verdictKey = (check: ReceiptCheck, input: string): UiKey =>
-    check.status === 'intact' ? 'checkIntact' : check.status === 'altered' ? 'checkAltered' : /ZB[01]\./.test(input) ? 'checkBroken' : 'checkInvalid'
+    check.status === 'intact' ? 'checkIntact' : check.status === 'altered' ? 'checkAltered' : /ZB[01H]1?\./.test(input) ? 'checkBroken' : 'checkInvalid'
 
   const run = async (input: string) => {
     const short = input.trim().toUpperCase()
@@ -51,7 +55,15 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
       return
     }
     setShortResult(null)
-    const check = await checkReceipt(input, pacts)
+    let check: ReceiptCheck
+    setStatement(null)
+    if (hasStatementCode(input)) {
+      const st = await checkStatement(input, pacts, ledger)
+      check = st.status === 'checked' ? st.receipt : { status: 'invalid' }
+      if (st.status === 'checked') setStatement(st)
+    } else {
+      check = await checkReceipt(input, pacts)
+    }
     setResult(check)
     announce(
       check.status === 'intact' && check.signed === 'valid'
@@ -159,7 +171,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
                   <Txt k={LOCAL_KEYS[result.local]} />
                 </p>
               )}
-              {messageMismatch(text, result.payload.contract.rate_amount) && (
+              {!statement && messageMismatch(text, result.payload.contract.rate_amount) && (
                 <p role="alert" className="text-lg font-semibold">
                   {t('messageMismatch', language, { amount: messageMismatch(text, result.payload.contract.rate_amount)! })}
                 </p>
@@ -192,6 +204,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
               <p className="text-base">
                 <Txt k={result.signed === 'valid' ? 'signLimit' : 'checkLimit'} />
               </p>
+              {statement && <StatementResult statement={statement} />}
             </>
           )}
         </section>
@@ -201,5 +214,41 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
         <Txt k="home" />
       </Button>
     </div>
+  )
+}
+
+function StatementResult({ statement }: { statement: Extract<StatementCheck, { status: 'checked' }> }) {
+  const language = useLanguage()
+  const receipt = statement.receipt.payload
+  const pact = { ...receipt, recordingId: null, peaks: [], parserEngine: 'heuristic' } as unknown as SealedPact
+  const h = computeHisaab(pact, statement.rows.slice(0, statement.chain.verified))
+  const unit = receipt.contract.rate_unit
+  const { chain } = statement
+  return (
+    <section aria-labelledby="stmt-heading" className="mt-3 flex flex-col gap-2 rounded-md border-[3px] border-amber-400 p-4">
+      <h3 id="stmt-heading" className="text-lg font-bold">
+        <Txt k="stmtHeading" />
+      </h3>
+      <p className={`text-base ${chain.ok ? '' : 'font-bold text-rose-400'}`} role={chain.ok ? undefined : 'alert'}>
+        {chain.ok
+          ? chain.signers.length
+            ? t('chainOk', language, { n: chain.verified, key: chain.signers.join(', ') })
+            : t('chainOkUnsigned', language, { n: chain.verified })
+          : t('chainBroken', language, { seq: chain.problem?.seq ?? 0, n: chain.verified })}
+      </p>
+      {statement.local !== 'not-found' && (
+        <p className={`text-base ${statement.local === 'differs' ? 'font-bold' : ''}`}>
+          <Txt k={statement.local === 'same' ? 'stmtLocalSame' : statement.local === 'longer-here' ? 'stmtLocalLonger' : 'stmtLocalDiffers'} />
+        </p>
+      )}
+      <p className="text-xl font-black">{balanceText(h, pact, language)}</p>
+      <ol className="flex flex-col gap-1 text-base">
+        {statement.rows.slice(0, chain.verified).filter((r) => !h.voided.has(r.id)).map((r) => (
+          <li key={r.id}>
+            {dayText(r.day, language)}: {entryText(r, statement.rows, unit, language)}
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }

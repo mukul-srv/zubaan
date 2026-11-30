@@ -1,6 +1,7 @@
 import type { Language } from '../types/pact'
 import { localize, type Localized } from './languages'
 import { LOCALES } from './locales'
+import { LEDGER_T } from './uiLedger'
 
 /**
  * Copy for the restructured flow. Hinglish, Hindi and English live here; the other Indian languages are in
@@ -613,6 +614,7 @@ const T = {
     hindi: 'जो वाक्य ऐप बोलता है, वह Sarvam AI की आवाज़ से बोलने के लिए इंटरनेट पर भेजा जाता है। रिकॉर्डिंग नहीं भेजी जाती। बंद करने पर फ़ोन की अपनी आवाज़ इस्तेमाल होगी।',
     english: "Sentences the app speaks are sent over the internet to be voiced by Sarvam AI. Recordings are never sent. Turn this off to use the phone's own voice.",
   },
+  ...LEDGER_T,
 } satisfies Record<string, Localized>
 
 export type UiKey = keyof typeof T

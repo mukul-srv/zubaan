@@ -1,0 +1,267 @@
+import { Printer } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Button } from '../components/Button'
+import { Txt } from '../components/ui'
+import { fieldLabel, formatRate, formatRupees, formatTimestamp } from '../i18n/format'
+import { label } from '../i18n/labels'
+import { useLanguage } from '../i18n/LanguageContext'
+import { t, type UiKey } from '../i18n/ui'
+import { chainHead, verifyChain, type ChainCheck } from '../services/ledger/chain'
+import { computeHisaab } from '../services/ledger/derive'
+import { balanceText, confirmationText, dateText, entryText, formatUnits, partyName, progressText } from '../services/ledger/words'
+
+/** Papers carry real dates, never "today" / "yesterday". */
+const onDay = (day: string, language: Language) => (day ? dateText(new Date(`${day}T12:00:00`), language) : '')
+import { encodeReceipt, receiptQrDataUrl, shortCode } from '../services/receipt/code'
+import type { ConsentRecord, Language, LedgerEntry, Party, SealedPact } from '../types/pact'
+
+interface PaperScreenProps {
+  pact: SealedPact
+  chain: LedgerEntry[]
+  sample: boolean
+  onBack: () => void
+}
+
+/** Label in the reader's language with the English underneath, so one page serves both a worker and an officer. */
+function Both({ k, vars }: { k: UiKey; vars?: Record<string, string | number> }) {
+  const language = useLanguage()
+  const primary = t(k, language, vars)
+  const english = t(k, 'english', vars)
+  return (
+    <>
+      {primary}
+      {language !== 'english' && english !== primary && <span className="block text-[0.8em] font-normal opacity-80">{english}</span>}
+    </>
+  )
+}
+
+function consentHow(record: ConsentRecord, language: Language): string {
+  const how = record.voice?.tapConfirmed ? 'byVoiceTapConfirmed' : record.voice?.match === 'match' ? 'byVoiceMatched' : record.method === 'voice' ? 'byVoiceUnchecked' : 'byTapOld'
+  return t(how, language)
+}
+
+/**
+ * The agreement and its account on one printable page (browser "Save as PDF"): terms, who agreed and how,
+ * every hisaab row with who confirmed it, the dues line for a dispute, and the fingerprints and QR to check it.
+ */
+export function PaperScreen({ pact, chain, sample, onBack }: PaperScreenProps) {
+  const language = useLanguage()
+  const [qr, setQr] = useState<string | null>(null)
+  const [check, setCheck] = useState<ChainCheck | null>(null)
+  const h = useMemo(() => computeHisaab(pact, chain), [pact, chain])
+  const { contract } = pact
+  const unit = contract.rate_unit
+  const worker = partyName(pact, 'worker', language)
+  const employer = partyName(pact, 'employer', language)
+  const head = chainHead(pact.fingerprint, chain)
+
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      const code = await encodeReceipt(pact)
+      const url = await receiptQrDataUrl(code).catch(() => null)
+      if (live) setQr(url)
+      const c = await verifyChain(pact.fingerprint, chain)
+      if (live) setCheck(c)
+    })()
+    return () => {
+      live = false
+    }
+  }, [pact, chain])
+
+  useEffect(() => {
+    const previous = document.title
+    document.title = `Zubaan-${pact.id}`
+    return () => {
+      document.title = previous
+    }
+  }, [pact.id])
+
+  const terms: [Parameters<typeof fieldLabel>[0], string][] = [
+    ['worker_name', worker],
+    ['employer_name', employer],
+    ['trade', contract.trade],
+    ['rate_amount', formatRate(contract.rate_amount, unit, pact.language) ?? ''],
+    ['duration', contract.duration],
+    ['settlement_day', contract.settlement_day ?? t('settlementLaterValue', language)],
+    ['perks', contract.perks.join(', ') || '—'],
+  ]
+  const parties: Party[] = ['worker', 'employer']
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="no-print flex flex-col gap-2">
+        <Button size="lg" block onClick={() => window.print()} icon={<Printer className="size-6" aria-hidden />}>
+          <Txt k="paperPrint" />
+        </Button>
+        <Button variant="ghost" block onClick={onBack}>
+          <Txt k="paperBack" />
+        </Button>
+      </div>
+
+      <article className="paper-page flex flex-col gap-5 bg-white p-5 text-[15px] leading-snug text-[#14163f] shadow-[0_0_0_2px_#cbc4b0]" aria-label={t('paperTitle', language)}>
+        <header className="flex items-start justify-between gap-4 border-b-[3px] border-[#2b2f7a] pb-3">
+          <div>
+            <p className="text-sm font-black tracking-[0.2em] text-[#2b2f7a]">ZUBAAN · ज़ुबान</p>
+            <h1 className="text-2xl font-black">
+              <Both k="paperTitle" />
+            </h1>
+            <p className="mt-1 font-mono text-sm">
+              #{pact.id} · {t('paperAgreedOn', language, { date: formatTimestamp(pact.createdAt, language) })}
+            </p>
+          </div>
+          {qr && (
+            <figure className="flex w-28 shrink-0 flex-col items-center gap-1 text-center text-[11px]">
+              <img src={qr} alt="" className="size-28 [image-rendering:pixelated]" />
+              <figcaption>{t('paperQr', language)}</figcaption>
+            </figure>
+          )}
+        </header>
+
+        {sample && <p className="border-2 border-[#b3261e] p-2 text-center font-black tracking-widest text-[#b3261e]">{t('sampleTag', language)}</p>}
+
+        <section>
+          <h2 className="mb-2 border-b border-[#9ea1cf] text-lg font-black">
+            <Both k="paperTerms" />
+          </h2>
+          <table className="w-full border-collapse">
+            <tbody>
+              {terms.map(([field, value]) => (
+                <tr key={field} className="border-b border-dashed border-[#cbc4b0] align-top">
+                  <th scope="row" className="w-2/5 py-1 pr-3 text-left font-bold">
+                    {fieldLabel(field, language)}
+                    {language !== 'english' && <span className="block text-[0.8em] font-normal opacity-80">{fieldLabel(field, 'english')}</span>}
+                  </th>
+                  <td className="py-1" dir="auto">
+                    {value}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {pact.insights?.summary && (
+            <p className="mt-2 italic" dir="auto">
+              “{pact.insights.summary}”
+            </p>
+          )}
+        </section>
+
+        <section>
+          <h2 className="mb-2 border-b border-[#9ea1cf] text-lg font-black">
+            <Both k="paperConsent" />
+          </h2>
+          <ul className="flex flex-col gap-1">
+            {parties.map((p) => (
+              <li key={p}>
+                <span className="font-bold">
+                  {label(p, language)} ({partyName(pact, p, language)}):
+                </span>{' '}
+                {consentHow(pact.consent[p], language)} · {formatTimestamp(pact.consent[p].at, language)}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section>
+          <h2 className="mb-2 border-b border-[#9ea1cf] text-lg font-black">
+            <Both k="paperAccount" />
+          </h2>
+          {chain.length === 0 ? (
+            <p>{t('balanceNone', language)}</p>
+          ) : (
+            <table className="w-full border-collapse text-[14px]">
+              <thead>
+                <tr className="border-b-2 border-[#2b2f7a] text-left">
+                  <th className="py-1 pr-2">#</th>
+                  <th className="py-1 pr-2">{t('paperDate', language)}</th>
+                  <th className="py-1 pr-2">{t('paperEntry', language)}</th>
+                  <th className="py-1">{t('paperConfirmed', language)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chain.map((row) => (
+                  <tr key={row.id} className={`border-b border-dashed border-[#cbc4b0] align-top ${h.voided.has(row.id) ? 'line-through opacity-60' : ''}`}>
+                    <td className="py-1 pr-2 font-mono">{row.seq}</td>
+                    <td className="py-1 pr-2 whitespace-nowrap">{onDay(row.day, language)}</td>
+                    <td className="py-1 pr-2" dir="auto">
+                      {entryText(row, chain, unit, language)}
+                    </td>
+                    <td className="py-1">{confirmationText(row, pact, language)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <div className="mt-3 flex flex-col gap-0.5 border-t-2 border-[#2b2f7a] pt-2">
+            <p>
+              {unit === 'fixed_job'
+                ? t('earnedJobLine', language, { share: progressText(h, language) ?? '', amount: formatRupees(h.earned) })
+                : t('earnedLine', language, { units: formatUnits(h.units), rate: formatRupees(h.rate), amount: formatRupees(h.earned) })}
+            </p>
+            <p>
+              {t('paidLine', language, { amount: formatRupees(h.paid) })}
+              {h.advances > 0 && <> · {t('advanceNote', language, { amount: formatRupees(h.advances) })}</>}
+            </p>
+            <p className="text-xl font-black">{balanceText(h, pact, language)}</p>
+          </div>
+        </section>
+
+        {h.balance > 0 && (
+          <section className="border-[3px] border-[#2b2f7a] p-3">
+            <h2 className="text-lg font-black">
+              <Both k="paperDispute" />
+            </h2>
+            <p className="mt-1" dir="auto">
+              {t('paperDisputeLine', language, { employer, worker, amount: formatRupees(h.balance), date: onDay(h.lastDay ?? '', language) })}
+            </p>
+            {language !== 'english' && (
+              <p className="mt-1 text-[0.9em] opacity-80">
+                {t('paperDisputeLine', 'english', {
+                  employer: partyName(pact, 'employer', 'english'),
+                  worker: partyName(pact, 'worker', 'english'),
+                  amount: formatRupees(h.balance),
+                  date: onDay(h.lastDay ?? '', 'english'),
+                })}
+              </p>
+            )}
+          </section>
+        )}
+
+        <section className="text-[12px]">
+          <h2 className="mb-1 border-b border-[#9ea1cf] text-base font-black">
+            <Both k="paperProof" />
+          </h2>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+            <dt className="font-bold">{t('paperFingerprint', language)}</dt>
+            <dd className="font-mono break-all">
+              {pact.fingerprint} ({shortCode(pact.fingerprint)})
+            </dd>
+            <dt className="font-bold">{t('paperHead', language)}</dt>
+            <dd className="font-mono break-all">{head}</dd>
+            {pact.signature && (
+              <>
+                <dt className="font-bold">{t('paperSigner', language)}</dt>
+                <dd className="font-mono">{pact.signature.keyId}</dd>
+              </>
+            )}
+          </dl>
+          {check && chain.length > 0 && (
+            <p className="mt-2 font-bold">
+              {check.ok
+                ? check.signers.length
+                  ? t('chainOk', language, { n: check.verified, key: check.signers.join(', ') })
+                  : t('chainOkUnsigned', language, { n: check.verified })
+                : t('chainBroken', language, { seq: check.problem?.seq ?? 0, n: check.verified })}
+            </p>
+          )}
+        </section>
+
+        <footer className="border-t border-[#9ea1cf] pt-2 text-[12px]">
+          <p dir="auto">{t('paperDisclaimer', language)}</p>
+          {language !== 'english' && <p className="mt-1 opacity-80">{t('paperDisclaimer', 'english')}</p>}
+          <p className="mt-1">{t('paperPrinted', language, { date: formatTimestamp(new Date().toISOString(), language) })}</p>
+        </footer>
+      </article>
+    </div>
+  )
+}

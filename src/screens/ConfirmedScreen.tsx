@@ -32,6 +32,8 @@ interface ConfirmedScreenProps {
   onStartReal: () => void
   onRenew: () => void
   onDelete: () => void
+  /** Opens this agreement's hisaab (absent for practice runs). */
+  onHisaab?: () => void
 }
 
 const VIA_NAMES: Record<ShareVia, (language: Parameters<typeof t>[1]) => string> = {
@@ -48,7 +50,7 @@ const VERIFY_KEYS: Record<VerifyResult, UiKey> = {
 }
 
 /** After saving (fresh) the first job is getting a copy to the other party; reopened, it is the receipt itself. */
-export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCopySent, onNext, onHome, onStartReal, onRenew, onDelete }: ConfirmedScreenProps) {
+export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCopySent, onNext, onHome, onStartReal, onRenew, onDelete, onHisaab }: ConfirmedScreenProps) {
   const language = useLanguage()
   const { speechRate, announce } = usePrefs()
   const [verify, setVerify] = useState<VerifyResult | null>(null)
@@ -317,6 +319,11 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
       </section>
 
       <div className="flex flex-col gap-3">
+        {onHisaab && (
+          <Button block size="lg" onClick={onHisaab}>
+            <Txt k="hisaabOpen" />
+          </Button>
+        )}
         <Button block variant="secondary" onClick={() => void togglePlayback()} icon={playing ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}>
           {playing ? <Txt k="stop" /> : <Txt k={audioUrl ? 'playRecording' : 'hearTranscript'} />}
         </Button>

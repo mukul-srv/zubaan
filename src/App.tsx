@@ -1,5 +1,6 @@
 import { Languages, Mic, Settings } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { BottomNav, type NavTab } from './components/BottomNav'
 import { Button } from './components/Button'
 import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
@@ -25,6 +26,9 @@ import {
   type MicFailure,
 } from './machine/pactMachine'
 import { AgreeScreen } from './screens/AgreeScreen'
+import { AskScreen } from './screens/AskScreen'
+import { HisaabScreen } from './screens/HisaabScreen'
+import { PaperScreen } from './screens/PaperScreen'
 import { AgreementsScreen } from './screens/AgreementsScreen'
 import { CheckScreen } from './screens/CheckScreen'
 import { ConfirmedScreen } from './screens/ConfirmedScreen'
@@ -40,12 +44,19 @@ import { VoiceTestScreen } from './screens/VoiceTestScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { digestBlob, sealPact } from './services/certificate/seal'
 import { deviceKeys, signFingerprint } from './services/receipt/signing'
-import type { ShareVia } from './services/share/platform'
+import { shareText, type ShareVia } from './services/share/platform'
+import { buildDashboard } from './services/ledger/derive'
+import { buildStatement } from './services/ledger/statement'
+import { buildSampleData } from './services/sample/sampleData'
 import { getSpeechEngine } from './services/speech/recognition'
 import { setCloudVoiceEnabled } from './services/speech/cloudVoice'
 import { speak } from './services/speech/synthesis'
 import { deleteRecording, getRecording } from './services/storage/audioStore'
 import {
+  appendLedger,
+  loadLedger,
+  removeSampleData,
+  saveSampleData,
   clearAllData,
   clearDraft,
   deletePact,
@@ -58,9 +69,9 @@ import {
   savePact,
   updateMeta,
 } from './services/storage/local'
-import type { SealedPact } from './types/pact'
+import type { LedgerEntry, SealedPact } from './types/pact'
 
-type View = 'session' | 'agreements' | 'verify' | 'practice' | 'voicetest'
+type View = 'session' | 'agreements' | 'verify' | 'practice' | 'voicetest' | 'hisaab' | 'paper' | 'ask'
 
 interface SavedDraft {
   v: 1
@@ -83,9 +94,10 @@ function verifyCodeFromHash(): string | null {
   }
 }
 
-/** Every recording a sealed pact owns: the conversation and each consent / enrolment clip. */
-function pactRecordingIds(pact: SealedPact): string[] {
+/** Every recording a sealed pact owns: the conversation, each consent / enrolment clip and each hisaab "haan". */
+function pactRecordingIds(pact: SealedPact, chain: LedgerEntry[] = []): string[] {
   return [
+    ...chain.map((r) => r.confirmedBy?.clipId),
     pact.recordingId,
     pact.consent.worker.voice?.clipId,
     pact.consent.employer.voice?.clipId,
@@ -100,6 +112,9 @@ export default function App() {
   const [pacts, setPacts] = useState<SealedPact[]>(loadPacts)
   const [meta, setMeta] = useState(loadMeta)
   const [deleted, setDeleted] = useState(loadDeleted)
+  const [ledger, setLedger] = useState(loadLedger)
+  /** The agreement shown by the hisaab and paper views. */
+  const [focusId, setFocusId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
   const [initialVerify] = useState(verifyCodeFromHash)
@@ -113,8 +128,10 @@ export default function App() {
   /** Demo route from the URL (#/check, #/done, ...): no gating, jump straight to the screen. */
   const [demoRoute, setDemoRoute] = useState<DemoRoute | null>(() => routeFromHash(window.location.hash))
   const machineRef = useRef(machine)
+  const languageRef = useRef(settings.language)
   const returnToRef = useRef<View>('session')
   useLayoutEffect(() => {
+    languageRef.current = settings.language
     machineRef.current = machine
     returnToRef.current = returnTo
   })
@@ -135,7 +152,28 @@ export default function App() {
       if (!route) return
       setLocked(false)
       setSettingsOpen(route === 'settings')
-      const viewFor: Partial<Record<DemoRoute, View>> = { agreements: 'agreements', verify: 'verify', practice: 'practice', voicetest: 'voicetest' }
+      const viewFor: Partial<Record<DemoRoute, View>> = {
+        agreements: 'agreements',
+        verify: 'verify',
+        practice: 'practice',
+        voicetest: 'voicetest',
+        hisaab: 'hisaab',
+        paper: 'paper',
+        ask: 'ask',
+      }
+      if (route === 'hisaab' || route === 'paper' || route === 'ask' || route === 'dashboard') {
+        // These screens need agreements with a history: add the sample set once if the phone has none.
+        let current = loadPacts()
+        if (!current.length) {
+          const sample = await buildSampleData(languageRef.current)
+          saveSampleData(sample.pacts, sample.ledger)
+          current = loadPacts()
+          setPacts(current)
+          setLedger(loadLedger())
+          setMeta(loadMeta())
+        }
+        setFocusId(current[0]?.id ?? null)
+      }
       setView(viewFor[route] ?? 'session')
       const target = await stateForRoute(route)
       dispatch({ type: 'RESET' })
@@ -269,8 +307,9 @@ export default function App() {
 
   const deleteOne = useCallback(
     (pact: SealedPact) => {
-      for (const id of pactRecordingIds(pact)) void deleteRecording(id)
+      for (const id of pactRecordingIds(pact, loadLedger()[pact.id])) void deleteRecording(id)
       setPacts(deletePact(pact.id))
+      setLedger(loadLedger())
       setDeleted(loadDeleted())
       goHome()
       dispatch({ type: 'NOTIFY', notice: { tone: 'info', title: t('deletedNotice', language, { id: pact.id }), body: '' } })
@@ -279,12 +318,41 @@ export default function App() {
   )
 
   const clearAll = useCallback(() => {
-    for (const pact of loadPacts()) for (const id of pactRecordingIds(pact)) void deleteRecording(id)
+    const chains = loadLedger()
+    for (const pact of loadPacts()) for (const id of pactRecordingIds(pact, chains[pact.id])) void deleteRecording(id)
     clearAllData()
+    setLedger({})
     setPacts([])
     setMeta({})
     setDeleted([])
     setSavedDraft(null)
+  }, [])
+
+  const addSample = useCallback(async () => {
+    const sample = await buildSampleData(language)
+    saveSampleData(sample.pacts, sample.ledger)
+    setPacts(loadPacts())
+    setLedger(loadLedger())
+    setMeta(loadMeta())
+    dispatch({ type: 'NOTIFY', notice: { tone: 'info', title: t('sampleLoaded', language), body: '' } })
+  }, [language])
+
+  const dropSample = useCallback(() => {
+    setPacts(removeSampleData())
+    setLedger(loadLedger())
+    setMeta(loadMeta())
+    setView('session')
+    dispatch({ type: 'NOTIFY', notice: { tone: 'info', title: t('sampleRemoved', language), body: '' } })
+  }, [language])
+
+  const openHisaab = useCallback((pact: SealedPact) => {
+    dispatch({ type: 'RESET' })
+    setFocusId(pact.id)
+    setView('hisaab')
+  }, [])
+
+  const appendRows = useCallback((pactId: string, rows: LedgerEntry[]) => {
+    setLedger(appendLedger(pactId, rows))
   }, [])
 
   const markCopySent = useCallback((id: string, via: ShareVia) => {
@@ -301,6 +369,7 @@ export default function App() {
       const current = machineRef.current.state
       if (settingsOpen) setSettingsOpen(false)
       else if (languageOpen) setLanguageOpen(false)
+      else if (view === 'paper') setView('hisaab')
       else if (view !== 'session') setView('session')
       else if (current.status === 'ENROLL') discardSession()
       else if (current.status === 'LISTENING' || current.status === 'CHECK') setBackConfirm(true)
@@ -337,8 +406,16 @@ export default function App() {
     ...(settings.naturalVoice ? [t('naturalVoiceNote', language)] : []),
   ]
   const privacy = privacyNotes.join(' ')
+  const replacedIds = new Set(pacts.map((p) => p.replaces).filter((id): id is string => !!id))
+  const dashboard = buildDashboard(pacts, ledger, new Date(), replacedIds)
+  const hasSample = pacts.some((p) => meta[p.id]?.sample)
+  const focusPact = focusId ? (pacts.find((p) => p.id === focusId) ?? null) : null
   const confirmedPact = state.status === 'CONFIRMED' ? state.pact : null
   const replacedBy = confirmedPact ? pacts.find((p) => p.replaces === confirmedPact.id)?.id : undefined
+
+  const showNav = !gated && !inSession && view !== 'paper' && view !== 'voicetest'
+  const navTab: NavTab | null =
+    view === 'session' && state.status === 'IDLE' ? 'home' : view === 'agreements' || view === 'hisaab' ? 'agreements' : view === 'ask' ? 'ask' : view === 'verify' ? 'check' : null
 
   let body: React.ReactNode
   if (demoRoute === 'welcome' || (!settings.onboarded && !demoRoute)) {
@@ -351,17 +428,38 @@ export default function App() {
         pacts={pacts}
         meta={meta}
         deleted={deleted}
-        onOpen={(pact) => {
-          setReturnTo('agreements')
-          setView('session')
-          dispatch({ type: 'OPEN_PACT', pact })
-        }}
+        onOpen={(pact) => openHisaab(pact)}
         onStart={() => startMic()}
         onHome={goHome}
       />
     )
+  } else if ((view === 'hisaab' || view === 'paper') && focusPact) {
+    body =
+      view === 'hisaab' ? (
+        <HisaabScreen
+          key={focusPact.id}
+          pact={focusPact}
+          chain={ledger[focusPact.id] ?? []}
+          sample={!!meta[focusPact.id]?.sample}
+          onAppend={(rows) => appendRows(focusPact.id, rows)}
+          onOpenReceipt={() => {
+            setReturnTo('hisaab')
+            setView('session')
+            dispatch({ type: 'OPEN_PACT', pact: focusPact })
+          }}
+          onPaper={() => setView('paper')}
+          onShare={(h) =>
+            void buildStatement(focusPact, ledger[focusPact.id] ?? [], h, focusPact.recordingConsent?.languages?.worker ?? language).then(({ text }) => shareText(text))
+          }
+          onBack={goHome}
+        />
+      ) : (
+        <PaperScreen pact={focusPact} chain={ledger[focusPact.id] ?? []} sample={!!meta[focusPact.id]?.sample} onBack={() => setView('hisaab')} />
+      )
+  } else if (view === 'ask') {
+    body = <AskScreen pacts={pacts} ledger={ledger} replaced={replacedIds} onOpenHisaab={openHisaab} onSample={() => void addSample()} />
   } else if (view === 'verify') {
-    body = <VerifyScreen pacts={pacts} initialCode={initialVerify} onHome={goHome} />
+    body = <VerifyScreen pacts={pacts} ledger={ledger} initialCode={initialVerify} onHome={goHome} />
   } else if (view === 'voicetest') {
     body = <VoiceTestScreen onHome={goHome} />
   } else if (view === 'practice') {
@@ -375,12 +473,16 @@ export default function App() {
             speechSupported={speechSupported}
             pacts={pacts}
             meta={meta}
+            dashboard={dashboard}
+            hasSample={hasSample}
+            onSample={() => void addSample()}
+            onRemoveSample={dropSample}
+            onOpenHisaab={openHisaab}
             deletedCount={deleted.length}
             privacy={privacy}
             resume={resume}
             onRecord={() => startMic()}
             onPractice={() => setView('practice')}
-            onOpenPact={(pact) => dispatch({ type: 'OPEN_PACT', pact })}
             onAllAgreements={() => setView('agreements')}
             onCheckReceipt={() => setView('verify')}
             onResume={() => {
@@ -487,6 +589,7 @@ export default function App() {
             onStartReal={() => startMic()}
             onRenew={() => startMic(state.pact)}
             onDelete={() => deleteOne(state.pact)}
+            onHisaab={state.practice || !pacts.some((p) => p.id === state.pact.id) ? undefined : () => openHisaab(state.pact)}
           />
         )
         break
@@ -501,7 +604,7 @@ export default function App() {
           className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-[#2b2f7a]"
         />
         <div className="sheet mx-auto flex min-h-dvh w-[calc(100%-12px)] max-w-[460px] flex-col gap-5 px-4 pt-[max(2.25rem,calc(var(--safe-area-inset-top,env(safe-area-inset-top))+2.25rem))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
-          <header className="flex flex-wrap items-center gap-2">
+          <header className="no-print flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => (inSession ? setBackConfirm(true) : goHome())}
@@ -546,6 +649,18 @@ export default function App() {
               {body}
             </ErrorBoundary>
           </main>
+          {showNav && (
+            <BottomNav
+              current={navTab}
+              onGo={(tab) => {
+                if (tab === 'home') goHome()
+                else {
+                  dispatch({ type: 'RESET' })
+                  setView(tab === 'check' ? 'verify' : tab)
+                }
+              }}
+            />
+          )}
         </div>
 
         <Announcer message={announcement.screen === screenKey ? announcement.text : ''} />

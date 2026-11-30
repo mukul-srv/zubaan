@@ -148,3 +148,39 @@ body {
     transform: none;
   }
 }
+
+/* Printing the agreement paper: only the page, on white, no pad decoration. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .no-print,
+  .sheet::before {
+    display: none !important;
+  }
+
+  .sheet {
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .paper-page {
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .paper-page tr,
+  .paper-page section {
+    break-inside: avoid;
+  }
+}

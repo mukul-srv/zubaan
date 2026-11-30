@@ -9,7 +9,7 @@ import type { SealedPact } from './types/pact'
 
 export const DEMO_ROUTES = [
   'welcome', 'home', 'enroll', 'listening', 'check', 'agree', 'sealing', 'done', 'receipt',
-  'agreements', 'verify', 'practice', 'settings', 'voicetest',
+  'agreements', 'verify', 'practice', 'settings', 'voicetest', 'hisaab', 'paper', 'ask', 'dashboard',
 ] as const
 export type DemoRoute = (typeof DEMO_ROUTES)[number]
 

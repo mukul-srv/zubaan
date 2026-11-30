@@ -205,3 +205,53 @@ export interface AppSettings {
   /** Speak with a natural Indian voice from the hosted service (sends the spoken sentence over the internet). */
   naturalVoice: boolean
 }
+
+/** What a hisaab (ledger) entry records. */
+export type LedgerKind = 'work' | 'payment' | 'void'
+
+/** Advance = paid before the work it covers; wage = pay for work done. Both reduce what is owed. */
+export type PaymentKind = 'advance' | 'wage'
+
+export type LedgerSource = 'voice' | 'tap' | 'sample'
+
+/** Who confirmed an entry. Each entry is confirmed by the party it counts against. */
+export interface LedgerConfirmation {
+  party: Party
+  method: ConsentMethod
+  /** Voice compared with that party's enrolment at the start of the agreement. */
+  match: VoiceMatchStatus
+  score: number | null
+  heard: string
+  /** The spoken "haan", kept on this phone as proof (deleted with the agreement). */
+  clipId: string | null
+  clipDigest: string | null
+}
+
+/**
+ * One append-only row of an agreement's hisaab. Rows are never edited or removed: a mistake is fixed by a
+ * `void` row pointing at it. Each row stores the previous row's hash (the first row stores the agreement's
+ * fingerprint), so changing or dropping any row breaks the chain from that point on.
+ */
+export interface LedgerEntry {
+  id: string
+  pactId: string
+  seq: number
+  kind: LedgerKind
+  /** When the row was written (ISO). */
+  at: string
+  /** The day the row is about (YYYY-MM-DD, local). */
+  day: string
+  /** work: days (per_day), months (per_month) or share of the job (fixed_job, 1 = done). */
+  units?: number
+  /** payment: rupees. */
+  amount?: number
+  paymentKind?: PaymentKind
+  /** void: id of the row being cancelled. */
+  voids?: string
+  note?: string
+  source: LedgerSource
+  confirmedBy: LedgerConfirmation | null
+  prevHash: string
+  hash: string
+  signature?: ReceiptSignature
+}

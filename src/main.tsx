@@ -19,3 +19,8 @@ async function bootstrap() {
 }
 
 void bootstrap()
+
+// Offline + installable on the web. Not in the native apps (they ship their files) or in test builds.
+if (import.meta.env.PROD && import.meta.env.VITE_E2E !== '1' && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => undefined))
+}

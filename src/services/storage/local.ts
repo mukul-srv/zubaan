@@ -1,11 +1,12 @@
 import { LANGUAGE_IDS } from '../../i18n/languages'
-import type { AppSettings, Language, LlmProvider, SealedPact, UnderstandingMode } from '../../types/pact'
+import type { AppSettings, Language, LedgerEntry, LlmProvider, SealedPact, UnderstandingMode } from '../../types/pact'
 
 const SETTINGS_KEY = 'zubaan.settings.v1'
 const PACTS_KEY = 'zubaan.pacts.v1'
 const META_KEY = 'zubaan.meta.v1'
 const DELETED_KEY = 'zubaan.deleted.v1'
 const DRAFT_KEY = 'zubaan.draft.v1'
+const LEDGER_KEY = 'zubaan.ledger.v1'
 /** Show a backup reminder from this many agreements on; nothing is ever dropped silently. */
 export const BACKUP_REMINDER_AT = 200
 
@@ -112,6 +113,10 @@ export interface DeletedStub {
 export function deletePact(id: string, now = new Date()): SealedPact[] {
   const pacts = loadPacts().filter((p) => p.id !== id)
   writeJson(PACTS_KEY, pacts)
+  // An agreement's hisaab is its own chain, anchored to its fingerprint: it goes with the agreement.
+  const ledger = loadLedger()
+  delete ledger[id]
+  writeJson(LEDGER_KEY, ledger)
   writeJson(DELETED_KEY, [{ id, deletedAt: now.toISOString() }, ...loadDeleted().filter((d) => d.id !== id)])
   return pacts
 }
@@ -125,6 +130,57 @@ export function loadDeleted(): DeletedStub[] {
 export interface PactMeta {
   copySentAt?: string
   copySentVia?: 'whatsapp' | 'telegram' | 'share'
+  /** Made by "Try with sample data": shown with a SAMPLE tag and removed together. */
+  sample?: boolean
+}
+
+/** Every agreement's hisaab rows, by agreement id, oldest first. */
+export function loadLedger(): Record<string, LedgerEntry[]> {
+  const stored = readJson(LEDGER_KEY)
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {}
+  const out: Record<string, LedgerEntry[]> = {}
+  for (const [id, rows] of Object.entries(stored as Record<string, unknown>)) {
+    if (Array.isArray(rows)) out[id] = rows.filter((r): r is LedgerEntry => typeof r?.hash === 'string' && typeof r?.seq === 'number')
+  }
+  return out
+}
+
+/** Appends confirmed rows to one agreement's chain. Rows are never edited; throws when storage is full. */
+export function appendLedger(pactId: string, rows: LedgerEntry[]): Record<string, LedgerEntry[]> {
+  const ledger = loadLedger()
+  const chain = ledger[pactId] ?? []
+  const last = chain[chain.length - 1]
+  if (rows.length && rows[0].prevHash !== (last?.hash ?? rows[0].prevHash)) throw new Error('chainMoved')
+  ledger[pactId] = [...chain, ...rows]
+  if (!writeJson(LEDGER_KEY, ledger)) throw new Error('storageFull')
+  return ledger
+}
+
+/** Removes everything "Try with sample data" added. Returns the remaining agreements. */
+export function removeSampleData(): SealedPact[] {
+  const meta = loadMeta()
+  const sampleIds = new Set(Object.entries(meta).filter(([, m]) => m.sample).map(([id]) => id))
+  const pacts = loadPacts().filter((p) => !sampleIds.has(p.id))
+  writeJson(PACTS_KEY, pacts)
+  const ledger = loadLedger()
+  for (const id of sampleIds) {
+    delete ledger[id]
+    delete meta[id]
+  }
+  writeJson(LEDGER_KEY, ledger)
+  writeJson(META_KEY, meta)
+  return pacts
+}
+
+/** Saves sample agreements, their rows and their SAMPLE tags in one go. */
+export function saveSampleData(pacts: SealedPact[], ledger: Record<string, LedgerEntry[]>): void {
+  const existing = loadPacts().filter((p) => !pacts.some((s) => s.id === p.id))
+  const merged = [...pacts, ...existing].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+  if (!writeJson(PACTS_KEY, merged)) throw new Error('storageFull')
+  writeJson(LEDGER_KEY, { ...loadLedger(), ...ledger })
+  const meta = loadMeta()
+  for (const p of pacts) meta[p.id] = { ...meta[p.id], sample: true }
+  writeJson(META_KEY, meta)
 }
 
 export function loadMeta(): Record<string, PactMeta> {
@@ -163,10 +219,12 @@ export interface Backup {
   pacts: SealedPact[]
   meta: Record<string, PactMeta>
   deleted: DeletedStub[]
+  /** Hisaab rows by agreement id (added after version 1 shipped; optional so older backups still load). */
+  ledger?: Record<string, LedgerEntry[]>
 }
 
 export function exportBackup(now = new Date()): Backup {
-  return { app: 'zubaan', version: 1, exportedAt: now.toISOString(), pacts: loadPacts(), meta: loadMeta(), deleted: loadDeleted() }
+  return { app: 'zubaan', version: 1, exportedAt: now.toISOString(), pacts: loadPacts(), meta: loadMeta(), deleted: loadDeleted(), ledger: loadLedger() }
 }
 
 /** Merges a backup into this phone; existing pacts with the same id are kept. Returns how many were added. */
@@ -179,12 +237,18 @@ export function importBackup(raw: unknown): number {
   const merged = [...current, ...incoming].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
   if (!writeJson(PACTS_KEY, merged)) throw new Error('Phone storage is full')
   if (backup.meta) writeJson(META_KEY, { ...backup.meta, ...loadMeta() })
+  if (backup.ledger && typeof backup.ledger === 'object') {
+    // A chain on this phone is kept over an incoming one; chains for newly added agreements come in whole.
+    const ledger = loadLedger()
+    for (const [id, rows] of Object.entries(backup.ledger)) if (!ledger[id]?.length && Array.isArray(rows)) ledger[id] = rows
+    writeJson(LEDGER_KEY, ledger)
+  }
   return incoming.length
 }
 
 /** Removes every agreement, marker and draft. Recordings are removed by the caller. */
 export function clearAllData(): void {
-  for (const key of [PACTS_KEY, META_KEY, DELETED_KEY, DRAFT_KEY]) {
+  for (const key of [PACTS_KEY, META_KEY, DELETED_KEY, DRAFT_KEY, LEDGER_KEY]) {
     try {
       localStorage.removeItem(key)
     } catch {

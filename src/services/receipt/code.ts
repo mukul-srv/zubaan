@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
-import type { SealedPact } from '../../types/pact'
+import type { LedgerEntry, SealedPact } from '../../types/pact'
+import { verifyChain, type ChainCheck } from '../ledger/chain'
 import { fingerprintPayload, sha256Hex } from '../certificate/seal'
 import { verifySignature } from './signing'
 
@@ -69,7 +70,7 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
   return out
 }
 
-function payloadOf(pact: SealedPact): ReceiptPayload {
+export function payloadOf(pact: SealedPact): ReceiptPayload {
   return {
     id: pact.id,
     contract: pact.contract,
@@ -183,6 +184,10 @@ export async function checkReceipt(text: string, localPacts: SealedPact[]): Prom
   } catch {
     return { status: 'invalid' }
   }
+  return checkPayload(payload, localPacts)
+}
+
+async function checkPayload(payload: ReceiptPayload, localPacts: SealedPact[]): Promise<ReceiptCheck> {
   let status: 'intact' | 'altered'
   try {
     status = (await sha256Hex(fingerprintPayload(payload))) === payload.fingerprint ? 'intact' : 'altered'
@@ -202,6 +207,60 @@ export async function checkReceipt(text: string, localPacts: SealedPact[]): Prom
     keyId: payload.signature?.keyId ?? null,
     sameSignerConflict,
   }
+}
+
+const STATEMENT = 'ZBH1.'
+const STATEMENT_TOKEN = /ZBH1\.[A-Za-z0-9_-]+/
+
+/** An account statement: the agreement's receipt plus every hisaab row, so the whole chain can be re-walked. */
+export interface StatementPayload {
+  v: 1
+  receipt: ReceiptPayload
+  rows: LedgerEntry[]
+}
+
+export async function encodeStatement(pact: SealedPact, rows: LedgerEntry[]): Promise<string> {
+  const json = new TextEncoder().encode(JSON.stringify({ v: 1, receipt: payloadOf(pact), rows } satisfies StatementPayload))
+  if (typeof CompressionStream === 'undefined') throw new ReceiptCodeError()
+  return STATEMENT + toBase64Url(await pipe(json, new CompressionStream('deflate-raw')))
+}
+
+export function hasStatementCode(text: string): boolean {
+  return STATEMENT_TOKEN.test(text ?? '')
+}
+
+const looksLikeRow = (r: unknown): r is LedgerEntry =>
+  isObject(r) && isStr(r.id) && isStr(r.hash) && isStr(r.prevHash) && typeof r.seq === 'number' && isStr(r.kind) && isStr(r.day)
+
+export type StatementCheck =
+  | { status: 'invalid' }
+  | { status: 'checked'; receipt: Exclude<ReceiptCheck, { status: 'invalid' }>; rows: LedgerEntry[]; chain: ChainCheck; local: 'same' | 'longer-here' | 'differs' | 'not-found' }
+
+/** Checks a statement: the receipt (fingerprint + signature) and every row of the chain anchored to it. */
+export async function checkStatement(text: string, localPacts: SealedPact[], localLedger: Record<string, LedgerEntry[]>): Promise<StatementCheck> {
+  const token = STATEMENT_TOKEN.exec(text ?? '')?.[0]
+  if (!token || typeof DecompressionStream === 'undefined') return { status: 'invalid' }
+  let parsed: unknown
+  try {
+    const bytes = await pipe(fromBase64Url(token.slice(STATEMENT.length)), new DecompressionStream('deflate-raw'))
+    parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+  } catch {
+    return { status: 'invalid' }
+  }
+  if (!isObject(parsed) || parsed.v !== 1 || !looksLikePayload(parsed.receipt) || !Array.isArray(parsed.rows) || !parsed.rows.every(looksLikeRow)) {
+    return { status: 'invalid' }
+  }
+  const receipt = await checkPayload(parsed.receipt, localPacts)
+  if (receipt.status === 'invalid') return { status: 'invalid' }
+  const rows = parsed.rows as LedgerEntry[]
+  const chain = await verifyChain(parsed.receipt.fingerprint, rows)
+  const mine = localLedger[parsed.receipt.id]
+  let local: 'same' | 'longer-here' | 'differs' | 'not-found' = 'not-found'
+  if (mine) {
+    const prefix = rows.every((r, i) => mine[i]?.hash === r.hash)
+    local = prefix ? (mine.length === rows.length ? 'same' : 'longer-here') : 'differs'
+  }
+  return { status: 'checked', receipt, rows, chain, local }
 }
 
 /** First 12 hex characters, upper-cased, e.g. AB12-CD34-EF56. */
