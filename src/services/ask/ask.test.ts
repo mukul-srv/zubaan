@@ -102,7 +102,7 @@ describe('Ask Zubaan', () => {
     // Sunita: 1 month 9000 earned, 11000 paid → 2000 ahead. Imran: job not done, 4000 ahead.
     expect(answerQuestion('Sunita ka baaki', pacts, ledger, 'english', now).text).toBe('Sunita has been paid ₹2,000 ahead; nothing is due now.')
     expect(answerQuestion('kitna baaki hai', pacts, ledger, 'english', now).text).toBe('₹1,000 is due in total: Ramesh ₹1,000.')
-    expect(answerQuestion('is hafte kitna kaam hua', pacts, ledger, 'english', now).text).toBe('2.5 days of work were recorded this week.')
+    expect(answerQuestion('is hafte kitna kaam hua', pacts, ledger, 'english', now).text).toBe('2.5 day(s) of work were recorded this week.')
     const next = answerQuestion('agla paisa kab', pacts, ledger, 'english', now)
     expect(next.text).toContain('Ramesh')
     expect(next.text).toContain('Sat')
