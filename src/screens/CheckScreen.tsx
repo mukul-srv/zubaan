@@ -107,7 +107,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
         <Txt k="checkTitle" />
       </ScreenHeading>
       {source === 'demo' && (
-        <p className="text-base font-semibold">
+        <p className="text-base font-medium">
           <Txt k="practiceBanner" />
         </p>
       )}
@@ -119,7 +119,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
         <h2 id="readback-heading" className="sr-only">
           <Txt k="hear" />
         </h2>
-        <p className="text-xl leading-relaxed font-semibold">{readback}</p>
+        <p className="text-xl leading-relaxed font-medium">{readback}</p>
         {isSynthesisSupported() && partyLanguages.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {partyLanguages.map((lang) => (
@@ -148,7 +148,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
 
       {renewOf && (
         <section aria-labelledby="diff-heading">
-          <h2 id="diff-heading" className="text-lg font-bold">
+          <h2 id="diff-heading" className="text-lg font-medium">
             <Txt k="renewDiff" vars={{ id: renewOf.id }} />
           </h2>
           <ul className="flex flex-col gap-1">
@@ -167,7 +167,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
 
       {amountConflict && (
         <section aria-labelledby="conflict-heading" role="group" className="flex flex-col gap-3">
-          <h2 id="conflict-heading" className="text-xl font-bold">
+          <h2 id="conflict-heading" className="text-xl font-medium">
             <Txt k="conflictTitle" />
           </h2>
           <p className="text-lg">
@@ -196,13 +196,13 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
       )}
 
       {wageLooksHigh && (
-        <p role="note" className="text-lg font-semibold">
+        <p role="note" className="text-lg font-medium">
           <Txt k="wageHigh" vars={{ amount: formatRate(draft.rate_amount, draft.rate_unit, language) ?? '' }} />
         </p>
       )}
 
       {advanceMentioned && (
-        <p role="note" className="text-lg font-semibold">
+        <p role="note" className="text-lg font-medium">
           <Txt k="advanceMentioned" />
         </p>
       )}
@@ -214,7 +214,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
       )}
 
       <details>
-        <summary className="min-h-12 cursor-pointer text-lg font-semibold">
+        <summary className="min-h-12 cursor-pointer text-lg font-medium">
           <Txt k="fullConversation" />
         </summary>
         <p className="mt-3 text-base leading-relaxed whitespace-pre-wrap">{draft.raw_transcript || '—'}</p>
@@ -227,7 +227,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-lg flex-col gap-2 bg-slate-900 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {!ready && (
-          <p id="why-locked" className="text-base font-semibold">
+          <p id="why-locked" className="text-base font-medium">
             <Txt k="whyLocked" vars={{ f: blockers.join(', ') }} />
           </p>
         )}

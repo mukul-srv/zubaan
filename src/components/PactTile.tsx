@@ -21,11 +21,11 @@ export function PactTile({ pact, meta, replacedBy, onOpen }: { pact: SealedPact;
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-16 w-full flex-wrap items-center gap-3 rounded-2xl border-2 border-slate-700 bg-slate-800/60 p-4 text-left hover:border-amber-400"
+      className="flex min-h-16 w-full flex-wrap items-center gap-3 rounded-3xl bg-slate-950 p-4 text-left hover:bg-slate-800"
     >
       <TradeIcon trade={pact.contract.trade} className="size-9" />
       <span className="min-w-0 flex-1 basis-40 [overflow-wrap:break-word]">
-        <span className="block text-lg font-bold">
+        <span className="block text-lg font-medium">
           {worker}
           {pact.contract.employer_name ? ` ↔ ${pact.contract.employer_name}` : ''} · {pact.contract.trade}
         </span>

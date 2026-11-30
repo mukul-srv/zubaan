@@ -9,7 +9,6 @@ interface ListeningPillProps {
   elapsedMs: number
   readLevel: (() => number) | null
   active: boolean
-  lastWords: string
   endingIn: number | null
   expanded: boolean
   finishing: boolean
@@ -24,13 +23,12 @@ function clock(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-/** Floating, Wispr-Flow-style capsule: cancel · live voice bars · done. */
+/** Floating bottom bar: cancel · live voice bars · done. */
 export function ListeningPill({
   badge,
   elapsedMs,
   readLevel,
   active,
-  lastWords,
   endingIn,
   expanded,
   finishing,
@@ -52,63 +50,58 @@ export function ListeningPill({
       role="region"
       aria-label={t('listeningTitle', language)}
     >
-      {!expanded && lastWords && endingIn === null && (
-        <p aria-hidden className="pointer-events-none max-w-[22rem] truncate rounded-full bg-black/70 px-4 py-1.5 text-base text-white/80 backdrop-blur">
-          {lastWords}
-        </p>
-      )}
-
       {endingIn !== null && (
-        <div role="status" className="pointer-events-auto flex items-center gap-2 rounded-full bg-white px-2 py-1.5 pl-4 text-black shadow-xl">
-          <span className="text-base font-semibold">{over.primary}</span>
-          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-black text-base font-bold text-white tabular-nums">{endingIn}</span>
+        <div role="status" className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950 px-2 py-1.5 pl-5 text-slate-50">
+          <span className="text-base">{over.primary}</span>
+          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-slate-50 font-mono text-base text-slate-950 tabular-nums">{endingIn}</span>
           <button
             type="button"
             onClick={onKeepListening}
-            className="min-h-12 rounded-full bg-amber-400 px-4 text-base font-bold text-slate-900"
+            className="min-h-12 rounded-full border-[1.5px] border-slate-50 bg-amber-400 px-4 font-mono text-base lowercase text-slate-50"
           >
             {keep.primary}
           </button>
         </div>
       )}
 
-      <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-black p-1.5 shadow-2xl ring-1 shadow-black/70 ring-white/15">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={finishing}
-          className="flex min-h-14 items-center gap-1 rounded-full px-3 text-base text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-40"
-        >
-          <X className="size-5" strokeWidth={2.5} aria-hidden />
-          {discardLabel}
-        </button>
-
+      <div className="pointer-events-auto flex w-full max-w-md flex-col items-center gap-1 rounded-[2rem] bg-slate-900/90 p-1.5 backdrop-blur">
         <button
           type="button"
           onClick={onToggleExpanded}
           aria-expanded={expanded}
           aria-label={toggleLabel}
-          className="flex min-h-12 items-center gap-2 rounded-full px-2 hover:bg-white/5"
+          className="flex min-h-12 items-center gap-3 rounded-full px-4 hover:bg-slate-800"
         >
-          <span className="flex items-center gap-1 text-base font-bold tracking-wider text-rose-400">
+          <span className="flex items-center gap-1.5 font-mono text-base lowercase text-rose-400">
             <span className={`size-1.5 rounded-full bg-rose-500 ${active ? 'animate-pulse' : 'opacity-40'}`} aria-hidden />
             {badge}
           </span>
-          <Waveform readLevel={readLevel} active={active} bars={12} color="#ffffff" className="h-7 w-16" />
-          <span className="w-12 text-right font-mono text-base text-white/80 tabular-nums" aria-hidden>
+          <Waveform readLevel={readLevel} active={active} bars={10} color="#6f6dbd" className="h-6 w-12" />
+          <span className="font-mono text-base text-slate-300 tabular-nums" aria-hidden>
             {clock(elapsedMs)}
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={onFinish}
-          disabled={finishing}
-          className="ml-4 flex min-h-14 items-center gap-1 rounded-full bg-amber-400 px-4 text-base font-bold text-slate-900 hover:bg-amber-300 disabled:opacity-60"
-        >
-          {finishing ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Check className="size-6" strokeWidth={3} aria-hidden />}
-          {doneLabel}
-        </button>
+        <div className="flex w-full items-stretch gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={finishing}
+            className="flex min-h-14 items-center justify-center gap-1.5 rounded-full bg-slate-800 px-5 whitespace-nowrap font-mono text-base lowercase text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+          >
+            <X className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            {discardLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onFinish}
+            disabled={finishing}
+            className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-slate-50 bg-amber-400 px-5 font-mono text-base lowercase text-slate-50 hover:bg-amber-300 disabled:opacity-60"
+          >
+            {finishing ? <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden /> : <Check className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />}
+            {doneLabel}
+          </button>
+        </div>
       </div>
     </div>
   )

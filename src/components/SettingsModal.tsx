@@ -75,10 +75,10 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
     >
       <div className="flex flex-col gap-6 p-5 pb-[max(1.25rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
         <header className="flex items-center justify-between">
-          <h2 id="settings-title" className="text-2xl font-bold">
+          <h2 id="settings-title" className="text-2xl font-medium">
             <Txt k="settings" />
           </h2>
-          <button type="button" onClick={onClose} className="grid size-12 place-items-center rounded-xl hover:bg-slate-800" aria-label={t('close', language)}>
+          <button type="button" onClick={onClose} className="grid size-12 place-items-center rounded-2xl hover:bg-slate-800" aria-label={t('close', language)}>
             <X className="size-6" aria-hidden />
           </button>
         </header>
@@ -87,11 +87,11 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
         </p>
 
         <section aria-labelledby="basic-heading" className="flex flex-col gap-4">
-          <h3 id="basic-heading" className="text-xl font-bold">
+          <h3 id="basic-heading" className="text-xl font-medium">
             <Txt k="basic" />
           </h3>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-lg font-bold">
+            <legend className="mb-2 text-lg font-medium">
               <Txt k="chooseLanguage" />
             </legend>
             <LanguageToggle value={settings.language} onChange={(l) => onSave({ language: l })} />
@@ -107,7 +107,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
           </label>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-lg font-bold">
+            <legend className="mb-2 text-lg font-medium">
               <Txt k="voiceSpeed" />
             </legend>
             <div className="grid grid-cols-3 gap-2">
@@ -131,7 +131,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
           </label>
 
           <div className="flex flex-col gap-2">
-            <h4 className="text-lg font-bold">
+            <h4 className="text-lg font-medium">
               <Txt k="appLock" />
             </h4>
             {settings.pinHash ? (
@@ -162,7 +162,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     aria-invalid={pinError}
                     aria-describedby={pinError ? 'current-pin-error' : undefined}
                     onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
-                    className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                    className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 text-lg"
                   />
                   {pinError && (
                     <p id="current-pin-error" role="alert" className="text-base">
@@ -202,7 +202,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                   autoComplete="new-password"
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                  className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 text-lg"
                 />
                 <label htmlFor="new-pin-2" className="text-base">
                   <Txt k="pinConfirm" />
@@ -220,7 +220,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     setPin2(e.target.value.replace(/[^0-9]/g, ''))
                     setPinError(false)
                   }}
-                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                  className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 text-lg"
                 />
                 <p id="pin-help" role={pinError ? 'alert' : undefined} className="text-base">
                   {pinError ? <Txt k="pinMismatch" /> : <Txt k="pinForget" />}
@@ -235,7 +235,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
         </section>
 
         <details>
-          <summary className="min-h-12 cursor-pointer text-xl font-bold">
+          <summary className="min-h-12 cursor-pointer text-xl font-medium">
             <Txt k="advanced" />
           </summary>
           <div className="mt-4 flex flex-col gap-6">
@@ -246,7 +246,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
             </Button>
 
             <fieldset className="flex flex-col gap-3" disabled={settings.understandingMode === 'basic'}>
-              <legend className="mb-2 text-lg font-bold">
+              <legend className="mb-2 text-lg font-medium">
                 <Txt k="cloudOptional" />
               </legend>
               {PROVIDERS.map((p) => (
@@ -266,7 +266,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
 
             {keyField && (
               <div className="flex flex-col gap-2">
-                <label htmlFor="api-key" className="flex items-center gap-2 text-lg font-bold">
+                <label htmlFor="api-key" className="flex items-center gap-2 text-lg font-medium">
                   <KeyRound className="size-5" aria-hidden />
                   API key
                 </label>
@@ -278,7 +278,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                   value={settings[keyField]}
                   onChange={(e) => onSave({ [keyField]: e.target.value })}
                   aria-describedby="api-key-status"
-                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 font-mono text-base"
+                  className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 font-mono text-base"
                 />
                 <p id="api-key-status" className="text-base">
                   {keySet ? <Txt k="keySet" /> : <Txt k="keyNotSet" />}
@@ -296,7 +296,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
               <p id="backup-warn" className="text-base">
                 <Txt k="backupWarn" />
               </p>
-              <label className="flex flex-col gap-1 text-base font-semibold">
+              <label className="flex flex-col gap-1 text-base font-medium">
                 <Txt k="restore" />
                 <input
                   type="file"
@@ -322,7 +322,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
             </div>
 
             <div className="flex flex-col gap-2">
-              <label htmlFor="delete-all" className="text-lg font-bold">
+              <label htmlFor="delete-all" className="text-lg font-medium">
                 <Txt k="deleteAll" />
               </label>
               <p id="delete-all-help" className="text-base">
@@ -334,7 +334,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                 onChange={(e) => setDeleteText(e.target.value)}
                 aria-describedby="delete-all-help"
                 autoComplete="off"
-                className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 text-lg"
               />
               {settings.pinHash && (
                 <>
@@ -349,7 +349,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     autoComplete="off"
                     value={deletePin}
                     onChange={(e) => setDeletePin(e.target.value.replace(/\D/g, ''))}
-                    className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                    className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 text-lg"
                   />
                 </>
               )}

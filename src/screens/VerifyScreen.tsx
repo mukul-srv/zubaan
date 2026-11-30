@@ -84,7 +84,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
           void run(text)
         }}
       >
-        <label htmlFor="receipt-text" className="text-base font-semibold">
+        <label htmlFor="receipt-text" className="text-base font-medium">
           <Txt k="pasteLabel" />
         </label>
         <textarea
@@ -92,7 +92,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
           rows={5}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="rounded-2xl border-2 border-slate-600 bg-slate-950 p-3 text-base"
+          className="rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none p-3 text-base"
         />
         <Button size="lg" block type="submit" disabled={!text.trim()}>
           <Txt k="check" />
@@ -100,7 +100,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
       </form>
 
       {canScanQr() ? (
-        <label className="flex flex-col gap-1 text-base font-semibold">
+        <label className="flex flex-col gap-1 text-base font-medium">
           <Txt k="choosePhoto" />
           <input
             type="file"
@@ -130,7 +130,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
       )}
 
       {shortResult && (
-        <p role="status" className="text-lg font-semibold">
+        <p role="status" className="text-lg font-medium">
           {shortResult.id ? <Txt k="shortFound" vars={{ id: shortResult.id }} /> : <Txt k="shortNotFound" />}
         </p>
       )}
@@ -138,11 +138,11 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
       {result && (
         <section aria-labelledby="result-heading" className="flex flex-col gap-2">
           {result.status !== 'invalid' && result.local === 'different' && (
-            <p role="alert" className="text-xl font-bold">
+            <p role="alert" className="text-xl font-medium">
               ⚠ <Txt k="checkLocalDifferent" />
             </p>
           )}
-          <h2 id="result-heading" className="text-xl font-bold">
+          <h2 id="result-heading" className="text-xl font-medium">
             {result.status === 'intact' && result.signed === 'valid' ? '✓ ' : '⚠ '}
             {result.status === 'intact' && result.signed === 'valid' ? (
               <Txt k="signedBy" vars={{ key: result.keyId ?? '' }} />
@@ -155,12 +155,12 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
           {result.status !== 'invalid' && (
             <>
               {result.local !== 'different' && (
-                <p className="text-lg font-semibold">
+                <p className="text-lg font-medium">
                   <Txt k={LOCAL_KEYS[result.local]} />
                 </p>
               )}
               {messageMismatch(text, result.payload.contract.rate_amount) && (
-                <p role="alert" className="text-lg font-semibold">
+                <p role="alert" className="text-lg font-medium">
                   {t('messageMismatch', language, { amount: messageMismatch(text, result.payload.contract.rate_amount)! })}
                 </p>
               )}
@@ -169,7 +169,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
               </p>
               <dl className="flex flex-col gap-1 text-lg">
                 <div>
-                  <dt className="inline font-semibold">{t('receiptTitle', language, { id: '' }).trim()}</dt>
+                  <dt className="inline font-medium">{t('receiptTitle', language, { id: '' }).trim()}</dt>
                   <dd className="inline">{result.payload.id} · {formatTimestamp(result.payload.createdAt, language)}</dd>
                 </div>
                 {(
@@ -184,7 +184,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
                   ] as const
                 ).map(([field, value]) => (
                   <div key={field}>
-                    <dt className="inline font-semibold">{fieldLabel(field, language)}: </dt>
+                    <dt className="inline font-medium">{fieldLabel(field, language)}: </dt>
                     <dd className="inline">{value}</dd>
                   </div>
                 ))}

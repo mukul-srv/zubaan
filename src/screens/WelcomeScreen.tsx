@@ -39,7 +39,7 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
 
       {step === 1 && (
         <section aria-labelledby="lang-heading" className="flex flex-col gap-4">
-          <h2 id="lang-heading" className="text-xl font-bold">
+          <h2 id="lang-heading" className="text-xl font-medium">
             <Txt k="chooseLanguage" />
           </h2>
           <LanguageToggle value={language} onChange={onLanguage} />
@@ -51,7 +51,7 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
 
       {step === 2 && (
         <section aria-labelledby="how-heading" className="flex flex-col gap-4">
-          <h2 id="how-heading" ref={stepHeading} tabIndex={-1} className="text-xl font-bold outline-none">
+          <h2 id="how-heading" ref={stepHeading} tabIndex={-1} className="text-xl font-medium outline-none">
             <Txt k="welcomeHow" />
           </h2>
           <ol className="flex list-decimal flex-col gap-3 pl-6 text-lg">
@@ -71,7 +71,7 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
 
       {step === 3 && (
         <section aria-labelledby="mic-heading" className="flex flex-col gap-4">
-          <h2 id="mic-heading" ref={stepHeading} tabIndex={-1} className="text-xl font-bold outline-none">
+          <h2 id="mic-heading" ref={stepHeading} tabIndex={-1} className="text-xl font-medium outline-none">
             <Txt k="allowMic" />
           </h2>
           <p className="text-lg">

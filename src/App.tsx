@@ -1,4 +1,4 @@
-import { Languages, Mic, Settings } from 'lucide-react'
+import { Languages, Settings } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Button } from './components/Button'
 import { LanguageToggle } from './components/LanguageToggle'
@@ -469,43 +469,46 @@ export default function App() {
           aria-hidden
           className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-slate-900"
         />
-        <div className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 pt-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
-          <header className="flex flex-wrap items-center gap-2">
+        <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 pt-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
+          <header className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+            <div className="flex justify-start">
+              {!gated && (
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  disabled={busy}
+                  className="grid size-12 place-items-center rounded-full bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                >
+                  <Settings className="size-5" strokeWidth={1.75} aria-hidden />
+                  <span className="sr-only">
+                    <Txt k="settings" />
+                  </span>
+                </button>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => (inSession ? setBackConfirm(true) : goHome())}
               disabled={busy || gated}
-              className="flex min-h-12 shrink-0 grow items-center gap-3 text-left"
+              className="min-h-12 px-2 font-serif text-2xl leading-none font-medium tracking-tight italic"
               aria-label={`Zubaan — ${t('home', language)}`}
             >
-              <span className="grid size-12 place-items-center rounded-2xl bg-amber-400 text-slate-900">
-                <Mic className="size-7" strokeWidth={2.5} aria-hidden />
-              </span>
-              <span className="text-2xl font-black tracking-tight text-amber-400">Zubaan</span>
+              zubaan
             </button>
-            {!gated && (
-              <>
-            <button
-              type="button"
-              onClick={() => setLanguageOpen(true)}
-              disabled={inSession}
-              className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-slate-700 px-3 text-slate-200 disabled:opacity-40"
-              aria-label={`${t('languageButton', language)}: ${languageInfo(language).native}`}
-            >
-              <Languages className="size-5" aria-hidden />
-              <span lang={languageInfo(language).bcp47}>{languageInfo(language).native}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              disabled={busy}
-              className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-slate-700 px-3 text-slate-200 disabled:opacity-40"
-            >
-              <Settings className="size-5" aria-hidden />
-              <Txt k="settings" />
-            </button>
-              </>
-            )}
+            <div className="flex justify-end">
+              {!gated && (
+                <button
+                  type="button"
+                  onClick={() => setLanguageOpen(true)}
+                  disabled={inSession}
+                  className="flex min-h-12 items-center gap-2 rounded-full bg-slate-800 px-3.5 font-mono text-base lowercase text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                  aria-label={`${t('languageButton', language)}: ${languageInfo(language).native}`}
+                >
+                  <Languages className="size-4" strokeWidth={1.75} aria-hidden />
+                  <span lang={languageInfo(language).bcp47}>{languageInfo(language).native}</span>
+                </button>
+              )}
+            </div>
           </header>
 
           {notice && <NoticeBanner notice={notice} onDismiss={() => dispatch({ type: 'DISMISS_NOTICE' })} />}
@@ -573,7 +576,7 @@ function LanguageDialog({ onPick, onClose }: { onPick: (language: SealedPact['la
       {(language) => (
         <dialog ref={ref} onClose={onClose} aria-labelledby="language-title" className="m-auto w-full max-w-md bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70">
           <div className="flex flex-col gap-4 p-5">
-            <h2 id="language-title" className="text-xl font-bold">
+            <h2 id="language-title" className="text-xl font-medium">
               <Txt k="chooseLanguage" />
             </h2>
             <LanguageToggle value={language} onChange={onPick} />

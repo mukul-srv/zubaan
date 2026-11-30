@@ -11,20 +11,20 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-amber-400 text-slate-900 hover:bg-amber-300 active:bg-amber-500 disabled:bg-slate-700 disabled:text-slate-400',
+  primary: 'bg-amber-400 text-slate-50 border-[1.5px] border-slate-50 hover:bg-amber-300 active:bg-amber-500 disabled:border-slate-600 disabled:bg-slate-800 disabled:text-slate-400',
   secondary:
-    'bg-slate-800 text-slate-50 border-2 border-slate-600 hover:border-amber-400 active:bg-slate-700 disabled:opacity-50',
+    'bg-slate-800 text-slate-50 hover:bg-slate-700 active:bg-slate-700 disabled:opacity-50',
   ghost: 'bg-transparent text-slate-200 hover:bg-slate-800 active:bg-slate-700 disabled:opacity-50',
-  success: 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-50',
-  danger: 'bg-transparent text-rose-300 border-2 border-rose-400/60 hover:bg-rose-500/10 disabled:opacity-50',
+  success: 'bg-amber-400 text-slate-50 border-[1.5px] border-slate-50 hover:bg-amber-300 active:bg-amber-500 disabled:opacity-50',
+  danger: 'bg-slate-800 text-rose-300 hover:bg-rose-950 disabled:opacity-50',
 }
 
 export function Button({ variant = 'primary', icon, block = false, size = 'md', className = '', children, type, ...rest }: ButtonProps) {
-  const sizing = size === 'lg' ? 'min-h-16 px-6 text-lg' : 'min-h-12 px-4 text-base'
+  const sizing = size === 'lg' ? 'min-h-16 px-7 text-base' : 'min-h-12 px-5 text-base'
   return (
     <button
       type={type ?? 'button'}
-      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-300 disabled:cursor-not-allowed ${sizing} ${VARIANTS[variant]} ${block ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2.5 rounded-full font-mono font-normal tracking-tight lowercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-50 disabled:cursor-not-allowed ${sizing} ${VARIANTS[variant]} ${block ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {icon}

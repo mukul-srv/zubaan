@@ -74,7 +74,7 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
       ) : (
         <>
           <div className="flex flex-col gap-1">
-            <label htmlFor="agreement-search" className="text-base font-semibold">
+            <label htmlFor="agreement-search" className="text-base font-medium">
               <Txt k="search" />
             </label>
             <input
@@ -82,7 +82,7 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+              className="min-h-14 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-4 text-lg"
             />
           </div>
           <label className="flex min-h-12 items-center gap-3 text-lg">
@@ -99,7 +99,7 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
           )}
           {groups.map(([name, items]) => (
             <section key={name || 'all'} aria-label={name || t('agreementsTitle', language)} className="flex flex-col gap-3">
-              {name && <h2 className="text-lg font-bold">{name}</h2>}
+              {name && <h2 className="text-lg font-medium">{name}</h2>}
               <ul className="flex flex-col gap-3">
                 {items.map((p) => (
                   <li key={p.id}>
@@ -114,7 +114,7 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
 
       {deleted.length > 0 && (
         <section aria-labelledby="deleted-heading">
-          <h2 id="deleted-heading" className="text-lg font-bold">
+          <h2 id="deleted-heading" className="text-lg font-medium">
             <Txt k="deletedHeading" />
           </h2>
           <ul className="flex flex-col gap-1 text-base">

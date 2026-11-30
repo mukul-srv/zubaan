@@ -65,7 +65,7 @@ export function EditableField({
   }
 
   return (
-    <div className={`rounded-2xl ${missing ? 'border-2 border-dashed border-amber-600 bg-amber-200/80' : ''}`}>
+    <div className={`rounded-2xl ${missing ? 'border-[1.5px] border-dashed border-amber-600 bg-amber-200/80' : ''}`}>
       {!editing ? (
         <div className="flex items-center">
         <button
@@ -79,18 +79,18 @@ export function EditableField({
         <button ref={rowButton} type="button" onClick={open} className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left">
           {icon}
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold tracking-wide text-amber-800 uppercase">
+            <span className="block font-mono text-sm lowercase text-slate-400">
               {lbl.primary}
 {showEnglish && lbl.secondary ? ` / ${lbl.secondary}` : ''}
               {mandatory && missing && <span className="ml-1 text-rose-700">*</span>}
             </span>
             {missing ? (
-              <span className="block text-lg font-bold text-amber-900 italic">{notSaid}</span>
+              <span className="block text-lg font-medium text-amber-900 italic">{notSaid}</span>
             ) : (
-              <span className="block text-xl font-bold break-words text-stone-900">{display}</span>
+              <span className="block text-xl font-medium break-words text-stone-900">{display}</span>
             )}
           </span>
-          <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${missing ? 'bg-amber-500 text-stone-900' : 'text-stone-500'}`}>
+          <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${missing ? 'bg-amber-500 text-stone-900' : 'text-stone-500'}`}>
             <Pencil className="size-5" aria-hidden />
             <span className="sr-only">{t('change', language)}</span>
           </span>
@@ -98,7 +98,7 @@ export function EditableField({
         </div>
       ) : (
         <div className="flex flex-col gap-3 rounded-2xl bg-white/70 p-3">
-          <label htmlFor={id} className="text-sm font-bold tracking-wide text-amber-800 uppercase">
+          <label htmlFor={id} className="font-mono text-sm lowercase text-slate-400">
             {lbl.primary}
 {showEnglish && lbl.secondary ? ` / ${lbl.secondary}` : ''}
           </label>
@@ -126,13 +126,13 @@ export function EditableField({
                       close()
                     }
                   }}
-                  className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-400 bg-white px-3 text-lg font-semibold text-stone-900 focus:border-amber-600 focus:outline-none"
+                  className="min-h-12 min-w-0 flex-1 rounded-full border-[1.5px] border-transparent bg-slate-800 px-3 text-lg font-medium text-stone-900 focus:border-amber-600 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => commit(value)}
                   disabled={!validate(value)}
-                  className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white disabled:opacity-40"
+                  className="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-600 text-white disabled:opacity-40"
                   aria-label={t('save', language)}
                 >
                   <Check className="size-6" />
@@ -140,14 +140,14 @@ export function EditableField({
                 <button
                   type="button"
                   onClick={close}
-                  className="grid size-12 shrink-0 place-items-center rounded-xl bg-stone-300 text-stone-800"
+                  className="grid size-12 shrink-0 place-items-center rounded-2xl bg-stone-300 text-stone-800"
                   aria-label={t('cancel', language)}
                 >
                   <X className="size-6" />
                 </button>
               </div>
               {!validate(value) && (
-                <p id={`${id}-error`} className="text-base font-semibold">
+                <p id={`${id}-error`} className="text-base font-medium">
                   {t(inputMode === 'numeric' ? 'invalidAmount' : 'required', language)}
                 </p>
               )}
@@ -158,7 +158,7 @@ export function EditableField({
                       key={s}
                       type="button"
                       onClick={() => commit(s)}
-                      className="min-h-12 rounded-full border-2 border-amber-600/60 bg-amber-100 px-4 text-base font-semibold text-stone-800 hover:bg-amber-200"
+                      className="min-h-12 rounded-full border-0 bg-amber-100 px-4 text-base font-medium text-stone-800 hover:bg-amber-200"
                     >
                       {s}
                     </button>

@@ -27,7 +27,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
     const language = this.context
     return (
       <div role="alert" className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold">{t('errorTitle', language)}</h1>
+        <h1 className="text-2xl font-medium">{t('errorTitle', language)}</h1>
         <p className="text-lg">{t('errorBody', language)}</p>
         <Button
           size="lg"

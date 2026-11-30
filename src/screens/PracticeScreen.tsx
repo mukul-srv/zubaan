@@ -12,7 +12,7 @@ export function PracticeScreen({ onPick, onHome }: { onPick: (id: PresetId) => v
       <ScreenHeading>
         <Txt k="practice" />
       </ScreenHeading>
-      <p className="text-lg font-semibold">
+      <p className="text-lg font-medium">
         <Txt k="practiceBanner" />
       </p>
       <ul className="flex flex-col gap-3">

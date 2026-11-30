@@ -147,7 +147,7 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
         <Txt k="enrollTitle" />
       </ScreenHeading>
       {renewOfId && (
-        <p role="note" className="text-lg font-semibold">
+        <p role="note" className="text-lg font-medium">
           <Txt k="renewBanner" vars={{ id: renewOfId }} />
         </p>
       )}
@@ -174,15 +174,15 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
         // The party whose turn it is reads and hears everything below in their own language.
         <LanguageContext.Provider value={turnLang}>
           <section aria-labelledby="turn-heading" lang={languageInfo(turnLang).bcp47} className="flex flex-col gap-3">
-            <h2 id="turn-heading" ref={turnHeading} tabIndex={-1} className="text-xl font-bold outline-none">
+            <h2 id="turn-heading" ref={turnHeading} tabIndex={-1} className="text-xl font-medium outline-none">
               <Txt k="enrollTurn" vars={{ party: label(current, turnLang) }} />
             </h2>
-            <label className="flex flex-col gap-1 text-base font-semibold">
+            <label className="flex flex-col gap-1 text-base font-medium">
               <Txt k="partyLanguage" vars={{ party: label(current, turnLang) }} />
               <select
                 value={turnLang}
                 onChange={(e) => setLangs((l) => ({ ...l, [current]: e.target.value as Language }))}
-                className="min-h-12 rounded-2xl border-2 border-slate-600 bg-slate-950 px-3 text-lg"
+                className="min-h-12 rounded-2xl border-[1.5px] border-transparent bg-slate-800 focus:border-slate-50 focus:outline-none px-3 text-lg"
               >
                 {LANGUAGE_INFO.map((info) => (
                   <option key={info.id} value={info.id} lang={info.bcp47}>
@@ -199,7 +199,7 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
                 {note}
               </p>
             ))}
-            <p className="text-lg font-semibold">
+            <p className="text-lg font-medium">
               <Txt k="enrollSay" />
             </p>
             <p role="status" className="text-lg">
@@ -211,7 +211,7 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
               </Button>
             )}
             {feedback && !(bothDone && distinct !== false) && (
-              <p role="alert" className="text-lg font-semibold">
+              <p role="alert" className="text-lg font-medium">
                 {feedback.kind === 'refused' && <Txt k="enrollRefused" />}
                 {feedback.kind === 'nothing' && <Txt k="heardNothing" />}
                 {feedback.kind === 'noYes' && <Txt k="heardNoYes" vars={{ heard: feedback.heard }} />}
@@ -227,7 +227,7 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
         <section className="flex flex-col gap-4">
           {audioMissing && (
             <div role="alert" className="flex flex-col gap-2">
-              <p className="text-lg font-semibold">
+              <p className="text-lg font-medium">
                 <Txt k="voiceCheckOff" />
               </p>
               <label className="flex min-h-12 items-center gap-3 text-lg">

@@ -4,9 +4,9 @@ import { t, type UiKey } from '../i18n/ui'
 import type { Notice } from '../machine/pactMachine'
 
 const TONES = {
-  error: { box: 'border-rose-400 bg-rose-950/70 text-rose-50', Icon: XCircle },
-  warning: { box: 'border-amber-400 bg-amber-950/70 text-amber-50', Icon: AlertTriangle },
-  info: { box: 'border-sky-400 bg-sky-950/70 text-sky-50', Icon: Info },
+  error: { box: 'bg-rose-950 text-rose-50', Icon: XCircle },
+  warning: { box: 'bg-amber-950 text-amber-50', Icon: AlertTriangle },
+  info: { box: 'bg-sky-950 text-sky-50', Icon: Info },
 } as const
 
 interface NoticeBannerProps {
@@ -20,16 +20,16 @@ export function NoticeBanner({ notice, onDismiss }: NoticeBannerProps) {
   const title = notice.titleKey ? t(notice.titleKey as UiKey, language) : notice.title
   const body = notice.bodyKey ? t(notice.bodyKey as UiKey, language) : notice.body
   return (
-    <div role="alert" className={`flex items-start gap-3 rounded-2xl border-2 p-4 ${box}`}>
+    <div role="alert" className={`flex items-start gap-3 rounded-3xl p-4 ${box}`}>
       <Icon className="mt-0.5 size-6 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="font-bold">{title}</p>
+        <p className="font-medium">{title}</p>
         {body && <p className="mt-1 text-base opacity-90">{body}</p>}
       </div>
       <button
         type="button"
         onClick={onDismiss}
-        className="-m-2 grid size-12 shrink-0 place-items-center rounded-xl hover:bg-white/10"
+        className="-m-2 grid size-12 shrink-0 place-items-center rounded-2xl hover:bg-white/10"
         aria-label={t('dismiss', language)}
       >
         <X className="size-6" />

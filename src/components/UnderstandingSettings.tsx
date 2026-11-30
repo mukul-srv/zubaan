@@ -68,15 +68,15 @@ export function UnderstandingSettings({ draft, onChange }: UnderstandingSettings
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 flex items-center gap-2 text-lg font-bold">
-        <Cpu className="size-5 text-amber-400" aria-hidden />
+      <legend className="mb-2 flex items-center gap-2 text-lg font-medium">
+        <Cpu className="size-5 text-amber-700" aria-hidden />
         <Bi k="understanding" />
       </legend>
       {MODES.map((m) => (
         <label
           key={m.value}
-          className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ${
-            draft.understandingMode === m.value ? 'border-amber-400 bg-amber-400/10' : 'border-slate-700'
+          className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] p-4 ${
+            draft.understandingMode === m.value ? 'border-slate-50 bg-amber-400' : 'border-slate-700'
           }`}
         >
           <input
@@ -88,14 +88,14 @@ export function UnderstandingSettings({ draft, onChange }: UnderstandingSettings
             className="size-6 accent-amber-400"
           />
           <span>
-            <span className="block font-bold">{t(m.title, language)}</span>
+            <span className="block font-medium">{t(m.title, language)}</span>
             <span className="block text-base text-slate-400">{t(m.detail, language)}</span>
           </span>
         </label>
       ))}
 
       <div className="rounded-2xl bg-slate-950 p-3" aria-live="polite">
-        <p className="text-sm font-bold tracking-wide text-slate-400 uppercase">{t('onThisDevice', language)}</p>
+        <p className="text-sm font-medium tracking-wide text-slate-400 uppercase">{t('onThisDevice', language)}</p>
         {statuses === null && <Loader2 className="mt-2 size-5 animate-spin text-slate-400" aria-label="Checking" />}
         {statuses !== null && visible.length === 0 && (
           <p className="mt-2 flex items-center gap-2 text-base text-slate-300">
@@ -112,7 +112,7 @@ export function UnderstandingSettings({ draft, onChange }: UnderstandingSettings
                 ) : (
                   <MinusCircle className="size-5 shrink-0 text-slate-500" aria-hidden />
                 )}
-                <span className="font-semibold">{ENGINE_LABELS[s.engine].name}</span>
+                <span className="font-medium">{ENGINE_LABELS[s.engine].name}</span>
                 <span className="text-slate-400">· {t(STATUS_KEYS[s.status], language)}</span>
               </span>
               {reasonText(s, language) && <span className="pl-7 text-sm text-slate-400">{reasonText(s, language)}</span>}
@@ -121,7 +121,7 @@ export function UnderstandingSettings({ draft, onChange }: UnderstandingSettings
                   type="button"
                   onClick={() => void startDownload()}
                   disabled={downloading}
-                  className="ml-7 inline-flex min-h-12 items-center gap-2 self-start rounded-xl border-2 border-sky-400 px-4 font-semibold text-sky-100 disabled:opacity-50"
+                  className="ml-7 inline-flex min-h-12 items-center gap-2 self-start rounded-2xl border-0 px-4 font-medium text-sky-100 disabled:opacity-50"
                 >
                   {downloading ? <Loader2 className="size-5 animate-spin" /> : <CloudDownload className="size-5" />}
                   {t('downloadNano', language)}
