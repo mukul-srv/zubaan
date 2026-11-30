@@ -162,7 +162,7 @@ The two parser sets were written by different people (agents) at different times
 | Hisaab | Voice or tap entries; confirmed by the party it counts against; cancel rows; chained + signed; computed balance, advances, progress and next payment day; shareable `ZBH1` statement; printable paper with dues statement |
 | Home | Still to pay, paid ahead, work this week, next payment day, running agreements with progress |
 | Ask | Read-only voice/text questions answered from the records |
-| Verify | Paste a message or scan a QR: receipt (`ZB1`) or full account (`ZBH1`), compared with what this phone holds |
+| Verify | Paste a message, or scan a QR where the browser supports it (Android Chrome): receipt (`ZB1`) or full account (`ZBH1`), compared with what this phone holds |
 | Languages | Hinglish, हिंदी, English, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, ଓଡ଼ିଆ, اردو, অসমীয়া; "show English too"; natural Indian voices (Sarvam) on the hosted app, never an American voice for Indian text |
 | Phone | Installable web app that opens offline; Android + iOS apps with native speech and on-device AI plugins; app lock (PIN); hide amounts on shared phones; backup / restore; **What works on this phone** panel |
 | Try it | Sample data in one tap (tagged SAMPLE everywhere, removed in one tap); practice runs that are never saved; every screen reachable by URL |
