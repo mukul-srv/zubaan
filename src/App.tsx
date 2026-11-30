@@ -115,6 +115,9 @@ export default function App() {
   const [ledger, setLedger] = useState(loadLedger)
   /** The agreement shown by the hisaab and paper views. */
   const [focusId, setFocusId] = useState<string | null>(null)
+  /** Where back from an account leads: the list it was opened from, Ask, or home. */
+  const [hisaabFrom, setHisaabFrom] = useState<View>('session')
+  const hisaabFromRef = useRef<View>('session')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
   const [initialVerify] = useState(verifyCodeFromHash)
@@ -132,6 +135,7 @@ export default function App() {
   const returnToRef = useRef<View>('session')
   useLayoutEffect(() => {
     languageRef.current = settings.language
+    hisaabFromRef.current = hisaabFrom
     machineRef.current = machine
     returnToRef.current = returnTo
   })
@@ -345,9 +349,10 @@ export default function App() {
     dispatch({ type: 'NOTIFY', notice: { tone: 'info', title: t('sampleRemoved', language), body: '' } })
   }, [language])
 
-  const openHisaab = useCallback((pact: SealedPact) => {
+  const openHisaab = useCallback((pact: SealedPact, from: View = 'session') => {
     dispatch({ type: 'RESET' })
     setFocusId(pact.id)
+    setHisaabFrom(from)
     setView('hisaab')
   }, [])
 
@@ -370,6 +375,7 @@ export default function App() {
       if (settingsOpen) setSettingsOpen(false)
       else if (languageOpen) setLanguageOpen(false)
       else if (view === 'paper') setView('hisaab')
+      else if (view === 'hisaab') setView(hisaabFromRef.current)
       else if (view !== 'session') setView('session')
       else if (current.status === 'ENROLL') discardSession()
       else if (current.status === 'LISTENING' || current.status === 'CHECK') setBackConfirm(true)
@@ -428,7 +434,7 @@ export default function App() {
         pacts={pacts}
         meta={meta}
         deleted={deleted}
-        onOpen={(pact) => openHisaab(pact)}
+        onOpen={(pact) => openHisaab(pact, 'agreements')}
         onStart={() => startMic()}
         onHome={goHome}
       />
@@ -451,13 +457,13 @@ export default function App() {
           onShare={(h) =>
             void buildStatement(focusPact, ledger[focusPact.id] ?? [], h, focusPact.recordingConsent?.languages?.worker ?? language).then(({ text }) => shareText(text))
           }
-          onBack={goHome}
+          onBack={() => (hisaabFrom === 'session' ? goHome() : setView(hisaabFrom))}
         />
       ) : (
         <PaperScreen pact={focusPact} chain={ledger[focusPact.id] ?? []} sample={!!meta[focusPact.id]?.sample} onBack={() => setView('hisaab')} />
       )
   } else if (view === 'ask') {
-    body = <AskScreen pacts={pacts} ledger={ledger} replaced={replacedIds} onOpenHisaab={openHisaab} onSample={() => void addSample()} />
+    body = <AskScreen pacts={pacts} ledger={ledger} replaced={replacedIds} onOpenHisaab={(pact) => openHisaab(pact, 'ask')} onSample={() => void addSample()} />
   } else if (view === 'verify') {
     body = <VerifyScreen pacts={pacts} ledger={ledger} initialCode={initialVerify} onHome={goHome} />
   } else if (view === 'voicetest') {

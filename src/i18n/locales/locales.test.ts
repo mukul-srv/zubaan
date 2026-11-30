@@ -23,6 +23,12 @@ describe.each(Object.entries(LOCALES))('%s locale', (_name, locale) => {
     expect(locale!.ui.deleteAllConfirm).toContain('MITAO')
   })
 
+  it('names the bottom tabs differently from buttons on the same screen', () => {
+    for (const [tab, button] of [['navCheck', 'check'], ['navAsk', 'askTitle'], ['navHome', 'home']] as const) {
+      expect(locale!.ui[tab], tab).not.toBe(locale!.ui[button])
+    }
+  })
+
   it('re-translates labels whose wording changed', () => {
     expect(CHANGED_LABELS.filter((k) => !locale!.labels[k]?.trim())).toEqual([])
     expect(Object.keys(locale!.labels).every((k) => k in LABELS)).toBe(true)

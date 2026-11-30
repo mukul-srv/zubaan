@@ -480,7 +480,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   askTitle: 'Zubaan-ক সোধক',
   askHint: 'নিজৰ চুক্তিবোৰৰ বিষয়ে সোধক। প্ৰতিটো উত্তৰ এই ফোনৰ হিচাপৰ পৰাই আহে।',
   askPlaceholder: 'যেনে: ৰমেশৰ কিমান বাকী আছে?',
-  askSend: 'সোধক',
   askSpeak: 'কৈ সোধক',
   askExamples: 'কিমান বাকী আছে?|ৰমেশে কিমান দিন কাম কৰিলে?|পিছৰ টকা কেতিয়া দিব লাগিব?|এই সপ্তাহত কিমান কাম হ’ল?',
   askFrom: 'ক’ৰ পৰা: {source}',

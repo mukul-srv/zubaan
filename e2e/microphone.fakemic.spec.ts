@@ -101,10 +101,12 @@ test('real agreement: voice enrolment, check, each party says yes in their own v
   await page.getByRole('button', { name: /Saare samjhaute \(1\)/ }).click()
   await page.getByLabel(/Naam, kaam ya rakam/).fill('raju')
   await page.getByRole('button', { name: new RegExp(`Raju.*${pactId}`) }).click()
-  // Back from an agreement opened in the list returns to the list.
+  // An agreement opens on its account (hisaab); back returns to the list.
+  await expect(page.getByRole('heading', { level: 1, name: 'Hisaab' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1, name: 'Saare samjhaute' })).toBeVisible()
   await page.getByRole('button', { name: new RegExp(`Raju.*${pactId}`) }).click()
+  await page.getByRole('button', { name: 'Samjhauta dekhein' }).click()
   await page.getByText('Yeh samjhauta hataayein').click()
   const hold = page.getByRole('button', { name: /Hataane ke liye dabaakar rakhein/ })
   await hold.hover()

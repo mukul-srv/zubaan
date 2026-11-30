@@ -97,7 +97,7 @@ export function AskScreen({ pacts, ledger, replaced, onOpenHisaab, onSample }: A
           className="min-h-12 min-w-0 flex-1 rounded-md border-[3px] border-amber-400 bg-slate-950 px-3 text-base"
           dir="auto"
         />
-        <Button type="submit" disabled={!text.trim()} aria-label={t('askSend', language)} icon={<Send className="size-5" aria-hidden />} />
+        <Button type="submit" disabled={!text.trim()} aria-label={t('askTitle', language)} icon={<Send className="size-5" aria-hidden />} />
       </form>
 
       <ul className="flex flex-wrap gap-2" aria-label={t('askPlaceholder', language)}>

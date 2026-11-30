@@ -80,7 +80,8 @@ test('settings show on-device AI status and basic mode turns AI off', async ({ p
   await page.goto('/')
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByText('Advanced / Technical').click()
-  await expect(page.getByText(/Chrome AI \(Gemini Nano\)/)).toBeVisible()
+  // Shown twice: in "What works on this phone" and in the understanding settings.
+  await expect(page.getByText(/Chrome AI \(Gemini Nano\)/).first()).toBeVisible()
   await expect(page.getByText(/· Taiyaar/)).toBeVisible()
   await page.getByText('Sirf seedhe niyam').click()
   await page.getByRole('button', { name: 'Band karein' }).last().click()

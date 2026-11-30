@@ -9,7 +9,7 @@ export const LEDGER_T = {
   navHome: { hinglish: 'Ghar', hindi: 'घर', english: 'Home' },
   navAgreements: { hinglish: 'Samjhaute', hindi: 'समझौते', english: 'Agreements' },
   navAsk: { hinglish: 'Poochhein', hindi: 'पूछें', english: 'Ask' },
-  navCheck: { hinglish: 'Jaanchein', hindi: 'जाँचें', english: 'Check' },
+  navCheck: { hinglish: 'Jaanch', hindi: 'जाँच', english: 'Verify' },
   mainNav: { hinglish: 'Mukhya menu', hindi: 'मुख्य मेनू', english: 'Main menu' },
 
   // Dashboard
@@ -185,7 +185,6 @@ export const LEDGER_T = {
     english: 'Ask about your agreements. Every answer comes from the accounts on this phone.',
   },
   askPlaceholder: { hinglish: 'Jaise: Ramesh ka kitna baaki hai?', hindi: 'जैसे: रमेश का कितना बाकी है?', english: 'For example: How much is Ramesh owed?' },
-  askSend: { hinglish: 'Poochhein', hindi: 'पूछें', english: 'Ask' },
   askSpeak: { hinglish: 'Bol kar poochhein', hindi: 'बोलकर पूछें', english: 'Ask by voice' },
   askExamples: {
     hinglish: 'Kitna baaki hai?|Ramesh ne kitne din kaam kiya?|Agla paisa kab dena hai?|Is hafte kitna kaam hua?',

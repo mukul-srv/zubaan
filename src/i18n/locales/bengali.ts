@@ -480,7 +480,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   askTitle: 'Zubaan-কে জিজ্ঞেস করুন',
   askHint: 'নিজের চুক্তি নিয়ে জিজ্ঞেস করুন। প্রতিটা উত্তর এই ফোনের হিসাব থেকেই আসে।',
   askPlaceholder: 'যেমন: রমেশের কত বাকি?',
-  askSend: 'জিজ্ঞেস করুন',
   askSpeak: 'বলে জিজ্ঞেস করুন',
   askExamples: 'কত বাকি আছে?|রমেশ কদিন কাজ করেছে?|পরের টাকা কবে দিতে হবে?|এই সপ্তাহে কত কাজ হয়েছে?',
   askFrom: 'কোথা থেকে: {source}',
