@@ -8,9 +8,15 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#0f172a',
   },
+  plugins: {
+    SystemBars: {
+      insetsHandling: 'css',
+      style: 'DARK',
+      initialViewportFitValueHint: 'cover',
+    },
+  },
   ios: {
     backgroundColor: '#0f172a',
-    contentInset: 'always',
   },
 }
 

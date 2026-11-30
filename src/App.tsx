@@ -122,7 +122,11 @@ export default function App() {
 
   return (
     <LanguageContext.Provider value={language}>
-      <div className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-slate-900"
+      />
+      <div className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 pt-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
         <header className="flex items-center gap-3">
           <button
             type="button"

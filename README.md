@@ -30,6 +30,43 @@ npm run build      # type-check and production build
 > Speech-to-text works best in Chrome/Edge (desktop & Android) and Safari (iOS/macOS).
 > If the microphone is blocked or unavailable, Zubaan automatically switches to **Demo Preset Mode**.
 
+## Mobile apps (Android & iOS)
+
+The same codebase ships as native apps through [Capacitor](https://capacitorjs.com). Inside the apps, the browser speech
+APIs (missing from Android's WebView) are replaced by native modules through small adapters in `src/platform/native.ts`:
+
+| Capability | Browser | Native app |
+| --- | --- | --- |
+| Speech-to-text | Web Speech API | Android `SpeechRecognizer` / iOS `SFSpeechRecognizer` |
+| Read-back voice | `speechSynthesis` | Native text-to-speech |
+| Receipt PNG | File download | Saved to cache and opened in the share sheet |
+| WhatsApp | `api.whatsapp.com` link | Opens the WhatsApp app (falls back to the share sheet) |
+
+Native recognisers need the microphone exclusively, so the apps store the transcript but not a separate audio file;
+the playback button reads the transcript aloud instead.
+
+```bash
+npm run android:apk      # builds android/app/build/outputs/apk/debug/app-debug.apk (JDK 21 + Android SDK)
+npm run android:open     # open in Android Studio
+npm run ios:open         # open in Xcode (macOS)
+```
+
+**No Mac?** CI builds the iOS app on a GitHub-hosted macOS runner on every push (unsigned simulator build). Installing on
+a physical iPhone or TestFlight requires an Apple Developer account and signing certificates stored as repository secrets.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request:
+
+1. **Quality** — type-check, lint, unit tests (parser + state machine), production build.
+2. **Docker + E2E** — builds the image with `docker compose` (no `.env`, no keys), checks port 3000, then runs the
+   Playwright suite against the container on an emulated Pixel 7: all demo pipelines, Hindi flow, consent reset on edit,
+   mic-unavailable fallback, 10-second silence prompt, and a live-microphone run with a scripted speech recogniser.
+3. **Android** — debug APK, uploaded as a workflow artifact.
+4. **iOS** — unsigned simulator build on macOS, uploaded as a workflow artifact.
+
+Run the browser tests locally with `npx playwright install chromium && npm run test:e2e`.
+
 ## How it works
 
 Zubaan is driven by an explicit finite-state machine (`src/machine/pactMachine.ts`) with a transition table and guards:

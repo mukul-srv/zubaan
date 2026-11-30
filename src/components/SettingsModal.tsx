@@ -40,7 +40,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearHistory, onC
       className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70 sm:m-auto sm:max-w-lg sm:rounded-3xl"
       aria-labelledby="settings-title"
     >
-      <div className="flex flex-col gap-6 p-5">
+      <div className="flex flex-col gap-6 p-5 pb-[max(1.25rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
         <header className="flex items-center justify-between">
           <h2 id="settings-title" className="text-2xl font-bold">
             <Bi k="settings" />
