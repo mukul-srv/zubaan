@@ -36,6 +36,12 @@ function reasonText(status: EngineStatus): string | null {
       return 'Settings → Apple Intelligence chalu karein / Turn on Apple Intelligence'
     case 'modelNotReady':
       return 'Model abhi taiyaar ho raha hai / Model still preparing'
+    case 'unsupported':
+      return 'Is phone mein AICore / Gemini Nano nahi hai / This phone does not support it'
+    case 'requiresIOS26':
+      return 'iOS 26 aur Apple Intelligence wala iPhone chahiye / Needs iOS 26 with Apple Intelligence'
+    case 'plugin-error':
+      return 'Phone AI se baat nahi ho paayi / Could not reach on-device AI'
     case 'key-not-set':
       return 'Key not set'
     case 'not-native':

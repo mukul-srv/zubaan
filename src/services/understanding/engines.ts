@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { hasNativeAI, OnDeviceAI, type OnDeviceStatus } from '../../platform/onDeviceAI'
 import type { AppSettings, Language, LlmProvider, ParserEngine } from '../../types/pact'
 import { buildInstructions, buildUserPrompt, INTERPRETATION_SCHEMA } from './prompt'
@@ -27,6 +28,10 @@ export interface UnderstandingEngine {
 
 /* ---------- Phone: Apple Intelligence (iOS) / Gemini Nano (Android) ---------- */
 
+function platformEngine(): ParserEngine {
+  return Capacitor.getPlatform() === 'ios' ? 'apple-intelligence' : 'gemini-nano'
+}
+
 export const nativeEngine: UnderstandingEngine = {
   location: 'on-device',
   timeoutMs: 60000,
@@ -34,10 +39,10 @@ export const nativeEngine: UnderstandingEngine = {
     if (!hasNativeAI()) return { engine: 'heuristic', status: 'unavailable', reason: 'not-native' }
     try {
       const result = await OnDeviceAI.availability()
-      if (result.engine === 'none') return { engine: 'heuristic', status: 'unavailable', reason: result.reason }
+      if (result.engine === 'none') return { engine: platformEngine(), status: 'unavailable', reason: result.reason }
       return { engine: result.engine, status: result.status, reason: result.reason }
     } catch {
-      return { engine: 'heuristic', status: 'unavailable', reason: 'plugin-error' }
+      return { engine: platformEngine(), status: 'unavailable', reason: 'plugin-error' }
     }
   },
   async interpret({ transcript, language, signal }) {
