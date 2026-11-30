@@ -249,7 +249,7 @@ function isPlausibleName(word: string): boolean {
 function nearestCueDistance(normalized: string, cues: RegExp, from: number, to: number): number {
   let best = Infinity
   for (const m of normalized.matchAll(new RegExp(cues.source, 'g'))) {
-    const distance = m.index >= to ? (m.index - to) * 0.7 : m.index + m[0].length <= from ? from - (m.index + m[0].length) : 0
+    const distance = m.index >= to ? (m.index - to) * 0.5 : m.index + m[0].length <= from ? from - (m.index + m[0].length) : 0
     best = Math.min(best, distance)
   }
   return best
@@ -297,6 +297,14 @@ function extractNames(original: string): { worker: string | null; employer: stri
     if (assigned.has(hit.name) || !hit.role || result[hit.role]) continue
     result[hit.role] = hit.name
     assigned.add(hit.name)
+  }
+  for (const hit of hits) {
+    if (assigned.has(hit.name) || !hit.role) continue
+    const other: Role = hit.role === 'worker' ? 'employer' : 'worker'
+    if (!result[other]) {
+      result[other] = hit.name
+      assigned.add(hit.name)
+    }
   }
   for (const hit of hits) {
     if (assigned.has(hit.name) || hit.role) continue

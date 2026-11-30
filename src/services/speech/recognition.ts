@@ -13,6 +13,8 @@ export interface RecognitionSession {
 /** Platform-neutral speech-to-text engine. Web uses the Web Speech API; native shells can swap in a plugin. */
 export interface SpeechEngine {
   readonly name: string
+  /** True when the engine needs the microphone exclusively (native recognisers), so no parallel recording. */
+  readonly exclusiveMic: boolean
   isSupported: () => boolean
   start: (lang: string, handlers: RecognitionHandlers) => RecognitionSession
 }
@@ -68,6 +70,7 @@ function mapError(code: string): RecognitionErrorCode {
  */
 export const webSpeechEngine: SpeechEngine = {
   name: 'web-speech',
+  exclusiveMic: false,
   isSupported: () => getCtor() !== null,
   start(lang, handlers) {
     const Ctor = getCtor()

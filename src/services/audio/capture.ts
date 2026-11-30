@@ -64,7 +64,7 @@ export class AudioCapture {
       this.analyser.smoothingTimeConstant = 0.75
       source.connect(this.analyser)
       this.timeBuffer = new Uint8Array(this.analyser.fftSize)
-      if (this.context.state === 'suspended') await this.context.resume().catch(() => undefined)
+      if (this.context.state === 'suspended') void this.context.resume().catch(() => undefined)
     }
 
     if (typeof MediaRecorder !== 'undefined') {

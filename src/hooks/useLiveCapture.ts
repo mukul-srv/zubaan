@@ -150,7 +150,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
         callbacks.current.onMicFailure('unsupported')
         return
       }
-      if (AudioCapture.isSupported()) {
+      if (!engine.exclusiveMic && AudioCapture.isSupported()) {
         const capture = new AudioCapture()
         try {
           await capture.start()

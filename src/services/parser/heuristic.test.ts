@@ -115,6 +115,17 @@ describe('parseHeuristic — carpentry (no settlement day spoken)', () => {
   }
 })
 
+describe('names', () => {
+  it('assigns a self-introduced worker even when an employer cue precedes the intro', () => {
+    const d = parseHeuristic(
+      'Bhaiya mera naam Verma hai, mujhe bathroom ki safai karwani hai. Main Raju hoon, safai ka kaam karta hoon.',
+      'hinglish',
+    )
+    expect(d.worker_name).toBe('Raju')
+    expect(d.employer_name).toBe('Verma')
+  })
+})
+
 describe('guardrails', () => {
   it('never invents a wage or duration', () => {
     const d = parseHeuristic('Bhaiya kal se painting ka kaam shuru karna hai, baaki baad mein baat karte hain.', 'hinglish')
