@@ -103,7 +103,9 @@ jobs:
   ios:
     name: iOS simulator build (unsigned)
     needs: quality
-    runs-on: macos-latest
+    # Intel macOS: the arm64 macOS pool has had long capacity queues; simulator builds work on both.
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
