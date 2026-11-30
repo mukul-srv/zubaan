@@ -1,9 +1,8 @@
 import { Check, Pencil, Volume2, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
 import { usePrefs } from './prefs'
 import { bilingual, type LabelKey } from '../i18n/labels'
-import { pendingText } from '../i18n/format'
 import { synthesisLang } from '../i18n/languages'
 import { t } from '../i18n/ui'
 import { speak } from '../services/speech/synthesis'
@@ -41,9 +40,18 @@ export function EditableField({
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(initialValue)
   const lbl = bilingual(labelKey, language)
+  const notSaid = t('notSaidYet', language)
   const { showEnglish } = usePrefs()
   const id = `field-${labelKey}`
-  const spoken = `${lbl.primary}: ${display ?? pendingText(language)}`
+  const spoken = `${lbl.primary}: ${display ?? notSaid}`
+
+  const rowButton = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(false)
+  // Keyboard and switch users land back on the row they edited instead of the top of the page.
+  useEffect(() => {
+    if (wasEditing.current && !editing) rowButton.current?.focus()
+    wasEditing.current = editing
+  }, [editing])
 
   const open = () => {
     setValue(initialValue)
@@ -68,7 +76,7 @@ export function EditableField({
         >
           <Volume2 className="size-5" aria-hidden />
         </button>
-        <button type="button" onClick={open} className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left">
+        <button ref={rowButton} type="button" onClick={open} className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left">
           {icon}
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold tracking-wide text-amber-800 uppercase">
@@ -77,7 +85,7 @@ export function EditableField({
               {mandatory && missing && <span className="ml-1 text-rose-700">*</span>}
             </span>
             {missing ? (
-              <span className="block text-lg font-bold text-amber-900 italic">{pendingText(language)}</span>
+              <span className="block text-lg font-bold text-amber-900 italic">{notSaid}</span>
             ) : (
               <span className="block text-xl font-bold break-words text-stone-900">{display}</span>
             )}
@@ -108,8 +116,15 @@ export function EditableField({
                   inputMode={inputMode}
                   onChange={(e) => setValue(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') commit(value)
-                    if (e.key === 'Escape') close()
+                    // preventDefault: focus returns to the row button, which must not receive this Enter as a click.
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      commit(value)
+                    }
+                    if (e.key === 'Escape') {
+                      e.preventDefault()
+                      close()
+                    }
                   }}
                   className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-400 bg-white px-3 text-lg font-semibold text-stone-900 focus:border-amber-600 focus:outline-none"
                 />

@@ -528,6 +528,50 @@ const T = {
     hindi: 'इस फ़ोन पर आवाज़ रिकॉर्ड नहीं हो सकती, इसलिए जाँच नहीं हो सकती।',
     english: 'This phone cannot record the audio, so the test cannot run.',
   },
+
+  // Persona-test follow-up
+  nameNotHeard: { hinglish: 'naam nahi suna — baad mein likh sakte hain', hindi: 'नाम नहीं सुना — बाद में लिख सकते हैं', english: 'name not heard — you can type it later' },
+  messageMismatch: {
+    hinglish: 'Dhyan dein: message mein {amount} likha hai, par asli raseed kuch aur kehti hai. Sirf neeche ki jaanchi hui shartein maanein.',
+    hindi: 'ध्यान दें: संदेश में {amount} लिखा है, पर असली रसीद कुछ और कहती है। सिर्फ़ नीचे की जाँची हुई शर्तें मानें।',
+    english: 'Careful: the message says {amount}, but the real receipt says something else. Trust only the checked terms below.',
+  },
+  onlyCodeCounts: {
+    hinglish: 'Sirf jaanch code se nikli shartein pakki hain; message ka baaki likha badla ja sakta hai.',
+    hindi: 'सिर्फ़ जाँच कोड से निकली शर्तें पक्की हैं; संदेश का बाकी लिखा बदला जा सकता है।',
+    english: 'Only the terms from the check code are verified; the rest of the message text can be edited.',
+  },
+  notSaidYet: { hinglish: 'Abhi tay nahi', hindi: 'अभी तय नहीं', english: 'Not decided yet' },
+  heardNothing: { hinglish: 'Kuch suna nahi gaya. Phone paas laakar boliye.', hindi: 'कुछ सुना नहीं गया। फ़ोन पास लाकर बोलिए।', english: 'Nothing was heard. Bring the phone closer and speak.' },
+  heardNoYes: { hinglish: 'Suna: "{heard}" — isme "Haan" ya "Nahi" nahi mila. Dobara boliye.', hindi: 'सुना: "{heard}" — इसमें "हाँ" या "नहीं" नहीं मिला। दोबारा बोलिए।', english: 'Heard: "{heard}" — no "yes" or "no" in it. Please say it again.' },
+  confirmHeardYes: {
+    hinglish: '{party}, aapki awaaz pehchaan li gayi, par shabd saaf nahi sune. Suna gaya: "{heard}". Kya aapne Haan kaha?',
+    hindi: '{party}, आपकी आवाज़ पहचान ली गई, पर शब्द साफ़ नहीं सुने। सुना गया: "{heard}"। क्या आपने हाँ कहा?',
+    english: '{party}, your voice was recognised but the words were unclear. Heard: "{heard}". Did you say yes?',
+  },
+  confirmHeardYesButton: { hinglish: 'Haan, maine Haan kaha', hindi: 'हाँ, मैंने हाँ कहा', english: 'Yes, I said yes' },
+  byVoiceTapConfirmed: {
+    hinglish: 'apni awaaz mein (awaaz mili; shabd saaf na sunne par button se pakka kiya)',
+    hindi: 'अपनी आवाज़ में (आवाज़ मिली; शब्द साफ़ न सुनने पर बटन से पक्का किया)',
+    english: 'in their own voice (voice matched; words unclear, confirmed with a button)',
+  },
+  wageHigh: { hinglish: '{amount} bahut zyada lagta hai — kya yeh sahi hai?', hindi: '{amount} बहुत ज़्यादा लगता है — क्या यह सही है?', english: '{amount} looks very high — is it right?' },
+  advanceMentioned: {
+    hinglish: 'Advance ki baat hui, par uski rakam nahi mili. "Saath mein milega" mein likhein, jaise "Advance ₹7,000".',
+    hindi: 'एडवांस की बात हुई, पर उसकी रकम नहीं मिली। "साथ में मिलेगा" में लिखें, जैसे "एडवांस ₹7,000"।',
+    english: 'An advance was mentioned but no amount was found. Add it under "Extras", e.g. "Advance ₹7,000".',
+  },
+  partyLanguage: { hinglish: '{party} ki bhasha', hindi: '{party} की भाषा', english: "{party}'s language" },
+  hearIn: { hinglish: '{lang} mein sunein', hindi: '{lang} में सुनें', english: 'Hear in {lang}' },
+  historyHeading: { hinglish: 'Kya-kya hua', hindi: 'क्या-क्या हुआ', english: 'What happened' },
+  historyEdit: { hinglish: '{f} haath se badla: {from} → {to}', hindi: '{f} हाथ से बदला: {from} → {to}', english: '{f} changed by hand: {from} → {to}' },
+  historyRefused: { hinglish: '{party} ne pehle "Nahi" kaha', hindi: '{party} ने पहले "नहीं" कहा', english: '{party} first said "No"' },
+  historyMismatch: { hinglish: '{party} ki baari par kisi aur ki awaaz suni gayi (mana kiya gaya)', hindi: '{party} की बारी पर किसी और की आवाज़ सुनी गई (मना किया गया)', english: "Someone else's voice was heard on the {party}'s turn (refused)" },
+  historyUndo: { hinglish: 'Save hone se pehle "Ruko" dabaya gaya', hindi: 'सेव होने से पहले "रुको" दबाया गया', english: '"Wait" was pressed before saving' },
+  historyChosenAmount: { hinglish: 'Do rakam mein se {amount} chuna gaya', hindi: 'दो रकम में से {amount} चुना गया', english: '{amount} was chosen from two amounts' },
+  moreTime: { hinglish: 'Mujhe zyada samay chahiye (har intezaar dugna)', hindi: 'मुझे ज़्यादा समय चाहिए (हर इंतज़ार दुगना)', english: 'I need more time (every wait doubled)' },
+  renewBanner: { hinglish: 'Badlav: yeh samjhauta #{id} ki jagah lega', hindi: 'बदलाव: यह समझौता #{id} की जगह लेगा', english: 'Change: this agreement will replace #{id}' },
+  deleteConfirm: { hinglish: 'Pakka hataayein', hindi: 'पक्का हटाएँ', english: 'Yes, delete' },
 } satisfies Record<string, Localized>
 
 export type UiKey = keyof typeof T

@@ -1,4 +1,4 @@
-import type { SealedPact } from '../../types/pact'
+import type { Language, SealedPact } from '../../types/pact'
 import { canvasToBlob, downloadCertificate, renderCertificate, type CertificateOptions } from '../certificate/render'
 import { encodeReceipt, receiptLink, receiptQrDataUrl, shortCode } from '../receipt/code'
 import { buildShareText, telegramUrl, whatsappUrl } from './whatsapp'
@@ -62,11 +62,11 @@ async function openUrl(url: string): Promise<void> {
 export async function shareReceipt(
   pact: SealedPact,
   via: ShareVia,
-  { code, options, phone }: { code: string; options: CertificateOptions; phone?: string | null },
+  { code, options, phone, language }: { code: string; options: CertificateOptions; phone?: string | null; language?: Language },
 ): Promise<void> {
-  if (via === 'whatsapp') return openUrl(whatsappUrl(pact, code, phone))
-  if (via === 'telegram') return openUrl(telegramUrl(pact, code, receiptLink(code)))
-  const text = buildShareText(pact, code)
+  if (via === 'whatsapp') return openUrl(whatsappUrl(pact, code, phone, language))
+  if (via === 'telegram') return openUrl(telegramUrl(pact, code, receiptLink(code), language))
+  const text = buildShareText(pact, code, language)
   const blob = await canvasToBlob(renderCertificate(pact, options))
   const fileName = `Zubaan-${pact.id}.png`
   if (adapter?.shareSheet) return adapter.shareSheet(text, fileName, blob)

@@ -3,6 +3,7 @@ import { classifyReply, type VoiceReply } from '../i18n/format'
 import { recognitionLang } from '../i18n/languages'
 import { AudioCapture, MicError, type MicErrorKind } from '../services/audio/capture'
 import { digestBlob } from '../services/certificate/seal'
+import { usePrefs } from '../components/prefs'
 import { getSpeechEngine, type RecognitionSession } from '../services/speech/recognition'
 import { putRecording } from '../services/storage/audioStore'
 import { signatureFromBlob, type VoiceSignature } from '../services/voice/signature'
@@ -43,12 +44,30 @@ const NAME_PATTERNS = [
   /i\s+am\s+([\p{L}\p{M}]+)/iu,
   /मेरा\s+नाम\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s+है/u,
   /मैं\s+([\p{L}\p{M}]+)\s+हूँ/u,
+  /माझे\s+नाव\s+([\p{L}\p{M}]+)/u,
+  /என்\s+பெயர்\s+([\p{L}\p{M}]+)/u,
+  /నా\s+పేరు\s+([\p{L}\p{M}]+)/u,
+  /ನನ್ನ\s+ಹೆಸರು\s+([\p{L}\p{M}]+)/u,
+  /എന്റെ\s+പേര്\s+([\p{L}\p{M}]+)/u,
+  /আমার\s+নাম\s+([\p{L}\p{M}]+)/u,
+  /মোৰ\s+নাম\s+([\p{L}\p{M}]+)/u,
+  /મારું\s+નામ\s+([\p{L}\p{M}]+)/u,
+  /ਮੇਰਾ\s+ਨਾਮ\s+([\p{L}\p{M}]+)/u,
+  /ମୋ\s+ନାମ\s+([\p{L}\p{M}]+)/u,
+  /میرا\s+نام\s+([\p{L}\p{M}]+)/u,
 ]
 const NOT_NAMES = /^(haan|han|yes|recording|ok|theek|the|a|ji|जी|हाँ)$/iu
 
 export function extractName(text: string): string | null {
-  for (const pattern of NAME_PATTERNS) {
-    const match = pattern.exec(text)
+  // People correct themselves ("naam Babloo hai... arre Raju hai"): the last name said wins.
+  const hits = NAME_PATTERNS.flatMap((p) => [...text.matchAll(new RegExp(p.source, p.flags.includes('g') ? p.flags : `${p.flags}g`))]).sort(
+    (a, b) => (b.index ?? 0) - (a.index ?? 0),
+  )
+  const correction = /(arre|nahi|sorry|matlab)\s+([\p{L}\p{M}]+)\s+(hai|he|hoon)\b/iu.exec(text)
+  if (correction && (correction.index ?? 0) > (hits[0]?.index ?? -1) && !NOT_NAMES.test(correction[2])) {
+    return correction[2].charAt(0).toLocaleUpperCase() + correction[2].slice(1)
+  }
+  for (const match of hits) {
     const raw = match?.[1]?.trim()
     if (raw && !NOT_NAMES.test(raw.split(/\s+/)[0])) {
       return raw
@@ -70,6 +89,7 @@ function newId(): string {
  * what was said (speech recognition) plus the audio clip and its voice signature (for matching who said it).
  */
 export function useVoiceTurn(language: Language) {
+  const { moreTime } = usePrefs()
   const [listening, setListening] = useState(false)
   const [heard, setHeard] = useState('')
   const captureRef = useRef<AudioCapture | null>(null)
@@ -97,7 +117,7 @@ export function useVoiceTurn(language: Language) {
   const level = useCallback(() => captureRef.current?.level() ?? 0, [])
 
   const listen = useCallback(
-    (kind: TurnKind, party: Party): Promise<TurnResult> =>
+    (kind: TurnKind, party: Party, lang: Language = language): Promise<TurnResult> =>
       new Promise((resolve) => {
         cleanup()
         activeRef.current = true
@@ -168,7 +188,7 @@ export function useVoiceTurn(language: Language) {
             }
           }
           if (!activeRef.current) return
-          sessionRef.current = engine.start(recognitionLang(language), {
+          sessionRef.current = engine.start(recognitionLang(lang), {
             onResult: (finalText, interim) => {
               text = `${finalText} ${interim}`.trim()
               setHeard(text)
@@ -182,11 +202,11 @@ export function useVoiceTurn(language: Language) {
               }
             },
           })
-          timerRef.current = setTimeout(() => void finish(classifyReply(text)), TURN_TIMEOUT_MS)
+          timerRef.current = setTimeout(() => void finish(classifyReply(text)), TURN_TIMEOUT_MS * (moreTime ? 2 : 1))
         }
         void begin()
       }),
-    [cleanup, language],
+    [cleanup, language, moreTime],
   )
 
   return { listen, cancel: cleanup, listening, heard, level }

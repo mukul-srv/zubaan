@@ -5,6 +5,7 @@ import type {
   PactContract,
   PactInsights,
   ParserEngine,
+  HistoryEntry,
   RecordingConsent,
   SealedPact,
 } from '../../types/pact'
@@ -43,7 +44,7 @@ export function generatePactId(now: Date, exists: (id: string) => boolean): stri
 }
 
 type FingerprintInput = Pick<SealedPact, 'id' | 'contract' | 'createdAt' | 'consent' | 'audioDigest' | 'insights'> &
-  Partial<Pick<SealedPact, 'recordingConsent' | 'replaces'>>
+  Partial<Pick<SealedPact, 'recordingConsent' | 'replaces' | 'history'>>
 
 export function fingerprintPayload(input: FingerprintInput): string {
   return canonicalize({
@@ -56,6 +57,7 @@ export function fingerprintPayload(input: FingerprintInput): string {
     // Added later; undefined values are dropped by canonicalize, so older pacts still verify.
     recordingConsent: input.recordingConsent,
     replaces: input.replaces ?? undefined,
+    history: input.history?.length ? input.history : undefined,
   })
 }
 
@@ -71,6 +73,7 @@ export interface SealInput {
   insights: PactInsights
   recordingConsent?: RecordingConsent
   replaces?: string | null
+  history?: HistoryEntry[]
   now: Date
   exists: (id: string) => boolean
 }
@@ -89,6 +92,7 @@ export async function sealPact(input: SealInput): Promise<SealedPact> {
       insights: input.insights,
       recordingConsent: input.recordingConsent,
       replaces: input.replaces,
+      history: input.history,
     }),
   )
   return {
@@ -105,6 +109,7 @@ export async function sealPact(input: SealInput): Promise<SealedPact> {
     insights: input.insights,
     recordingConsent: input.recordingConsent,
     replaces: input.replaces ?? null,
+    history: input.history?.length ? input.history : undefined,
     fingerprint,
   }
 }

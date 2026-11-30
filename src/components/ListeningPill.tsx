@@ -40,7 +40,7 @@ export function ListeningPill({
   onCancel,
 }: ListeningPillProps) {
   const language = useLanguage()
-  const toggle = bilingual(expanded ? 'hideTranscript' : 'showTranscript', language)
+  const toggleLabel = t(expanded ? 'hideWords' : 'showWords', language)
   const over = bilingual('conversationOver', language)
   const keep = bilingual('keepListening', language)
   const doneLabel = t('done', language)
@@ -87,7 +87,7 @@ export function ListeningPill({
           type="button"
           onClick={onToggleExpanded}
           aria-expanded={expanded}
-          aria-label={`${toggle.primary}${toggle.secondary ? ` / ${toggle.secondary}` : ''}`}
+          aria-label={toggleLabel}
           className="flex min-h-12 items-center gap-2 rounded-full px-2 hover:bg-white/5"
         >
           <span className="flex items-center gap-1 text-base font-bold tracking-wider text-rose-400">

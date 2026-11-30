@@ -9,6 +9,8 @@ import { isFieldMissing, type FieldEdit } from '../machine/pactMachine'
 import { MANDATORY_FIELDS, type PactDraft } from '../types/pact'
 import { EditableField } from './EditableField'
 import { TermIcon } from './TermIcon'
+import { localize } from '../i18n/languages'
+import { TRADES } from '../services/parser/dictionaries'
 
 interface DraftPactCardProps {
   draft: PactDraft
@@ -99,7 +101,12 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
       </header>
 
       <div className="mt-2 flex flex-col gap-1">
-        <EditableField labelKey="trade" icon={<TermIcon field="trade" trade={draft.trade} />} {...textField('trade')} />
+        <EditableField
+          labelKey="trade"
+          icon={<TermIcon field="trade" trade={draft.trade} />}
+          suggestions={TRADES.slice(0, 10).map((entry) => localize(entry.label, language))}
+          {...textField('trade')}
+        />
         <EditableField
           labelKey="rate"
           icon={<TermIcon field="rate_amount" />}

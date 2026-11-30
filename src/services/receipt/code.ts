@@ -12,6 +12,7 @@ export interface ReceiptPayload {
   insights?: SealedPact['insights']
   recordingConsent?: SealedPact['recordingConsent']
   replaces?: string | null
+  history?: SealedPact['history']
   language: SealedPact['language']
   source: SealedPact['source']
   fingerprint: string
@@ -76,6 +77,7 @@ function payloadOf(pact: SealedPact): ReceiptPayload {
     insights: pact.insights,
     recordingConsent: pact.recordingConsent,
     replaces: pact.replaces ?? undefined,
+    history: pact.history?.length ? pact.history : undefined,
     language: pact.language,
     source: pact.source,
     fingerprint: pact.fingerprint,

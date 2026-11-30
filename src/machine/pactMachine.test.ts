@@ -192,6 +192,22 @@ describe('conflicting amounts', () => {
   })
 })
 
+describe('history', () => {
+  it('records hand edits, refusals and undo for the sealed record', () => {
+    let m = pactReducer(toCheck(completeDraft), { type: 'EDIT', edit: { field: 'rate_amount', value: 900 } })
+    m = pactReducer(m, { type: 'PROCEED' })
+    m = pactReducer(m, { type: 'LOG', entry: { kind: 'refused', party: 'employer', at: 't' } })
+    m = pactReducer(m, { type: 'CONSENT', party: 'worker', record: voice('c-w'), at: 6 })
+    m = pactReducer(m, { type: 'CONSENT', party: 'employer', record: voice('c-e'), at: 7, undoMs: 16000 })
+    if (m.state.status !== 'SEALING') throw new Error('wrong state')
+    expect(m.state.sealAt).toBe(7 + 16000)
+    m = pactReducer(m, { type: 'UNDO_SEAL' })
+    if (m.state.status !== 'AGREE') throw new Error('wrong state')
+    expect(m.state.history.map((h) => h.kind)).toEqual(['edit', 'refused', 'undo'])
+    expect(m.state.history[0]).toMatchObject({ field: 'rate_amount', from: '800', to: '900' })
+  })
+})
+
 describe('renewal', () => {
   const old: PactContract = {
     worker_name: 'Ramesh',

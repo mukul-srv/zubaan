@@ -34,6 +34,12 @@ interface ConfirmedScreenProps {
   onDelete: () => void
 }
 
+const VIA_NAMES: Record<ShareVia, (language: Parameters<typeof t>[1]) => string> = {
+  whatsapp: () => 'WhatsApp',
+  telegram: () => 'Telegram',
+  share: (language) => t('viaShare', language),
+}
+
 const VERIFY_KEYS: Record<VerifyResult, UiKey> = {
   valid: 'verifyOk',
   tampered: 'verifyTampered',
@@ -123,13 +129,20 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
     }
     if (!extras) return
     void run(async () => {
-      await shareReceipt(pact, via, { ...extras, phone: normalised })
+      // The copy goes to the worker, so it is written in the worker's language.
+      await shareReceipt(pact, via, { ...extras, phone: normalised, language: pact.recordingConsent?.languages?.worker ?? pact.language })
       onCopySent(via)
     })
   }
 
   const consentText = (party: Party, record: ConsentRecord) => {
-    const how = record.voice?.match === 'match' ? 'byVoiceMatched' : record.method === 'voice' ? 'byVoiceUnchecked' : 'byTapOld'
+    const how = record.voice?.tapConfirmed
+      ? 'byVoiceTapConfirmed'
+      : record.voice?.match === 'match'
+        ? 'byVoiceMatched'
+        : record.method === 'voice'
+          ? 'byVoiceUnchecked'
+          : 'byTapOld'
     return t('consentLine', language, { party: label(party, language), how: t(how, language), when: formatTimestamp(record.at, language) })
   }
 
@@ -172,7 +185,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
         </h2>
         <dl className="flex flex-col gap-1 text-lg">
           {terms.map(([field, value]) => (
-            <div key={field} className="flex items-center gap-2">
+            <div key={field} className="flex flex-wrap items-center gap-2">
               <TermIcon field={field} trade={contract.trade} />
               <dt className="inline font-semibold">{fieldLabel(field, language)}: </dt>
               <dd className="inline">{value}</dd>
@@ -184,7 +197,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
   )
 
   const copyLine = meta?.copySentAt
-    ? t('copySent', language, { via: meta.copySentVia ?? '', when: formatTimestamp(meta.copySentAt, language) })
+    ? t('copySent', language, { via: VIA_NAMES[meta.copySentVia ?? 'share'](language), when: formatTimestamp(meta.copySentAt, language) })
     : t('copyNotSent', language)
 
   return (
@@ -194,6 +207,12 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
         {fresh ? <Txt k="doneTitle" /> : <Txt k="receiptTitle" vars={{ id: pact.id }} />}
         {fresh && <span className="block font-mono">#{pact.id}</span>}
       </ScreenHeading>
+
+      {replacedBy && (
+        <p role="note" className="text-lg font-bold">
+          ⚠ <Txt k="replacedBy" vars={{ id: replacedBy }} />
+        </p>
+      )}
 
       {verify && (
         <p role="status" className="text-lg font-semibold">
@@ -306,6 +325,26 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
 
       <img src={certificateUrl} alt="" className="w-full" />
 
+      {!!pact.history?.length && (
+        <details>
+          <summary className="min-h-12 cursor-pointer text-lg font-semibold">
+            <Txt k="historyHeading" /> ({pact.history.length})
+          </summary>
+          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-6 text-base">
+            {pact.history.map((h, i) => (
+              <li key={i}>
+                {formatTimestamp(h.at, language).split(', ').pop()} —{' '}
+                {h.kind === 'edit' && t('historyEdit', language, { f: h.field ? fieldLabel(h.field, language) : '', from: h.from ?? '—', to: h.to ?? '—' })}
+                {h.kind === 'refused' && t('historyRefused', language, { party: h.party ? label(h.party, language) : '' })}
+                {h.kind === 'mismatch' && t('historyMismatch', language, { party: h.party ? label(h.party, language) : '' })}
+                {h.kind === 'undo' && t('historyUndo', language)}
+                {h.kind === 'chosen' && t('historyChosenAmount', language, { amount: `₹${Number(h.to).toLocaleString('en-IN')}` })}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
       <details>
         <summary className="min-h-12 cursor-pointer text-lg font-semibold">
           <Txt k="technical" />
@@ -337,7 +376,14 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
         <p className="my-2 text-base">
           <Txt k="deleteWarn" />
         </p>
-        <HoldButton label={t('holdToDelete', language)} onHold={onDelete} />
+        <HoldButton
+          label={t('holdToDelete', language)}
+          onHold={onDelete}
+          confirmTitle={t('deleteAgreement', language)}
+          confirmBody={t('deleteWarn', language)}
+          confirmLabel={t('deleteConfirm', language)}
+          cancelLabel={t('discardNo', language)}
+        />
       </details>
 
       <Button variant="ghost" block onClick={onHome}>

@@ -32,7 +32,7 @@ const NOISE_WINDOW_MS = 5000
 const NOISE_LEVEL = 0.35
 
 export function ListeningScreen({ source, presetTranscript, language, speechRate, keepAudio, renewing = false, onFinish, onCancel, onMicFailure }: ListeningScreenProps) {
-  const { announce } = usePrefs()
+  const { announce, moreTime } = usePrefs()
   const [finishing, setFinishing] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -54,6 +54,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
     language,
     speechRate,
     keepAudio,
+    timeScale: moreTime ? 2 : 1,
     onMicFailure,
     onDemoComplete: () => void complete(),
     onConversationEnd: () => void complete(),

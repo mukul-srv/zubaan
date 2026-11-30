@@ -21,9 +21,6 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
       <section role="note" className="flex items-start gap-3 rounded-3xl border-2 border-amber-500 bg-amber-500/10 p-4">
         <AlertTriangle className="mt-0.5 size-6 shrink-0 text-amber-400" aria-hidden />
         <div className="text-base text-amber-50">
-          <p className="font-bold">
-            <Bi k="basicExtraction" />
-          </p>
           <p className="mt-1">{t('byRules', language)}</p>
         </div>
       </section>

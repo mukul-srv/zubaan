@@ -32,7 +32,7 @@ async function runPaintingPractice(page: Page) {
 
 test('without on-device AI the draft is flagged as basic extraction', async ({ page }) => {
   await runPaintingPractice(page)
-  await expect(page.getByText('Seedhe niyam se bhara', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Seedhe niyam se bhara/)).toBeVisible()
   await expect(page.getByText(/dhyan se suniye aur jaanchiye/)).toBeVisible()
 })
 
@@ -60,7 +60,7 @@ test('on-device AI understands the deal, shows conditions and points to confirm'
   // "2000" was never spoken, so that point is discarded by the grounding check.
   await expect(page.getByText('Diwali bonus 2000 milega')).toHaveCount(0)
   await expect(page.getByText(/Pehle yeh pakka kar lein: Kaam subah kitne baje shuru hoga/)).toBeVisible()
-  await expect(page.getByText('Seedhe niyam se bhara', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/Seedhe niyam se bhara/)).toHaveCount(0)
 
   const calls = await page.evaluate(() => (window as unknown as { __zubaanModelCalls: { system: string; prompt: string; constrained: boolean }[] }).__zubaanModelCalls)
   expect(calls).toHaveLength(1)
@@ -87,5 +87,5 @@ test('settings show on-device AI status and basic mode turns AI off', async ({ p
 
   await page.getByRole('button', { name: 'Practice karein' }).click()
   await page.getByRole('button', { name: /3-Din Painting/ }).click()
-  await expect(page.getByText('Seedhe niyam se bhara', { exact: true })).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByText(/Seedhe niyam se bhara/)).toBeVisible({ timeout: 40_000 })
 })

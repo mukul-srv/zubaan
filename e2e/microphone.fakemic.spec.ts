@@ -66,7 +66,7 @@ test('real agreement: voice enrolment, check, each party says yes in their own v
   expect(shared).toContain('₹1,200')
   expect(shared).toMatch(/ZB[01]\.[A-Za-z0-9_-]+/)
   await popup.close()
-  await expect(page.getByText(/Copy bhejne ke liye whatsapp khola gaya/)).toBeVisible()
+  await expect(page.getByText(/Copy bhejne ke liye WhatsApp khola gaya/)).toBeVisible()
 
   // Telegram share carries the same code.
   await context.route('https://t.me/**', (route) => route.fulfill({ body: 'ok' }))
@@ -291,4 +291,42 @@ test('voice match field test records genuine and impostor attempts without audio
       }),
   )
   expect(clips).toBe(0)
+})
+
+test('a misheard yes in the right voice can be confirmed with a button; the wrong voice never can', async ({ page }) => {
+  test.setTimeout(90_000)
+  await seedSettings(page)
+  // Worker's yes is misheard ("aan main sahmat"), employer's attempt comes in the worker's voice.
+  await installSpeechSessions(page, [ENROL_WORKER, ENROL_EMPLOYER, CONVERSATION, ['aan main sahmat hoon'], ['aan main sahmat hoon']])
+  await installVoices(page, ['W', 'E', 'W', 'W'])
+  await enrolAndTalk(page)
+  await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
+  const confirm = page.getByRole('alert').filter({ hasText: 'Kya aapne Haan kaha?' })
+  await expect(confirm).toContainText('aan main sahmat hoon', { timeout: 15_000 })
+  await confirm.getByRole('button', { name: 'Haan, maine Haan kaha' }).click()
+  await expect(page.getByText(/Karigar \(.*\) ne Haan kaha ✓/)).toBeVisible()
+  await expect(page.getByText(/shabd saaf na sunne par button se pakka kiya/)).toBeVisible()
+  // Employer's turn in the worker's voice: refused, and no confirm button is offered.
+  await expect(page.getByRole('alert')).toContainText('Yeh awaaz Malik ki nahi lagti', { timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'Haan, maine Haan kaha' })).toHaveCount(0)
+})
+
+test('each person enrols and agrees in their own language', async ({ page }) => {
+  test.setTimeout(90_000)
+  await seedSettings(page)
+  await installSpeechSessions(page, [[], ['என் பெயர் முருகன், ரெக்கார்டிங்குக்கு ஆமாம்'], ENROL_EMPLOYER, CONVERSATION, ['ஆமாம், நான் ஒப்புக்கொள்கிறேன்']])
+  await installVoices(page, ['W', 'E', 'W'])
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Baat shuru karein' }).click()
+  await page.getByLabel('Karigar ki bhasha').selectOption('tamil')
+  await expect(page.getByRole('heading', { level: 2, name: /முறை/ })).toBeVisible()
+  await expect(page.getByText(/முருகன்/).first()).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Ab baat shuru karein' }).click({ timeout: 15_000 })
+  await expect(page.getByText(/Kaam khatam hone ke baad paisa/).first()).toBeVisible({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Ho gaya' }).click()
+  await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click({ timeout: 20_000 })
+  // The worker's turn is shown in Tamil even though the app is in Hinglish.
+  const turn = page.locator('section[lang="ta-IN"]')
+  await expect(turn).toBeVisible()
+  await expect(page.getByText(/Karigar \(.*\) ne Haan kaha ✓/)).toBeVisible({ timeout: 15_000 })
 })

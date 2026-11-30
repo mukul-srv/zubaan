@@ -54,8 +54,9 @@ interface Row {
 }
 
 function consentLine(record: ConsentRecord, pact: SealedPact): string {
-  const how =
-    record.voice?.match === 'match'
+  const how = record.voice?.tapConfirmed
+    ? t('byVoiceTapConfirmed', pact.language)
+    : record.voice?.match === 'match'
       ? t('byVoiceMatched', pact.language)
       : record.method === 'voice'
         ? t('byVoiceUnchecked', pact.language)

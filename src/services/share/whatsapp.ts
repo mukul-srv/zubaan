@@ -2,12 +2,14 @@ import { formatRate, formatTimestamp, pendingText } from '../../i18n/format'
 import { label } from '../../i18n/labels'
 import { localize, type Localized } from '../../i18n/languages'
 import { t } from '../../i18n/ui'
-import type { SealedPact } from '../../types/pact'
+import type { Language, SealedPact } from '../../types/pact'
 import { shortFingerprint } from '../certificate/seal'
+import { shortCode } from '../receipt/code'
 
 /** Plain-text receipt for messaging apps. `code` is the portable check code any Zubaan app can verify. */
-export function buildShareText(pact: SealedPact, code?: string): string {
-  const { contract, language } = pact
+export function buildShareText(pact: SealedPact, code?: string, forLanguage?: Language): string {
+  const { contract } = pact
+  const language = forLanguage ?? pact.language
   const pending = pendingText(language)
   const L = (key: Parameters<typeof label>[0]) => label(key, language)
   const lines = [
@@ -39,6 +41,7 @@ export function buildShareText(pact: SealedPact, code?: string): string {
   lines.push(`🔒 ${L('fingerprint')}: ${shortFingerprint(pact.fingerprint)}`)
   if (pact.replaces) lines.push(t('replaces', language, { id: pact.replaces }))
   lines.push(t('legalLine', language))
+  lines.push(`${t('shortCodeLabel', language)}: ${shortCode(pact.fingerprint)}`)
   if (code) lines.push('', `${t('receiptCode', language)} (${t('checkReceipt', language)} → Zubaan):`, code)
   return lines.join('\n')
 }
@@ -49,13 +52,13 @@ export function normalisePhone(input: string): string | null {
   return /^[6-9]\d{9}$/.test(digits) ? `91${digits}` : null
 }
 
-export function whatsappUrl(pact: SealedPact, code?: string, phone?: string | null): string {
-  const text = encodeURIComponent(buildShareText(pact, code))
+export function whatsappUrl(pact: SealedPact, code?: string, phone?: string | null, forLanguage?: Language): string {
+  const text = encodeURIComponent(buildShareText(pact, code, forLanguage))
   return phone ? `https://wa.me/${phone}?text=${text}` : `https://api.whatsapp.com/send?text=${text}`
 }
 
-export function telegramUrl(pact: SealedPact, code?: string, link?: string): string {
+export function telegramUrl(pact: SealedPact, code?: string, link?: string, forLanguage?: Language): string {
   // Telegram requires a url parameter; without an app link the check code stands in for it.
-  const params = new URLSearchParams({ url: link || code || pact.id, text: buildShareText(pact, code) })
+  const params = new URLSearchParams({ url: link || code || pact.id, text: buildShareText(pact, code, forLanguage) })
   return `https://t.me/share/url?${params.toString()}`
 }

@@ -5,7 +5,7 @@ import { InsightsPanel } from '../components/InsightsPanel'
 import { ConfirmDialog, ScreenHeading, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
 import { buildReadbackWithUnclear, fieldLabel, formatRate } from '../i18n/format'
-import { synthesisLang } from '../i18n/languages'
+import { languageInfo, synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
 import { isFieldMissing, missingMandatory, readyToAgree, settlementDecided, type FieldEdit, type ReviewData } from '../machine/pactMachine'
@@ -90,6 +90,14 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
     ...(needsSettlement ? [fieldLabel('settlement_day', language)] : []),
   ]
   const namesMissing = isFieldMissing(draft, 'worker_name') || isFieldMissing(draft, 'employer_name')
+  const partyLanguages = [...new Set(Object.values(review.recordingConsent?.languages ?? {}))].filter((l) => l !== language)
+  const wageLooksHigh =
+    draft.rate_amount !== null &&
+    ((draft.rate_unit === 'per_day' && draft.rate_amount > 5000) ||
+      (draft.rate_unit === 'per_month' && draft.rate_amount > 150000) ||
+      draft.rate_amount > 1000000)
+  const advanceMentioned =
+    /\b(advance|adwans|peshgi|bayana)\b|एडवांस|अग्रिम|बयाना/i.test(draft.raw_transcript) && !draft.perks.some((p) => /advance|एडवांस|अग्रिम|peshgi/i.test(p))
   const diffs = renewOf ? DIFF_FIELDS.filter((f) => show(f, renewOf.contract, language) !== show(f, draft, language)) : []
 
   return (
@@ -112,6 +120,20 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
           <Txt k="hear" />
         </h2>
         <p className="text-xl leading-relaxed font-semibold">{readback}</p>
+        {isSynthesisSupported() && partyLanguages.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {partyLanguages.map((lang) => (
+              <Button
+                key={lang}
+                variant="secondary"
+                disabled={speaking}
+                onClick={() => void speak(buildReadbackWithUnclear(draft, lang, insights.unclear), { lang: synthesisLang(lang), rate: speechRate })}
+              >
+                {t('hearIn', language, { lang: languageInfo(lang).native })}
+              </Button>
+            ))}
+          </div>
+        )}
         {isSynthesisSupported() && (
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={() => void readAloud(speechRate)} disabled={speaking}>
@@ -171,6 +193,18 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
           {settlementLater ? '✓ ' : ''}
           <Txt k="settlementLater" />
         </Button>
+      )}
+
+      {wageLooksHigh && (
+        <p role="note" className="text-lg font-semibold">
+          <Txt k="wageHigh" vars={{ amount: formatRate(draft.rate_amount, draft.rate_unit, language) ?? '' }} />
+        </p>
+      )}
+
+      {advanceMentioned && (
+        <p role="note" className="text-lg font-semibold">
+          <Txt k="advanceMentioned" />
+        </p>
       )}
 
       {namesMissing && (

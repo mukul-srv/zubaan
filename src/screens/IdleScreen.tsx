@@ -16,6 +16,7 @@ interface HomeScreenProps {
   speechSupported: boolean
   pacts: SealedPact[]
   meta: Record<string, PactMeta>
+  deletedCount: number
   privacy: string
   resume: ResumeSummary | null
   onRecord: () => void
@@ -33,6 +34,7 @@ export function IdleScreen({
   speechSupported,
   pacts,
   meta,
+  deletedCount,
   privacy,
   resume,
   onRecord,
@@ -103,6 +105,12 @@ export function IdleScreen({
             <Txt k="allAgreements" vars={{ n: pacts.length }} />
           </Button>
         </section>
+      )}
+
+      {pacts.length === 0 && deletedCount > 0 && (
+        <Button variant="ghost" block onClick={onAllAgreements}>
+          <Txt k="deletedHeading" />
+        </Button>
       )}
 
       <nav aria-label={t('home', language)} className="flex flex-col gap-2">

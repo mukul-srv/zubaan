@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { ScreenHeading, SpeakButton, Txt } from '../components/ui'
@@ -24,6 +24,10 @@ async function askMic(): Promise<void> {
 export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
   const language = useLanguage()
   const [step, setStep] = useState<1 | 2 | 3>(1)
+  const stepHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (step > 1) stepHeading.current?.focus()
+  }, [step])
   const how = [t('how1', language), t('how2', language), t('how3', language)]
 
   return (
@@ -47,7 +51,7 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
 
       {step === 2 && (
         <section aria-labelledby="how-heading" className="flex flex-col gap-4">
-          <h2 id="how-heading" className="text-xl font-bold">
+          <h2 id="how-heading" ref={stepHeading} tabIndex={-1} className="text-xl font-bold outline-none">
             <Txt k="welcomeHow" />
           </h2>
           <ol className="flex list-decimal flex-col gap-3 pl-6 text-lg">
@@ -67,7 +71,7 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
 
       {step === 3 && (
         <section aria-labelledby="mic-heading" className="flex flex-col gap-4">
-          <h2 id="mic-heading" className="text-xl font-bold">
+          <h2 id="mic-heading" ref={stepHeading} tabIndex={-1} className="text-xl font-bold outline-none">
             <Txt k="allowMic" />
           </h2>
           <p className="text-lg">

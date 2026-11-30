@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { ScreenHeading, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
@@ -10,8 +10,11 @@ export function SealingScreen({ sealAt, practice, onUndo }: { sealAt: number; pr
   const language = useLanguage()
   const { announce } = usePrefs()
   const [now, setNow] = useState(() => Date.now())
+  const undoRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     announce(t('sealingTitle', language), { speak: true })
+    // The only useful action here is stopping: put it under the user's finger / switch.
+    undoRef.current?.focus()
     const timer = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(timer)
   }, [announce, language])
@@ -30,7 +33,7 @@ export function SealingScreen({ sealAt, practice, onUndo }: { sealAt: number; pr
       <p className="text-xl" aria-hidden>
         <Txt k="sealingIn" vars={{ n: seconds }} />
       </p>
-      <Button size="lg" block onClick={onUndo}>
+      <Button ref={undoRef} size="lg" block onClick={onUndo}>
         <Txt k="undo" />
       </Button>
     </div>

@@ -84,7 +84,10 @@ export function formatTimestamp(iso: string, language: Language): string {
     timeZone: 'Asia/Kolkata',
   }
   try {
-    return new Date(iso).toLocaleString(locale, options)
+    const text = new Date(iso).toLocaleString(locale, options)
+    // Fallback when the browser lacks month names for this locale (prints "M11" etc.).
+    if (/\bM\d{1,2}\b/.test(text)) return new Date(iso).toLocaleString('en-IN', { ...options, month: '2-digit' })
+    return text
   } catch {
     return new Date(iso).toLocaleString('en-IN', options)
   }
@@ -235,13 +238,21 @@ export function buildReadback(draft: PactDraft | PactContract, language: Languag
     return template.pending(names.join(', '))
   }
   const settlement = draft.settlement_day && draft.settlement_day !== PENDING_TERM ? draft.settlement_day : null
-  return template.agreed
+  // "Shanivar" fits the sentence ("paisa Shanivar ko milega"); a phrase like "Kaam khatam hone par" does not.
+  const settleClause = settlement
+    ? /\s/.test(settlement.trim())
+      ? `${fieldLabel('settlement_day', language)}: ${settlement}`
+      : template.settle(settlement)
+    : template.noSettle
+  const perks = draft.perks.filter(Boolean)
+  const sentence = template.agreed
     .replace('{D}', draft.duration ?? '')
     .replace('{T}', spokenTrade(draft.trade ?? ''))
     .replace('{A}', (draft.rate_amount ?? 0).toLocaleString('en-IN'))
     .replace('{U}', draft.rate_unit ? rateUnitLabel(draft.rate_unit, language) : '')
-    .replace('{S}', settlement ? template.settle(settlement) : template.noSettle)
+    .replace('{S}', settleClause)
     .replace(/\s+/g, ' ')
+  return perks.length ? `${sentence} ${fieldLabel('perks', language)}: ${perks.join(', ')}.` : sentence
 }
 
 const AFFIRMATIVE_WORDS = [
@@ -253,7 +264,7 @@ const AFFIRMATIVE_WORDS = [
 ]
 const NEGATIVE_WORDS = [
   'nahi', 'nahin', 'no', 'nope', 'mat', 'नहीं', 'मत', 'नाही', 'না', 'নহয়', 'ના', 'ਨਹੀਂ', 'இல்லை', 'లేదు', 'వద్దు',
-  'ಇಲ್ಲ', 'ಬೇಡ', 'ഇല്ല', 'വേണ്ട', 'ନାହିଁ', 'نہیں',
+  'ಇಲ್ಲ', 'ಬೇಡ', 'ഇല്ല', 'വേണ്ട', 'ନାହିଁ', 'نہیں', 'வேண்டாம்', 'नको', 'নহয়', 'ନା', 'ਨਾ', 'nako', 'nai', 'nahin chahiye',
 ]
 
 function wordPattern(words: string[]): RegExp {

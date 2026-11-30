@@ -47,7 +47,7 @@ export const TRADES: readonly TradeEntry[] = [
   },
   {
     key: 'driving',
-    pattern: /\b(driver|draivar|driving|gadi chala\w*)\b/g,
+    pattern: /\b(driver|draivar|driving|gadi chala\w*|truck|trak|trip|tempo|lorry|lori)\b/g,
     label: { hinglish: 'Gaadi chalana (Driver)', hindi: 'गाड़ी चलाना (ड्राइवर)', english: 'Driving' },
   },
   {
@@ -261,7 +261,7 @@ export const PERKS: readonly PerkEntry[] = [
   },
   {
     key: 'travel',
-    pattern: /\b(ana jana|ane jane|kiraya|bus ka kiraya|auto ka kiraya|travel|conveyance|petrol)\b/,
+    pattern: /\b(ana jana|ane jane|kiraya|bus ka kiraya|auto ka kiraya|travel|conveyance|petrol|dijal|diesel|tol|toll)\b/,
     label: { hinglish: 'Aane-jaane ka kiraya', hindi: 'आने-जाने का किराया', english: 'Travel allowance' },
   },
   {

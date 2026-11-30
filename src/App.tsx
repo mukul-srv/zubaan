@@ -16,6 +16,7 @@ import {
   finalizeContract,
   initialMachine,
   pactReducer,
+  SEAL_UNDO_MS,
   sessionRecordingIds,
   type FieldEdit,
   type MachineState,
@@ -133,8 +134,15 @@ export default function App() {
   )
 
   const prefs: Prefs = useMemo(
-    () => ({ showEnglish: settings.showEnglish, voicePrompts: settings.voicePrompts, speechRate: settings.speechRate, hideAmounts: settings.hideAmounts, announce }),
-    [settings.showEnglish, settings.voicePrompts, settings.speechRate, settings.hideAmounts, announce],
+    () => ({
+      showEnglish: settings.showEnglish,
+      voicePrompts: settings.voicePrompts,
+      speechRate: settings.speechRate,
+      hideAmounts: settings.hideAmounts,
+      moreTime: settings.moreTime,
+      announce,
+    }),
+    [settings.showEnglish, settings.voicePrompts, settings.speechRate, settings.hideAmounts, settings.moreTime, announce],
   )
 
   // Keep an unfinished agreement across reloads, calls and lock screens.
@@ -198,6 +206,7 @@ export default function App() {
           insights: current.insights,
           recordingConsent: current.recordingConsent ?? undefined,
           replaces: current.renewOf?.id ?? null,
+          history: current.history,
           now: new Date(),
           exists: pactIdExists,
         })
@@ -320,6 +329,7 @@ export default function App() {
             speechSupported={speechSupported}
             pacts={pacts}
             meta={meta}
+            deletedCount={deleted.length}
             privacy={privacy}
             resume={resume}
             onRecord={() => startMic()}
@@ -342,6 +352,7 @@ export default function App() {
       case 'ENROLL':
         body = (
           <EnrollScreen
+            renewOfId={state.renewOf?.id ?? null}
             onEnrolled={(recordingConsent, voices) => dispatch({ type: 'ENROLLED', recordingConsent, voices, at: Date.now() })}
             onCancel={discardSession}
             onMicFailure={(kind) => {
@@ -394,7 +405,10 @@ export default function App() {
           <AgreeScreen
             review={state}
             consent={state.consent}
-            onConsent={(party, record) => dispatch({ type: 'CONSENT', party, record, at: Date.now() })}
+            onConsent={(party, record) =>
+              dispatch({ type: 'CONSENT', party, record, at: Date.now(), undoMs: settings.moreTime ? SEAL_UNDO_MS * 2 : SEAL_UNDO_MS })
+            }
+            onLog={(entry) => dispatch({ type: 'LOG', entry })}
             onRevoke={(party) => dispatch({ type: 'REVOKE', party })}
             onBackToCheck={() => dispatch({ type: 'BACK_TO_CHECK' })}
             onDiscard={discardSession}
@@ -445,7 +459,7 @@ export default function App() {
               type="button"
               onClick={() => (inSession ? setBackConfirm(true) : goHome())}
               disabled={busy || gated}
-              className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left"
+              className="flex min-h-12 shrink-0 grow items-center gap-3 text-left"
               aria-label={`Zubaan — ${t('home', language)}`}
             >
               <span className="grid size-12 place-items-center rounded-2xl bg-amber-400 text-slate-900">

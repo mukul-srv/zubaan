@@ -1,78 +1,97 @@
 import { Mic } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bi } from '../components/Bi'
 import { Button } from '../components/Button'
-import { ScreenHeading, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
-import type { MicErrorKind } from '../services/audio/capture'
+import { ConfirmDialog, ScreenHeading, Steps, Txt } from '../components/ui'
 import { useVoiceTurn, type TurnResult } from '../hooks/useVoiceTurn'
-import { bilingual, label } from '../i18n/labels'
-import { synthesisLang } from '../i18n/languages'
-import { useLanguage } from '../i18n/LanguageContext'
+import { label } from '../i18n/labels'
+import { LANGUAGE_INFO, languageInfo, synthesisLang } from '../i18n/languages'
+import { LanguageContext, useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
 import type { EnrolledVoices } from '../machine/pactMachine'
+import type { MicErrorKind } from '../services/audio/capture'
 import { cancelSpeech, speak } from '../services/speech/synthesis'
 import { deleteRecording } from '../services/storage/audioStore'
 import { enrolmentsDistinct } from '../services/voice/signature'
-import type { Party, PartyEnrolment, RecordingConsent } from '../types/pact'
+import type { Language, Party, PartyEnrolment, RecordingConsent } from '../types/pact'
 
 interface EnrollScreenProps {
+  /** Agreement being changed, shown so people know the new one replaces it. */
+  renewOfId?: string | null
   onEnrolled: (consent: RecordingConsent, voices: EnrolledVoices) => void
   onCancel: () => void
   onMicFailure: (kind: MicErrorKind) => void
 }
 
-type Feedback = 'refused' | 'unclear' | 'sameVoice' | null
+type Feedback = { kind: 'refused' | 'nothing' | 'noYes' | 'sameVoice'; heard: string } | null
 
 const MAX_SAME_VOICE_RETRIES = 2
 
-/** Both parties agree to be recorded, each in their own voice; their phrases become the voice enrolment. */
-export function EnrollScreen({ onEnrolled, onCancel, onMicFailure }: EnrollScreenProps) {
+/**
+ * Both parties agree to be recorded, each in their own voice and their own language; their phrases become the
+ * voice enrolment, and the chosen languages are used for their later turns and their copy of the receipt.
+ */
+export function EnrollScreen({ renewOfId, onEnrolled, onCancel, onMicFailure }: EnrollScreenProps) {
   const language = useLanguage()
   const { voicePrompts, speechRate, announce } = usePrefs()
   const turn = useVoiceTurn(language)
+  // Depend on the stable callbacks, not the hook's object (a new one every render would cancel the prompt effect).
+  const { listen, cancel: cancelTurn } = turn
   const [results, setResults] = useState<Partial<Record<Party, TurnResult>>>({})
+  const [langs, setLangs] = useState<Record<Party, Language>>({ worker: language, employer: language })
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [sameVoiceTries, setSameVoiceTries] = useState(0)
   const [keepAudio, setKeepAudio] = useState(true)
-  const prompted = useRef<Party | null>(null)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const prompted = useRef<string | null>(null)
+  const turnHeading = useRef<HTMLHeadingElement>(null)
 
   const current: Party | null = !results.worker ? 'worker' : !results.employer ? 'employer' : null
-  const partyName = (party: Party) => label(party, language)
 
   const listenFor = useCallback(
-    async (party: Party) => {
-      const result = await turn.listen('enroll', party)
+    async (party: Party, lang: Language) => {
+      const result = await listen('enroll', party, lang)
       if (result.micError) {
         onMicFailure(result.micError)
         return
       }
       if (result.reply === 'yes') {
-        setFeedback((f) => (f === 'sameVoice' ? f : null))
+        setFeedback((f) => (f?.kind === 'sameVoice' ? f : null))
         setResults((r) => ({ ...r, [party]: result }))
-        announce(t('enrollDone', language, { party: label(party, language) }))
+        announce(t('enrollDone', lang, { party: label(party, lang) }))
       } else {
         if (result.clipId) void deleteRecording(result.clipId)
-        setFeedback((f) => (result.reply === 'no' ? 'refused' : f === 'sameVoice' ? f : 'unclear'))
+        setFeedback((f) =>
+          result.reply === 'no'
+            ? { kind: 'refused', heard: result.heard }
+            : f?.kind === 'sameVoice'
+              ? f
+              : { kind: result.heard.trim() ? 'noYes' : 'nothing', heard: result.heard },
+        )
       }
     },
-    [turn, announce, language, onMicFailure],
+    [listen, announce, onMicFailure],
   )
 
-  // Speak each party's prompt once, then listen hands-free.
+  // Speak each party's prompt once in their language, then listen hands-free. Changing the language restarts the turn.
   useEffect(() => {
-    if (!current || prompted.current === current) return
-    prompted.current = current
+    if (!current) return
+    const lang = langs[current]
+    const key = `${current}:${lang}`
+    if (prompted.current === key) return
+    prompted.current = key
+    cancelTurn()
+    turnHeading.current?.focus()
     let cancelled = false
     void (async () => {
-      if (voicePrompts) await speak(t('enrollSpoken', language, { party: label(current, language) }), { lang: synthesisLang(language), rate: speechRate })
-      if (!cancelled) void listenFor(current)
+      if (voicePrompts) await speak(t('enrollSpoken', lang, { party: label(current, lang) }), { lang: synthesisLang(lang), rate: speechRate })
+      if (!cancelled) void listenFor(current, lang)
     })()
     return () => {
       cancelled = true
       cancelSpeech()
     }
-  }, [current, voicePrompts, language, speechRate, listenFor])
+  }, [current, langs, voicePrompts, speechRate, listenFor, cancelTurn])
 
   const worker = results.worker
   const employer = results.employer
@@ -84,7 +103,7 @@ export function EnrollScreen({ onEnrolled, onCancel, onMicFailure }: EnrollScree
   useEffect(() => {
     if (!bothDone || distinct !== false || sameVoiceTries >= MAX_SAME_VOICE_RETRIES) return
     setSameVoiceTries((n) => n + 1)
-    setFeedback('sameVoice')
+    setFeedback({ kind: 'sameVoice', heard: '' })
     for (const r of [worker, employer]) if (r?.clipId) void deleteRecording(r.clipId)
     prompted.current = null
     setResults({})
@@ -102,7 +121,7 @@ export function EnrollScreen({ onEnrolled, onCancel, onMicFailure }: EnrollScree
     if (!worker || !employer) return
     turn.cancel()
     onEnrolled(
-      { worker: toEnrolment(worker), employer: toEnrolment(employer), keepAudio, voicesDistinct: distinct },
+      { worker: toEnrolment(worker), employer: toEnrolment(employer), keepAudio, voicesDistinct: distinct, languages: langs },
       { worker: worker.signature, employer: employer.signature },
     )
   }
@@ -114,7 +133,7 @@ export function EnrollScreen({ onEnrolled, onCancel, onMicFailure }: EnrollScree
   }
 
   const audioMissing = (worker && !worker.audioAvailable) || (employer && !employer.audioAvailable)
-  const party = current ? bilingual(current, language) : null
+  const turnLang = current ? langs[current] : language
 
   return (
     <div className="flex flex-col gap-6">
@@ -122,53 +141,75 @@ export function EnrollScreen({ onEnrolled, onCancel, onMicFailure }: EnrollScree
       <ScreenHeading>
         <Txt k="enrollTitle" />
       </ScreenHeading>
-      <p className="text-lg">
-        <Txt k="enrollIntro" />
-      </p>
+      {renewOfId && (
+        <p role="note" className="text-lg font-semibold">
+          <Txt k="renewBanner" vars={{ id: renewOfId }} />
+        </p>
+      )}
 
       <ol className="flex flex-col gap-3">
         {(['worker', 'employer'] as const).map((p) => (
           <li key={p} className="text-lg" aria-current={current === p ? 'step' : undefined}>
             {results[p] ? (
               <>
-                ✓ {t('enrollDone', language, { party: partyName(p) })}
-                {results[p]?.name ? ` — ${results[p]?.name}` : ''}
+                ✓ {t('enrollDone', language, { party: label(p, language) })}
+                {results[p]?.name ? ` — ${results[p]?.name}` : ` — ${t('nameNotHeard', language)}`} · {languageInfo(langs[p]).native}
               </>
             ) : (
               <>
                 {current === p ? '→ ' : ''}
-                {t('enrollTurn', language, { party: partyName(p) })}
+                {t('enrollTurn', language, { party: label(p, language) })}
               </>
             )}
           </li>
         ))}
       </ol>
 
-      {current && party && (
-        <section aria-labelledby="turn-heading" className="flex flex-col gap-3">
-          <h2 id="turn-heading" className="text-xl font-bold">
-            <Bi k={current} />
-          </h2>
-          <p className="text-lg">
-            <Txt k="enrollSay" />
-          </p>
-          <p role="status" className="text-lg">
-            {turn.listening ? <Txt k="listeningForYou" /> : null} {turn.heard ? `${t('heard', language)}: “${turn.heard}”` : ''}
-          </p>
-          {!turn.listening && (
-            <Button size="lg" block onClick={() => void listenFor(current)} icon={<Mic className="size-6" aria-hidden />}>
-              <Txt k={feedback ? 'tryAgain' : 'startListeningYes'} />
-            </Button>
-          )}
-        </section>
-      )}
-
-      {feedback && (
-        <p role="alert" className="text-lg font-semibold">
-          {feedback === 'refused' && <Txt k="enrollRefused" />}
-          {feedback === 'unclear' && <Txt k="tryAgain" />}
-          {feedback === 'sameVoice' && <Txt k="sameVoice" />}
-        </p>
+      {current && (
+        // The party whose turn it is reads and hears everything below in their own language.
+        <LanguageContext.Provider value={turnLang}>
+          <section aria-labelledby="turn-heading" lang={languageInfo(turnLang).bcp47} className="flex flex-col gap-3">
+            <h2 id="turn-heading" ref={turnHeading} tabIndex={-1} className="text-xl font-bold outline-none">
+              <Txt k="enrollTurn" vars={{ party: label(current, turnLang) }} />
+            </h2>
+            <label className="flex flex-col gap-1 text-base font-semibold">
+              <Txt k="partyLanguage" vars={{ party: label(current, turnLang) }} />
+              <select
+                value={turnLang}
+                onChange={(e) => setLangs((l) => ({ ...l, [current]: e.target.value as Language }))}
+                className="min-h-12 rounded-2xl border-2 border-slate-600 bg-slate-950 px-3 text-lg"
+              >
+                {LANGUAGE_INFO.map((info) => (
+                  <option key={info.id} value={info.id} lang={info.bcp47}>
+                    {info.native === info.english ? info.native : `${info.native} (${info.english})`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-lg">
+              <Txt k="enrollIntro" />
+            </p>
+            <p className="text-lg font-semibold">
+              <Txt k="enrollSay" />
+            </p>
+            <p role="status" className="text-lg">
+              {turn.listening ? <Txt k="listeningForYou" /> : null} {turn.heard ? `${t('heard', turnLang)}: “${turn.heard}”` : ''}
+            </p>
+            {!turn.listening && (
+              <Button size="lg" block onClick={() => void listenFor(current, turnLang)} icon={<Mic className="size-6" aria-hidden />}>
+                <Txt k={feedback ? 'tryAgain' : 'startListeningYes'} />
+              </Button>
+            )}
+            {feedback && !(bothDone && distinct !== false) && (
+              <p role="alert" className="text-lg font-semibold">
+                {feedback.kind === 'refused' && <Txt k="enrollRefused" />}
+                {feedback.kind === 'nothing' && <Txt k="heardNothing" />}
+                {feedback.kind === 'noYes' && <Txt k="heardNoYes" vars={{ heard: feedback.heard }} />}
+                {feedback.kind === 'sameVoice' && <Txt k="sameVoice" />}
+              </p>
+            )}
+          </section>
+        </LanguageContext.Provider>
       )}
 
       {bothDone && (distinct !== false || sameVoiceTries >= MAX_SAME_VOICE_RETRIES) && (
@@ -193,9 +234,20 @@ export function EnrollScreen({ onEnrolled, onCancel, onMicFailure }: EnrollScree
         </section>
       )}
 
-      <Button variant="ghost" block onClick={cancel}>
+      <Button variant="ghost" block onClick={() => (worker || employer ? setConfirmCancel(true) : cancel())}>
         <Txt k="cancel" />
       </Button>
+
+      {confirmCancel && (
+        <ConfirmDialog
+          title={t('discardTitle', language)}
+          body={t('discardBody', language)}
+          confirmLabel={t('discardYes', language)}
+          cancelLabel={t('discardNo', language)}
+          onConfirm={cancel}
+          onCancel={() => setConfirmCancel(false)}
+        />
+      )}
     </div>
   )
 }

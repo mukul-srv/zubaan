@@ -9,6 +9,7 @@ import {
   type ConsentState,
   type DraftField,
   type ExtractionTier,
+  type HistoryEntry,
   type PactContract,
   type PactDraft,
   type PactInsights,
@@ -63,6 +64,8 @@ export interface ReviewData extends SessionBase {
   settlementLater: boolean
   /** Different amounts were each agreed (or none was): people must pick one before agreeing. null once resolved. */
   amountConflict: AmountOption[] | null
+  /** Refusals, hand edits, wrong voices and undo — sealed with the agreement for disputes. */
+  history: HistoryEntry[]
 }
 
 export type MachineState =
@@ -85,8 +88,8 @@ export type FieldEdit = { [K in DraftField]: { field: K; value: PactDraft[K] } }
 
 export type MicFailure = 'denied' | 'unsupported' | 'error'
 
-/** How long the "Wait, undo" window stays open before an agreement is sealed. */
-export const SEAL_UNDO_MS = 5000
+/** How long the "Wait, undo" window stays open before an agreement is saved (doubled with "more time"). */
+export const SEAL_UNDO_MS = 8000
 
 export type MachineEvent =
   | { type: 'START'; source: CaptureSource; presetId: PresetId | null; at: number; renewOf?: SealedPact | null }
@@ -100,7 +103,8 @@ export type MachineEvent =
   | { type: 'CHOOSE_AMOUNT'; value: number }
   | { type: 'PROCEED' }
   | { type: 'BACK_TO_CHECK' }
-  | { type: 'CONSENT'; party: Party; record: ConsentRecord; at: number }
+  | { type: 'CONSENT'; party: Party; record: ConsentRecord; at: number; undoMs?: number }
+  | { type: 'LOG'; entry: HistoryEntry }
   | { type: 'REVOKE'; party: Party }
   | { type: 'UNDO_SEAL' }
   | { type: 'SEALED'; pact: SealedPact }
@@ -124,7 +128,7 @@ export const TRANSITIONS: Record<Status, readonly EventType[]> = {
   LISTENING: ['FINISH', 'MIC_UNAVAILABLE', 'CANCEL'],
   PARSING: ['PARSED', 'RELISTEN', 'CANCEL'],
   CHECK: ['EDIT', 'SETTLEMENT_LATER', 'CHOOSE_AMOUNT', 'PROCEED', 'CANCEL'],
-  AGREE: ['CONSENT', 'REVOKE', 'BACK_TO_CHECK', 'CANCEL'],
+  AGREE: ['CONSENT', 'REVOKE', 'BACK_TO_CHECK', 'LOG', 'CANCEL'],
   SEALING: ['UNDO_SEAL', 'SEALED', 'SEAL_FAILED'],
   CONFIRMED: ['OPEN_PACT', 'START'],
 }
@@ -245,8 +249,8 @@ function sessionOf(state: MachineState): SessionBase | null {
 
 function reviewOf(state: MachineState): ReviewData | null {
   if (state.status !== 'CHECK' && state.status !== 'AGREE' && state.status !== 'SEALING') return null
-  const { capture, draft, engine, tier, insights, settlementLater, amountConflict } = state
-  return { ...sessionOf(state)!, capture, draft, engine, tier, insights, settlementLater, amountConflict }
+  const { capture, draft, engine, tier, insights, settlementLater, amountConflict, history } = state
+  return { ...sessionOf(state)!, capture, draft, engine, tier, insights, settlementLater, amountConflict, history: history ?? [] }
 }
 
 function transition(machine: AppMachine, event: MachineEvent): AppMachine {
@@ -312,20 +316,27 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
           settlementLater: false,
           // A renewal only speaks about changes, so its amounts are not compared with each other.
           amountConflict: base.renewOf ? null : findAmountConflict(state.capture.transcript, 'hinglish'),
+          history: [],
         },
       }
     }
     case 'EDIT': {
       if (state.status !== 'CHECK') return machine
       const draft = { ...state.draft, [event.edit.field]: event.edit.value } as PactDraft
+      const show = (v: unknown) => (Array.isArray(v) ? v.join(', ') : v === null || v === undefined || v === '' ? '—' : String(v))
+      const history: HistoryEntry[] = [
+        ...(state.history ?? []),
+        { kind: 'edit', at: new Date().toISOString(), field: event.edit.field, from: show(state.draft[event.edit.field]), to: show(event.edit.value) },
+      ]
       const settlementLater = event.edit.field === 'settlement_day' ? false : state.settlementLater
       // Typing the wage by hand is an explicit choice that settles a conflict.
       const amountConflict = event.edit.field === 'rate_amount' ? null : state.amountConflict
-      return { ...machine, state: { ...state, draft, settlementLater, amountConflict } }
+      return { ...machine, state: { ...state, draft, settlementLater, amountConflict, history } }
     }
     case 'CHOOSE_AMOUNT': {
       if (state.status !== 'CHECK' || !state.amountConflict?.some((o) => o.value === event.value)) return machine
-      return { ...machine, state: { ...state, draft: { ...state.draft, rate_amount: event.value }, amountConflict: null } }
+      const history: HistoryEntry[] = [...(state.history ?? []), { kind: 'chosen', at: new Date().toISOString(), to: String(event.value) }]
+      return { ...machine, state: { ...state, draft: { ...state.draft, rate_amount: event.value }, amountConflict: null, history } }
     }
     case 'SETTLEMENT_LATER': {
       if (state.status !== 'CHECK') return machine
@@ -345,9 +356,13 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       if (state.status !== 'AGREE' || nextParty(state.consent) !== event.party) return machine
       const consent = { ...state.consent, [event.party]: event.record }
       if (bothConsented(consent)) {
-        return { ...machine, state: { ...reviewOf(state)!, status: 'SEALING', consent, sealAt: event.at + SEAL_UNDO_MS } }
+        return { ...machine, state: { ...reviewOf(state)!, status: 'SEALING', consent, sealAt: event.at + (event.undoMs ?? SEAL_UNDO_MS) } }
       }
       return { ...machine, state: { ...state, consent } }
+    }
+    case 'LOG': {
+      if (state.status !== 'AGREE') return machine
+      return { ...machine, state: { ...state, history: [...(state.history ?? []), event.entry] } }
     }
     case 'REVOKE': {
       if (state.status !== 'AGREE') return machine
@@ -360,7 +375,12 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       return {
         ...machine,
         notice: { tone: 'info', titleKey: 'undoTitle', bodyKey: 'undoBody', title: 'Stopped', body: 'Nothing was saved. Both need to say yes again.' },
-        state: { ...reviewOf(state)!, status: 'AGREE', consent: EMPTY_CONSENT },
+        state: {
+          ...reviewOf(state)!,
+          status: 'AGREE',
+          consent: EMPTY_CONSENT,
+          history: [...(state.history ?? []), { kind: 'undo', at: new Date().toISOString() }],
+        },
       }
     }
     case 'SEAL_FAILED': {

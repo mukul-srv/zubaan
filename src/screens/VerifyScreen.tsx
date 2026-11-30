@@ -15,6 +15,14 @@ interface VerifyScreenProps {
   onHome: () => void
 }
 
+/** Rupee amounts written in the message text that differ from the verified amount (the text can be edited; the code cannot). */
+function messageMismatch(text: string, verified: number): string | null {
+  const withoutCode = text.replace(/ZB[01]\.[A-Za-z0-9_-]+/g, '')
+  const amounts = [...withoutCode.matchAll(/₹\s?([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, ''))).filter((n) => n > 0)
+  const wrong = amounts.find((n) => n !== verified)
+  return wrong ? `₹${wrong.toLocaleString('en-IN')}` : null
+}
+
 const LOCAL_KEYS: Record<'same' | 'different' | 'not-found', UiKey> = {
   same: 'checkLocalSame',
   different: 'checkLocalDifferent',
@@ -131,6 +139,14 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
               <p className="text-lg font-semibold">
                 <Txt k={LOCAL_KEYS[result.local]} />
               </p>
+              {messageMismatch(text, result.payload.contract.rate_amount) && (
+                <p role="alert" className="text-lg font-semibold">
+                  {t('messageMismatch', language, { amount: messageMismatch(text, result.payload.contract.rate_amount)! })}
+                </p>
+              )}
+              <p className="text-base">
+                <Txt k="onlyCodeCounts" />
+              </p>
               <dl className="flex flex-col gap-1 text-lg">
                 <div>
                   <dt className="inline font-semibold">{t('receiptTitle', language, { id: '' }).trim()}</dt>
@@ -144,6 +160,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
                     ['rate_amount', formatRate(result.payload.contract.rate_amount, result.payload.contract.rate_unit, language) ?? '—'],
                     ['duration', result.payload.contract.duration],
                     ['settlement_day', result.payload.contract.settlement_day ?? t('settlementLaterValue', language)],
+                    ['perks', result.payload.contract.perks.join(', ') || '—'],
                   ] as const
                 ).map(([field, value]) => (
                   <div key={field}>

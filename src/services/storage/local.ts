@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hideAmounts: false,
   pinHash: null,
   onboarded: false,
+  moreTime: false,
 }
 
 function readJson(key: string): unknown {
@@ -74,6 +75,7 @@ export function loadSettings(): AppSettings {
     pinHash: typeof stored.pinHash === 'string' ? stored.pinHash : null,
     // Existing installs (settings already saved) skip the first-run welcome.
     onboarded: typeof stored.onboarded === 'boolean' ? stored.onboarded : true,
+    moreTime: typeof stored.moreTime === 'boolean' ? stored.moreTime : false,
   }
 }
 

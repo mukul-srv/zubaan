@@ -114,6 +114,7 @@ function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
 }
 
 function extractDuration(ctx: Context, rateToken: NumberToken | null, rateUnit: RateUnit | null): string | null {
+  const found: { n: NumberToken; label: string }[] = []
   for (const n of ctx.numbers) {
     if (n === rateToken || n.value <= 0 || n.value > 400) continue
     const [nextWord] = wordsAfter(ctx.text, n.end, 1)
@@ -128,7 +129,13 @@ function extractDuration(ctx: Context, rateToken: NumberToken | null, rateUnit: 
     if (/^(har|per|every|prati|each|a)$/.test(before)) continue
     if (rateToken && n.value === 1 && Math.abs(n.start - rateToken.end) < 24) continue
     if (rateToken && Math.abs(n.start - rateToken.end) < 4) continue
-    return localize(DURATION_LABELS[unit.kind], ctx.language)(formatCount(n.value), n.value !== 1)
+    found.push({ n, label: localize(DURATION_LABELS[unit.kind], ctx.language)(formatCount(n.value), n.value !== 1) })
+  }
+  if (found.length > 0) {
+    // A later duration only replaces an earlier one when someone corrected it ("do din, nahi teen din").
+    const [first, ...rest] = found
+    const corrected = rest.filter((d) => /(^|\s)(nahi|nahin|nai|no)(\s|$)/.test(ctx.text.slice(first.n.end, d.n.start)))
+    return (corrected.at(-1) ?? first).label
   }
   if (ONGOING_CUE.test(ctx.text) && rateUnit === 'per_month') return localize(ONGOING_LABEL, ctx.language)
   return null
@@ -347,6 +354,8 @@ function extractNames(original: string): { worker: string | null; employer: stri
  */
 /** A counter-offer is answered with a no ('700 chalega? Nahi sahab...'). */
 const REJECTION = /(^|\s)(nahi|nahin|nai|no|nope|mat)(\s|$)/
+/** Words that close a deal, as opposed to an offer ("chalega?"). */
+const FIRM_AGREEMENT = /(^|\s)(pakka|paka|final|fix|fixed|tay|done|confirm|confirmed)(\s|$)/
 
 export interface AmountOption {
   value: number
@@ -372,7 +381,8 @@ export function findAmountConflict(transcript: string, language: Language): Amou
     const tail = ctx.text.slice(n.end, Number.isFinite(stop) ? stop : undefined)
     const head = ctx.text.slice(Math.max(0, n.start - 20), n.start)
     const cue = AGREEMENT_CUE.test(tail) || AGREEMENT_CUE.test(head) || NATIVE_AGREEMENT.test(tail) || NATIVE_AGREEMENT.test(head)
-    return cue && !REJECTION.test(tail)
+    const firm = FIRM_AGREEMENT.test(tail.split(REJECTION)[0] ?? '') || FIRM_AGREEMENT.test(head)
+    return firm || (cue && !REJECTION.test(tail))
   })
   const pool = agreed.length > 0 ? agreed : candidates
   const distinct = [...new Map(pool.map((n) => [Math.round(n.value), n])).values()]

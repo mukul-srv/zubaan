@@ -40,6 +40,8 @@ export interface LiveCaptureOptions {
   speechRate: number
   /** false = the people chose not to keep the conversation audio; only the transcript is used. */
   keepAudio?: boolean
+  /** Multiplies the silence and end-of-conversation waits ("more time" setting). */
+  timeScale?: number
   onMicFailure: (kind: MicFailure) => void
   onDemoComplete: () => void
   /** Called when hands-free mode detects the conversation has ended. */
@@ -237,8 +239,9 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
         } else if (heard && !silencedRef.current && !finishedRef.current) {
           const words = heardText.split(/\s+/).length
           const quietFor = now - lastSpeechAt.current
-          if (words >= MIN_WORDS_FOR_AUTO_END && quietFor >= END_OF_CONVERSATION_MS - END_COUNTDOWN_MS) {
-            const remaining = Math.ceil((END_OF_CONVERSATION_MS - quietFor) / 1000)
+          const endAfter = END_OF_CONVERSATION_MS * (callbacks.current.timeScale ?? 1)
+          if (words >= MIN_WORDS_FOR_AUTO_END && quietFor >= endAfter - END_COUNTDOWN_MS) {
+            const remaining = Math.ceil((endAfter - quietFor) / 1000)
             if (remaining <= 0) {
               setEndingIn(null)
               callbacks.current.onConversationEnd()
@@ -247,7 +250,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
             }
           }
         }
-        if (!heard && recognitionActive.current && !silencedRef.current && now - guardStart.current >= SILENCE_TIMEOUT_MS) {
+        if (!heard && recognitionActive.current && !silencedRef.current && now - guardStart.current >= SILENCE_TIMEOUT_MS * (callbacks.current.timeScale ?? 1)) {
           silencedRef.current = true
           setSilenced(true)
           sessionRef.current?.stop()

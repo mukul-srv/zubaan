@@ -100,9 +100,12 @@ export function ConfirmDialog({
   const ref = useRef<HTMLDialogElement>(null)
   const safeRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
     const dialog = ref.current
     if (dialog && !dialog.open) dialog.showModal()
     safeRef.current?.focus()
+    // Give focus back to whatever opened the dialog.
+    return () => opener?.focus?.()
   }, [])
   return (
     <dialog
@@ -134,8 +137,27 @@ export function ConfirmDialog({
 }
 
 /** Destructive action that needs a deliberate ~1.5 s press (mouse, touch, or holding Enter/Space). */
-export function HoldButton({ label, onHold, ms = 1500 }: { label: string; onHold: () => void; ms?: number }) {
+export function HoldButton({
+  label,
+  onHold,
+  confirmTitle,
+  confirmBody,
+  confirmLabel,
+  cancelLabel,
+  ms = 1500,
+}: {
+  label: string
+  onHold: () => void
+  /** A short press (or Enter / switch) opens this confirmation instead, for people who cannot hold. */
+  confirmTitle: string
+  confirmBody: string
+  confirmLabel: string
+  cancelLabel: string
+  ms?: number
+}) {
   const [progress, setProgress] = useState(0)
+  const [confirming, setConfirming] = useState(false)
+  const held = useRef(false)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const start = () => {
     if (timer.current) return
@@ -145,6 +167,7 @@ export function HoldButton({ label, onHold, ms = 1500 }: { label: string; onHold
       const p = Math.min(1, elapsed / ms)
       setProgress(p)
       if (p >= 1) {
+        held.current = true
         stop()
         onHold()
       }
@@ -164,14 +187,28 @@ export function HoldButton({ label, onHold, ms = 1500 }: { label: string; onHold
       onPointerDown={start}
       onPointerUp={stop}
       onPointerLeave={stop}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && !e.repeat && start()}
-      onKeyUp={stop}
-      aria-describedby="hold-help"
+      onClick={() => {
+        if (held.current) {
+          held.current = false
+          return
+        }
+        setConfirming(true)
+      }}
     >
       {label} {progress > 0 ? `${Math.round(progress * 100)}%` : ''}
-      <span id="hold-help" className="sr-only">
-        Press and hold
-      </span>
+      {confirming && (
+        <ConfirmDialog
+          title={confirmTitle}
+          body={confirmBody}
+          confirmLabel={confirmLabel}
+          cancelLabel={cancelLabel}
+          onConfirm={() => {
+            setConfirming(false)
+            onHold()
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
     </Button>
   )
 }

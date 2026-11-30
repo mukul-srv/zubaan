@@ -121,6 +121,11 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
           </fieldset>
 
           <label className="flex min-h-12 items-center gap-3 text-lg">
+            <input type="checkbox" checked={settings.moreTime} onChange={(e) => onSave({ moreTime: e.target.checked })} className="size-6" />
+            <Txt k="moreTime" />
+          </label>
+
+          <label className="flex min-h-12 items-center gap-3 text-lg">
             <input type="checkbox" checked={settings.hideAmounts} onChange={(e) => onSave({ hideAmounts: e.target.checked })} className="size-6" />
             <Txt k="hideAmounts" />
           </label>

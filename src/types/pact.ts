@@ -83,6 +83,8 @@ export interface VoiceEvidence {
   score: number | null
   /** Similarity to the other party's enrolled voice. */
   otherScore: number | null
+  /** The voice matched but the words were unclear, so the party confirmed their yes with a button. */
+  tapConfirmed?: boolean
 }
 
 export interface ConsentRecord {
@@ -107,6 +109,20 @@ export interface RecordingConsent {
   keepAudio: boolean
   /** false = the two enrolment voices sounded alike and people chose to continue; null = could not be checked. */
   voicesDistinct: boolean | null
+  /** Each party's own language for their prompts, readback and copy. */
+  languages?: { worker: Language; employer: Language }
+}
+
+export type HistoryKind = 'edit' | 'refused' | 'mismatch' | 'undo' | 'chosen'
+
+/** Things that happened before sealing that matter in a dispute (refusals, hand edits, wrong voices, undo). */
+export interface HistoryEntry {
+  kind: HistoryKind
+  at: string
+  party?: Party
+  field?: DraftField
+  from?: string
+  to?: string
 }
 
 export interface ConsentState {
@@ -129,6 +145,8 @@ export interface SealedPact {
   recordingConsent?: RecordingConsent
   /** Id of the earlier agreement this one replaces (renewal / change of terms). */
   replaces?: string | null
+  /** What happened before sealing (sealed with the agreement). */
+  history?: HistoryEntry[]
   fingerprint: string
 }
 
@@ -170,4 +188,6 @@ export interface AppSettings {
   pinHash: string | null
   /** First-run welcome finished. */
   onboarded: boolean
+  /** Double every wait (voice turns, silence, undo window) for people who need more time. */
+  moreTime: boolean
 }
