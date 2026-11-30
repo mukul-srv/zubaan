@@ -52,7 +52,6 @@ ARG GIT_SHA="dev"
 LABEL org.opencontainers.image.title="Zubaan" \
       org.opencontainers.image.description="Spoken work agreements with voice consent and a tamper-evident account, in 14 Indian languages" \
       org.opencontainers.image.source="https://github.com/mukul-srv/zubaan" \
-      org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.revision="${GIT_SHA}"
 COPY --chown=101:101 nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chown=101:101 /app/dist /usr/share/nginx/html

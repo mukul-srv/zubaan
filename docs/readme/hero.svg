@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="Zubaan (ज़ुबान): your word is the agreement. Two people talk, both say haan in their own voice, the terms are sealed, and every payment after that is written to a chained account.">
+  <title>Zubaan (ज़ुबान): your word is the agreement</title>
+  <style>
+    text{font-family:'Noto Sans','Noto Sans Devanagari','Segoe UI','Nirmala UI',Mangal,system-ui,sans-serif}
+    .m{font-family:ui-monospace,'Cascadia Mono',Consolas,'Liberation Mono',monospace}
+    .fb{transform-box:fill-box;transform-origin:center}
+    .bar{animation:bar 1.2s ease-in-out infinite}
+    @keyframes bar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+    .b1{animation:pop 10s ease-out infinite}
+    .b2{animation:pop2 10s ease-out infinite}
+    .stamp{animation:stamp 10s cubic-bezier(.34,1.56,.64,1) infinite}
+    .r1{animation:r1 10s ease-out infinite}.r2{animation:r2 10s ease-out infinite}.r3{animation:r3 10s ease-out infinite}
+    @keyframes pop{0%,8%{opacity:0;transform:translateY(10px)}14%,92%{opacity:1;transform:none}100%{opacity:0}}
+    @keyframes pop2{0%,20%{opacity:0;transform:translateY(10px)}26%,92%{opacity:1;transform:none}100%{opacity:0}}
+    @keyframes stamp{0%,32%{opacity:0;transform:scale(2.2) rotate(-18deg)}38%{opacity:1;transform:scale(.92) rotate(-10deg)}42%,92%{opacity:1;transform:rotate(-10deg)}100%{opacity:0;transform:rotate(-10deg)}}
+    @keyframes r1{0%,48%{opacity:0;transform:translateX(16px)}54%,92%{opacity:1;transform:none}100%{opacity:0}}
+    @keyframes r2{0%,60%{opacity:0;transform:translateX(16px)}66%,92%{opacity:1;transform:none}100%{opacity:0}}
+    @keyframes r3{0%,72%{opacity:0;transform:translateX(16px)}78%,92%{opacity:1;transform:none}100%{opacity:0}}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+  </style>
+  <rect width="1200" height="380" fill="#2b2f7a"/>
+  <rect x="14" y="14" width="1166" height="346" fill="#f4f1e8"/>
+  <rect x="20" y="20" width="1166" height="346" fill="none" stroke="#14163f" stroke-width="0"/>
+  <g fill="#2b2f7a">
+    <circle cx="40" cy="30" r="5"/><circle cx="70" cy="30" r="5"/><circle cx="100" cy="30" r="5"/><circle cx="130" cy="30" r="5"/><circle cx="160" cy="30" r="5"/><circle cx="190" cy="30" r="5"/><circle cx="220" cy="30" r="5"/><circle cx="250" cy="30" r="5"/><circle cx="280" cy="30" r="5"/><circle cx="310" cy="30" r="5"/><circle cx="340" cy="30" r="5"/><circle cx="370" cy="30" r="5"/><circle cx="400" cy="30" r="5"/><circle cx="430" cy="30" r="5"/><circle cx="460" cy="30" r="5"/><circle cx="490" cy="30" r="5"/><circle cx="520" cy="30" r="5"/><circle cx="550" cy="30" r="5"/><circle cx="580" cy="30" r="5"/><circle cx="610" cy="30" r="5"/><circle cx="640" cy="30" r="5"/><circle cx="670" cy="30" r="5"/><circle cx="700" cy="30" r="5"/><circle cx="730" cy="30" r="5"/><circle cx="760" cy="30" r="5"/><circle cx="790" cy="30" r="5"/><circle cx="820" cy="30" r="5"/><circle cx="850" cy="30" r="5"/><circle cx="880" cy="30" r="5"/><circle cx="910" cy="30" r="5"/><circle cx="940" cy="30" r="5"/><circle cx="970" cy="30" r="5"/><circle cx="1000" cy="30" r="5"/><circle cx="1030" cy="30" r="5"/><circle cx="1060" cy="30" r="5"/><circle cx="1090" cy="30" r="5"/><circle cx="1120" cy="30" r="5"/><circle cx="1150" cy="30" r="5"/>
+  </g>
+  <line x1="14" y1="44" x2="1180" y2="44" stroke="#9ea1cf" stroke-width="2"/>
+
+  <!-- mic with live waveform -->
+  <circle cx="150" cy="205" r="78" fill="#14163f"/>
+  <circle cx="144" cy="199" r="78" fill="#2b2f7a"/>
+  <circle cx="144" cy="199" r="64" fill="none" stroke="#f4f1e8" stroke-width="3" stroke-dasharray="9 7"/>
+  <g fill="#f4f1e8">
+    <rect x="104" y="189" width="8" height="20" rx="4" class="fb bar" style="animation-delay:-.1s"/>
+    <rect x="118" y="178" width="8" height="42" rx="4" class="fb bar" style="animation-delay:-.3s"/>
+    <rect x="132" y="168" width="8" height="62" rx="4" class="fb bar" style="animation-delay:-.5s"/>
+    <rect x="146" y="176" width="8" height="46" rx="4" class="fb bar" style="animation-delay:-.7s"/>
+    <rect x="160" y="184" width="8" height="30" rx="4" class="fb bar" style="animation-delay:-.9s"/>
+    <rect x="174" y="172" width="8" height="54" rx="4" class="fb bar" style="animation-delay:-1.1s"/>
+  </g>
+
+  <!-- title -->
+  <text x="262" y="128" font-size="72" font-weight="900" fill="#2b2f7a">Zubaan</text>
+  <text x="262" y="178" font-size="34" font-weight="800" fill="#3f4388">ज़ुबान ही समझौता</text>
+  <text x="262" y="220" font-size="23" font-weight="700" fill="#1b1e55">Your word is the agreement —</text>
+  <text x="262" y="249" font-size="23" font-weight="700" fill="#1b1e55">and the account after it.</text>
+  <text x="262" y="284" font-size="15" fill="#3f4388">Voice consent · tamper-evident hisaab · 14 languages</text>
+  <text x="262" y="305" font-size="15" fill="#3f4388">On-device AI · offline · no account, no server</text>
+  <text x="262" y="336" font-size="14" class="m" fill="#6d70b0">docker compose up · :3000 · no keys</text>
+
+  <!-- consent bubbles -->
+  <g class="b1"><rect x="720" y="70" width="190" height="46" rx="23" fill="#dcdaf0" stroke="#2b2f7a" stroke-width="3"/><text x="815" y="100" font-size="19" font-weight="800" fill="#2b2f7a" text-anchor="middle">Ramesh: “Haan”</text></g>
+  <g class="b2"><rect x="720" y="128" width="190" height="46" rx="23" fill="#dcdaf0" stroke="#2b2f7a" stroke-width="3"/><text x="815" y="158" font-size="19" font-weight="800" fill="#2b2f7a" text-anchor="middle">Sharma: “Haan”</text></g>
+  <g class="stamp fb"><rect x="738" y="192" width="154" height="52" rx="6" fill="none" stroke="#b3261e" stroke-width="4"/><text x="815" y="226" font-size="24" font-weight="900" fill="#b3261e" text-anchor="middle" letter-spacing="3">PAKKA ✓</text></g>
+
+  <!-- chained account rows -->
+  <g class="r1"><rect x="945" y="70" width="215" height="58" rx="8" fill="#fff" stroke="#2b2f7a" stroke-width="3"/><text x="961" y="95" font-size="16" font-weight="800" fill="#1b1e55">#1 ₹1,000 advance</text><text x="961" y="116" font-size="13" class="m" fill="#6d70b0">prev = agreement 1f1e…</text></g>
+  <line x1="1052" y1="128" x2="1052" y2="146" stroke="#2b2f7a" stroke-width="3" stroke-dasharray="4 3" class="r2"/>
+  <g class="r2"><rect x="945" y="146" width="215" height="58" rx="8" fill="#fff" stroke="#2b2f7a" stroke-width="3"/><text x="961" y="171" font-size="16" font-weight="800" fill="#1b1e55">#2 1 din kaam ✓</text><text x="961" y="192" font-size="13" class="m" fill="#6d70b0">prev = #1 9a40…</text></g>
+  <line x1="1052" y1="204" x2="1052" y2="222" stroke="#2b2f7a" stroke-width="3" stroke-dasharray="4 3" class="r3"/>
+  <g class="r3"><rect x="945" y="222" width="215" height="58" rx="8" fill="#2b2f7a"/><text x="961" y="247" font-size="16" font-weight="800" fill="#f4f1e8">Baaki ₹1,800</text><text x="961" y="268" font-size="13" class="m" fill="#dcdaf0">signed · chain verified</text></g>
+</svg>

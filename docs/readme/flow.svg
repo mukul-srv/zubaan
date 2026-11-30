@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="How Zubaan works in five steps: both people agree to be recorded in their own voice; they talk; the phone's AI drafts the terms and reads them back; each says haan and only a matching voice counts; the signed receipt and the account follow, where each payment or work day is confirmed by the person it counts against.">
+  <title>How Zubaan works</title>
+  <style>
+    text{font-family:'Noto Sans','Noto Sans Devanagari','Segoe UI',system-ui,sans-serif}
+    .n{font-size:15px;font-weight:900;fill:#f4f1e8}
+    .h{font-size:19px;font-weight:800;fill:#1b1e55}
+    .s{font-size:14px;fill:#3f4388}
+    .card{animation:in .6s ease-out both}
+    @keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+  </style>
+  <rect width="1200" height="300" fill="#f4f1e8"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2b2f7a"/></marker></defs>
+  <g class="card" style="animation-delay:0s">
+    <rect x="24" y="40" width="210" height="220" rx="10" fill="#fff" stroke="#2b2f7a" stroke-width="3"/>
+    <circle cx="52" cy="70" r="16" fill="#2b2f7a"/><text x="52" y="75" class="n" text-anchor="middle">1</text>
+    <text x="40" y="118" class="h">Both enrol</text>
+    <text x="40" y="146" class="s">“Mera naam Ramesh hai,</text><text x="40" y="166" class="s">recording ke liye haan.”</text>
+    <text x="40" y="198" class="s">Consent to record = a</text><text x="40" y="218" class="s">voice sample of each</text><text x="40" y="238" class="s">person, in their language.</text>
+  </g>
+  <line x1="236" y1="150" x2="262" y2="150" stroke="#2b2f7a" stroke-width="3" marker-end="url(#a)"/>
+  <g class="card" style="animation-delay:.15s">
+    <rect x="264" y="40" width="210" height="220" rx="10" fill="#fff" stroke="#2b2f7a" stroke-width="3"/>
+    <circle cx="292" cy="70" r="16" fill="#2b2f7a"/><text x="292" y="75" class="n" text-anchor="middle">2</text>
+    <text x="280" y="118" class="h">They just talk</text>
+    <text x="280" y="146" class="s">Hands-free pill, real</text><text x="280" y="166" class="s">waveform. Haggling is fine:</text><text x="280" y="186" class="s">“900? … 800 pakka.”</text>
+    <text x="280" y="218" class="s">Ends by itself when the</text><text x="280" y="238" class="s">conversation goes quiet.</text>
+  </g>
+  <line x1="476" y1="150" x2="502" y2="150" stroke="#2b2f7a" stroke-width="3" marker-end="url(#a)"/>
+  <g class="card" style="animation-delay:.3s">
+    <rect x="504" y="40" width="210" height="220" rx="10" fill="#fff" stroke="#2b2f7a" stroke-width="3"/>
+    <circle cx="532" cy="70" r="16" fill="#2b2f7a"/><text x="532" y="75" class="n" text-anchor="middle">3</text>
+    <text x="520" y="118" class="h">Terms, read back</text>
+    <text x="520" y="146" class="s">Phone's own AI first, then</text><text x="520" y="166" class="s">rules. Unspoken numbers</text><text x="520" y="186" class="s">and names are dropped.</text>
+    <text x="520" y="218" class="s">Read aloud in each</text><text x="520" y="238" class="s">person's own language.</text>
+  </g>
+  <line x1="716" y1="150" x2="742" y2="150" stroke="#2b2f7a" stroke-width="3" marker-end="url(#a)"/>
+  <g class="card" style="animation-delay:.45s">
+    <rect x="744" y="40" width="210" height="220" rx="10" fill="#fff" stroke="#2b2f7a" stroke-width="3"/>
+    <circle cx="772" cy="70" r="16" fill="#2b2f7a"/><text x="772" y="75" class="n" text-anchor="middle">4</text>
+    <text x="760" y="118" class="h">Each says “Haan”</text>
+    <text x="760" y="146" class="s">Only the enrolled voice</text><text x="760" y="166" class="s">counts — the phone holder</text><text x="760" y="186" class="s">cannot say yes for both.</text>
+    <text x="760" y="218" class="s">Sealed: SHA-256 + this</text><text x="760" y="238" class="s">phone's ECDSA signature.</text>
+  </g>
+  <line x1="956" y1="150" x2="982" y2="150" stroke="#2b2f7a" stroke-width="3" marker-end="url(#a)"/>
+  <g class="card" style="animation-delay:.6s">
+    <rect x="984" y="40" width="194" height="220" rx="10" fill="#2b2f7a"/>
+    <circle cx="1012" cy="70" r="16" fill="#f4f1e8"/><text x="1012" y="75" class="n" text-anchor="middle" style="fill:#2b2f7a">5</text>
+    <text x="1000" y="118" class="h" style="fill:#f4f1e8">Hisaab follows</text>
+    <text x="1000" y="146" class="s" style="fill:#dcdaf0">“Aaj kaam kiya”, “500</text><text x="1000" y="166" class="s" style="fill:#dcdaf0">advance diya” — each row</text><text x="1000" y="186" class="s" style="fill:#dcdaf0">confirmed by the person</text><text x="1000" y="206" class="s" style="fill:#dcdaf0">it counts against, chained</text><text x="1000" y="226" class="s" style="fill:#dcdaf0">to the agreement. Baaki</text><text x="1000" y="246" class="s" style="fill:#dcdaf0">is always computed.</text>
+  </g>
+</svg>
