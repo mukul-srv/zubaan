@@ -13,17 +13,17 @@ export const TRADES: readonly TradeEntry[] = [
   {
     key: 'painting',
     pattern: /\b(paint|painting|painter|painted|pent|pentar|penting|putai|rangai|rang rogan|distemper|vhite vash|vhitevash|polish)\b/g,
-    label: { hinglish: 'Painting (Putai)', hindi: 'पुताई (पेंटिंग)', english: 'Painting' },
+    label: { hinglish: 'Painting (Putai)', hindi: 'पुताई (पेंटिंग)', english: 'Painting', bengali: 'রং করার কাজ', marathi: 'रंगकाम', gujarati: 'રંગકામ', punjabi: 'ਰੰਗ-ਰੋਗਨ', tamil: 'வர்ணம் பூசுதல்', telugu: 'రంగులు వేయడం', kannada: 'ಬಣ್ಣ ಹಚ್ಚುವುದು', malayalam: 'പെയിന്റിംഗ്', odia: 'ରଙ୍ଗ କାମ', urdu: 'رنگائی', assamese: 'ৰং কৰা কাম' },
   },
   {
     key: 'cooking',
     pattern: /\b(khana (bana|banane|banana|banani|banva|banvana|banavana|banavane)\w*|cuk|cuking|cuked|kuk|rasoi|rasoiya|bavarchi|maharaj)\b/g,
-    label: { hinglish: 'Khana Banana (Cook)', hindi: 'खाना बनाना (रसोइया)', english: 'Cooking' },
+    label: { hinglish: 'Khana Banana (Cook)', hindi: 'खाना बनाना (रसोइया)', english: 'Cooking', bengali: 'রান্না', marathi: 'स्वयंपाक', gujarati: 'રસોઈ', punjabi: 'ਖਾਣਾ ਬਣਾਉਣਾ', tamil: 'சமையல்', telugu: 'వంట', kannada: 'ಅಡುಗೆ', malayalam: 'പാചകം', odia: 'ରୋଷେଇ', urdu: 'کھانا پکانا', assamese: 'ৰন্ধা-বঢ়া' },
   },
   {
     key: 'carpentry',
     pattern: /\b(carpenter|carpentry|karapentar|karpentar|barhi|barhai|badhai|badhi|lakari|lakadi|lakri|lakdi|almari|alamari|vardrobe|cupboard|cabinets?|kaibinet|plai|plyvud|furniture|farnichar|fiting|fited|modular)\b/g,
-    label: { hinglish: 'Carpentry (Badhai)', hindi: 'बढ़ईगिरी (कारपेंटरी)', english: 'Carpentry' },
+    label: { hinglish: 'Carpentry (Badhai)', hindi: 'बढ़ईगिरी (कारपेंटरी)', english: 'Carpentry', bengali: 'ছুতোরের কাজ', marathi: 'सुतारकाम', gujarati: 'સુથારીકામ', punjabi: 'ਤਰਖਾਣਾ ਕੰਮ', tamil: 'தச்சு வேலை', telugu: 'వడ్రంగి పని', kannada: 'ಬಡಗಿ ಕೆಲಸ', malayalam: 'മരപ്പണി', odia: 'ବଢ଼େଇ କାମ', urdu: 'بڑھئی کا کام', assamese: 'কাঠমিস্ত্ৰীৰ কাম' },
   },
   {
     key: 'plumbing',
@@ -38,7 +38,7 @@ export const TRADES: readonly TradeEntry[] = [
   {
     key: 'cleaning',
     pattern: /\b(safai|jharu|jhadu|pocha|pochha|bartan|cleaning|clean|kamvali)\b/g,
-    label: { hinglish: 'Safai (Cleaning)', hindi: 'सफ़ाई', english: 'Cleaning' },
+    label: { hinglish: 'Safai (Cleaning)', hindi: 'सफ़ाई', english: 'Cleaning', bengali: 'পরিষ্কারের কাজ', marathi: 'साफसफाई', gujarati: 'સફાઈ', punjabi: 'ਸਫ਼ਾਈ', tamil: 'சுத்தம் செய்தல்', telugu: 'శుభ్రపరచడం', kannada: 'ಸ್ವಚ್ಛತೆ', malayalam: 'ശുചീകരണം', odia: 'ସଫେଇ', urdu: 'صفائی', assamese: 'চাফাই' },
   },
   {
     key: 'masonry',
@@ -196,13 +196,13 @@ export interface WeekdayEntry {
 }
 
 export const WEEKDAYS: readonly WeekdayEntry[] = [
-  { pattern: /\b(somvar|somavar|monday)\b/, label: { hinglish: 'Somvar', hindi: 'सोमवार', english: 'Monday' } },
-  { pattern: /\b(mangalvar|mangalavar|tuesday)\b/, label: { hinglish: 'Mangalvar', hindi: 'मंगलवार', english: 'Tuesday' } },
-  { pattern: /\b(budhvar|budhavar|vednesday)\b/, label: { hinglish: 'Budhvar', hindi: 'बुधवार', english: 'Wednesday' } },
-  { pattern: /\b(guruvar|virvar|viravar|thursday)\b/, label: { hinglish: 'Guruvar', hindi: 'गुरुवार', english: 'Thursday' } },
-  { pattern: /\b(shukravar|shukrvar|friday)\b/, label: { hinglish: 'Shukravar', hindi: 'शुक्रवार', english: 'Friday' } },
-  { pattern: /\b(shanivar|sanichar|saturday)\b/, label: { hinglish: 'Shanivar', hindi: 'शनिवार', english: 'Saturday' } },
-  { pattern: /\b(ravivar|itvar|itavar|etvar|sunday)\b/, label: { hinglish: 'Ravivar', hindi: 'रविवार', english: 'Sunday' } },
+  { pattern: /\b(somvar|somavar|monday)\b/, label: { hinglish: 'Somvar', hindi: 'सोमवार', english: 'Monday', bengali: 'সোমবার', marathi: 'सोमवार', gujarati: 'સોમવાર', punjabi: 'ਸੋਮਵਾਰ', tamil: 'திங்கள்', telugu: 'సోమవారం', kannada: 'ಸೋಮವಾರ', malayalam: 'തിങ്കൾ', odia: 'ସୋମବାର', urdu: 'پیر', assamese: 'সোমবাৰ' } },
+  { pattern: /\b(mangalvar|mangalavar|tuesday)\b/, label: { hinglish: 'Mangalvar', hindi: 'मंगलवार', english: 'Tuesday', bengali: 'মঙ্গলবার', marathi: 'मंगळवार', gujarati: 'મંગળવાર', punjabi: 'ਮੰਗਲਵਾਰ', tamil: 'செவ்வாய்', telugu: 'మంగళవారం', kannada: 'ಮಂಗಳವಾರ', malayalam: 'ചൊവ്വ', odia: 'ମଙ୍ଗଳବାର', urdu: 'منگل', assamese: 'মংগলবাৰ' } },
+  { pattern: /\b(budhvar|budhavar|vednesday)\b/, label: { hinglish: 'Budhvar', hindi: 'बुधवार', english: 'Wednesday', bengali: 'বুধবার', marathi: 'बुधवार', gujarati: 'બુધવાર', punjabi: 'ਬੁੱਧਵਾਰ', tamil: 'புதன்', telugu: 'బుధవారం', kannada: 'ಬುಧವಾರ', malayalam: 'ബുധൻ', odia: 'ବୁଧବାର', urdu: 'بدھ', assamese: 'বুধবাৰ' } },
+  { pattern: /\b(guruvar|virvar|viravar|thursday)\b/, label: { hinglish: 'Guruvar', hindi: 'गुरुवार', english: 'Thursday', bengali: 'বৃহস্পতিবার', marathi: 'गुरुवार', gujarati: 'ગુરુવાર', punjabi: 'ਵੀਰਵਾਰ', tamil: 'வியாழன்', telugu: 'గురువారం', kannada: 'ಗುರುವಾರ', malayalam: 'വ്യാഴം', odia: 'ଗୁରୁବାର', urdu: 'جمعرات', assamese: 'বৃহস্পতিবাৰ' } },
+  { pattern: /\b(shukravar|shukrvar|friday)\b/, label: { hinglish: 'Shukravar', hindi: 'शुक्रवार', english: 'Friday', bengali: 'শুক্রবার', marathi: 'शुक्रवार', gujarati: 'શુક્રવાર', punjabi: 'ਸ਼ੁੱਕਰਵਾਰ', tamil: 'வெள்ளி', telugu: 'శుక్రవారం', kannada: 'ಶುಕ್ರವಾರ', malayalam: 'വെള്ളി', odia: 'ଶୁକ୍ରବାର', urdu: 'جمعہ', assamese: 'শুক্ৰবাৰ' } },
+  { pattern: /\b(shanivar|sanichar|saturday)\b/, label: { hinglish: 'Shanivar', hindi: 'शनिवार', english: 'Saturday', bengali: 'শনিবার', marathi: 'शनिवार', gujarati: 'શનિવાર', punjabi: 'ਸ਼ਨਿੱਚਰਵਾਰ', tamil: 'சனி', telugu: 'శనివారం', kannada: 'ಶನಿವಾರ', malayalam: 'ശനി', odia: 'ଶନିବାର', urdu: 'ہفتہ', assamese: 'শনিবাৰ' } },
+  { pattern: /\b(ravivar|itvar|itavar|etvar|sunday)\b/, label: { hinglish: 'Ravivar', hindi: 'रविवार', english: 'Sunday', bengali: 'রবিবার', marathi: 'रविवार', gujarati: 'રવિવાર', punjabi: 'ਐਤਵਾਰ', tamil: 'ஞாயிறு', telugu: 'ఆదివారం', kannada: 'ಭಾನುವಾರ', malayalam: 'ഞായർ', odia: 'ରବିବାର', urdu: 'اتوار', assamese: 'দেওবাৰ' } },
 ]
 
 export const SETTLEMENT_CUE = /\b(hisab|payment|pement|paisa|paise|pay|paid|bhugtan|salary|tana?khva?h|clear|settle|chukta|milega|milegi|denge|dunga|dungi)\b/
