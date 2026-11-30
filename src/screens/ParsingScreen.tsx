@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { ScreenHeading, Steps, Txt, usePrefs } from '../components/ui'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -27,6 +27,10 @@ export function ParsingScreen({ capture, settings, onParsed, onRelisten }: Parsi
   const { announce } = usePrefs()
   const [visible, setVisible] = useState(false)
   const [failed, setFailed] = useState<ParseOutcome | null>(null)
+  const latest = useRef({ onParsed, announce, language })
+  useEffect(() => {
+    latest.current = { onParsed, announce, language }
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -36,16 +40,16 @@ export function ParsingScreen({ capture, settings, onParsed, onRelisten }: Parsi
       if (foundNothing(outcome)) {
         setFailed(outcome)
         setVisible(true)
-        announce(t('understandFailed', language), { speak: true })
+        latest.current.announce(t('understandFailed', latest.current.language), { speak: true })
         return
       }
-      onParsed(outcome)
+      latest.current.onParsed(outcome)
     })
     return () => {
       cancelled = true
       clearTimeout(show)
     }
-  }, [capture, settings, onParsed, announce, language])
+  }, [capture, settings])
 
   if (!visible) return <Steps current={1} />
 

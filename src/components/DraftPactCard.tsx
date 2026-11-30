@@ -4,6 +4,7 @@ import { RATE_UNIT_OPTIONS, formatRupees, rateUnitLabel } from '../i18n/format'
 import { localize, type Localized } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { usePrefs } from './ui'
+import { t } from '../i18n/ui'
 import { bilingual } from '../i18n/labels'
 import { isFieldMissing, type FieldEdit } from '../machine/pactMachine'
 import { MANDATORY_FIELDS, type PactDraft } from '../types/pact'
@@ -55,7 +56,7 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
               type="button"
               onClick={() => onChange(perks.filter((p) => p !== perk))}
               className="grid size-12 place-items-center rounded-full hover:bg-emerald-700/20"
-              aria-label={`Remove ${perk}`}
+              aria-label={`${perk}: ${t('discard', language)}`}
             >
               <X className="size-5" />
             </button>

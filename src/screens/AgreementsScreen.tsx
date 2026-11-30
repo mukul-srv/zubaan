@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Button } from '../components/Button'
 import { PactTile } from '../components/PactTile'
-import { ScreenHeading, Txt } from '../components/ui'
+import { ScreenHeading, Txt, usePrefs } from '../components/ui'
 import { formatTimestamp } from '../i18n/format'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
@@ -22,6 +22,7 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
   const language = useLanguage()
   const [query, setQuery] = useState('')
   const [grouped, setGrouped] = useState(false)
+  const { hideAmounts } = usePrefs()
 
   const replacedBy = useMemo(() => {
     const map: Record<string, string> = {}
@@ -32,7 +33,7 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
   const q = query.trim().toLowerCase()
   const matches = q
     ? pacts.filter((p) =>
-        [p.id, p.contract.worker_name, p.contract.employer_name, p.contract.trade, String(p.contract.rate_amount)]
+        [p.id, p.contract.worker_name, p.contract.employer_name, p.contract.trade, hideAmounts ? null : String(p.contract.rate_amount)]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q)),
       )
@@ -88,7 +89,7 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
             <Txt k="groupByWorker" />
           </label>
           <p role="status" className="sr-only">
-            {matches.length}
+            {t('resultsCount', language, { n: matches.length })}
           </p>
           {matches.length === 0 && (
             <p className="text-lg">
@@ -112,8 +113,8 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
 
       {deleted.length > 0 && (
         <section aria-labelledby="deleted-heading">
-          <h2 id="deleted-heading" className="sr-only">
-            <Txt k="deleteAgreement" />
+          <h2 id="deleted-heading" className="text-lg font-bold">
+            <Txt k="deletedHeading" />
           </h2>
           <ul className="flex flex-col gap-1 text-base">
             {deleted.map((d) => (

@@ -80,7 +80,7 @@ export function IdleScreen({
         >
           {micDisabled ? <MicOff className="size-20" strokeWidth={2.2} aria-hidden /> : <Mic className="size-20" strokeWidth={2.2} aria-hidden />}
         </button>
-        <p className="text-2xl font-bold">{micDisabled ? <Txt k="retryMic" block /> : <Txt k="startTalking" block />}</p>
+        <p aria-hidden className="text-2xl font-bold">{micDisabled ? <Txt k="retryMic" block /> : <Txt k="startTalking" block />}</p>
         <p id="home-hint" dir="auto" className="max-w-sm text-lg">
           <Txt k="homeHint" />
         </p>

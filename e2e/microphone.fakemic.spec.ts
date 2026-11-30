@@ -66,7 +66,7 @@ test('real agreement: voice enrolment, check, each party says yes in their own v
   expect(shared).toContain('₹1,200')
   expect(shared).toMatch(/ZB[01]\.[A-Za-z0-9_-]+/)
   await popup.close()
-  await expect(page.getByText(/Copy bheji gayi ✓ \(whatsapp/)).toBeVisible()
+  await expect(page.getByText(/Copy bhejne ke liye whatsapp khola gaya/)).toBeVisible()
 
   // Telegram share carries the same code.
   await context.route('https://t.me/**', (route) => route.fulfill({ body: 'ok' }))
@@ -81,18 +81,29 @@ test('real agreement: voice enrolment, check, each party says yes in their own v
   await page.getByRole('button', { name: 'Raseed ki photo save karein' }).click()
   expect((await downloadPromise).suggestedFilename()).toBe(`Zubaan-${pactId}.png`)
 
+  // The short code printed on the receipt identifies it on this phone.
+  await page.getByText('Technical jaankari').click()
+  const short = (await page.locator('details span.font-mono').first().textContent())?.trim() ?? ''
+
   // Anyone can check the shared message in "Check a receipt".
-  await page.getByRole('button', { name: 'Shuru', exact: true }).click()
+  await page.getByRole('button', { name: 'Home par jaayein', exact: true }).click()
   await page.getByRole('button', { name: 'Raseed jaanchein' }).click()
   await page.getByLabel('Raseed ka message ya code').fill(shared)
   await page.getByRole('button', { name: 'Jaanchein' }).click()
-  await expect(page.getByRole('heading', { name: /Shartein apne fingerprint se mel khaati hain/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Shartein apni digital chhaap se mel khaati hain/ })).toBeVisible()
   await expect(page.getByText('Is phone par bhi yahi samjhauta save hai.')).toBeVisible()
+  await page.getByLabel('Raseed ka message ya code').fill(short)
+  await page.getByRole('button', { name: 'Jaanchein' }).click()
+  await expect(page.getByRole('status').filter({ hasText: `samjhauta #${pactId} ka hai` }).first()).toBeVisible()
 
   // The list shows names; deleting needs a deliberate hold and leaves a marker.
-  await page.getByRole('button', { name: 'Shuru', exact: true }).click()
+  await page.getByRole('button', { name: 'Home par jaayein', exact: true }).click()
   await page.getByRole('button', { name: /Saare samjhaute \(1\)/ }).click()
   await page.getByLabel(/Naam, kaam ya rakam/).fill('raju')
+  await page.getByRole('button', { name: new RegExp(`Raju.*${pactId}`) }).click()
+  // Back from an agreement opened in the list returns to the list.
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Saare samjhaute' })).toBeVisible()
   await page.getByRole('button', { name: new RegExp(`Raju.*${pactId}`) }).click()
   await page.getByText('Yeh samjhauta hataayein').click()
   const hold = page.getByRole('button', { name: /Hataane ke liye dabaakar rakhein/ })
@@ -100,6 +111,7 @@ test('real agreement: voice enrolment, check, each party says yes in their own v
   await page.mouse.down()
   await page.waitForTimeout(1800)
   await page.mouse.up()
+  await expect(page.getByRole('alert').filter({ hasText: `Samjhauta #${pactId} hataya gaya` })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'Naya samjhauta' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Haal ke samjhaute' })).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('zubaan.deleted.v1'))).toContain(pactId)
@@ -196,4 +208,16 @@ test('discarding a long recording asks first', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Yeh samjhauta mitaa dein?' })).toBeVisible()
   await page.getByRole('button', { name: 'Haan, mitaa dein' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Naya samjhauta' })).toBeVisible()
+})
+
+test('"Next agreement" on the done screen starts the next recording', async ({ page }) => {
+  test.setTimeout(90_000)
+  await seedSettings(page)
+  await installSpeechSessions(page, [ENROL_WORKER, ENROL_EMPLOYER, CONVERSATION, YES, YES])
+  await installVoices(page, ['W', 'E', 'W', 'E'])
+  await enrolAndTalk(page)
+  await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: /Samjhauta pakka.*ZBN/ })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Agla samjhauta' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Recording ki anumati' })).toBeVisible()
 })

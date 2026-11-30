@@ -4,7 +4,7 @@ import { ScreenHeading, Txt, usePrefs } from '../components/ui'
 import { fieldLabel, formatRate, formatTimestamp } from '../i18n/format'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t, type UiKey } from '../i18n/ui'
-import { canScanQr, checkReceipt, scanQrFromImage, type ReceiptCheck } from '../services/receipt/code'
+import { canScanQr, checkReceipt, scanQrFromImage, shortCode, type ReceiptCheck } from '../services/receipt/code'
 import type { SealedPact } from '../types/pact'
 
 interface VerifyScreenProps {
@@ -27,11 +27,21 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
   const [text, setText] = useState(initialCode ?? '')
   const [result, setResult] = useState<ReceiptCheck | null>(null)
   const [scanError, setScanError] = useState(false)
+  const [shortResult, setShortResult] = useState<{ id: string | null } | null>(null)
 
   const verdictKey = (check: ReceiptCheck, input: string): UiKey =>
     check.status === 'intact' ? 'checkIntact' : check.status === 'altered' ? 'checkAltered' : /ZB[01]\./.test(input) ? 'checkBroken' : 'checkInvalid'
 
   const run = async (input: string) => {
+    const short = input.trim().toUpperCase()
+    if (/^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(short)) {
+      const match = pacts.find((p) => shortCode(p.fingerprint) === short)
+      setResult(null)
+      setShortResult({ id: match?.id ?? null })
+      announce(match ? t('shortFound', language, { id: match.id }) : t('shortNotFound', language))
+      return
+    }
+    setShortResult(null)
     const check = await checkReceipt(input, pacts)
     setResult(check)
     announce(t(verdictKey(check, input), language), { speak: true })
@@ -103,6 +113,12 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
         </p>
       )}
 
+      {shortResult && (
+        <p role="status" className="text-lg font-semibold">
+          {shortResult.id ? <Txt k="shortFound" vars={{ id: shortResult.id }} /> : <Txt k="shortNotFound" />}
+        </p>
+      )}
+
       {result && (
         <section aria-labelledby="result-heading" className="flex flex-col gap-2">
           <h2 id="result-heading" className="text-xl font-bold">
@@ -116,7 +132,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
               </p>
               <dl className="flex flex-col gap-1 text-lg">
                 <div>
-                  <dt className="inline font-semibold">#</dt>
+                  <dt className="inline font-semibold">{t('receiptTitle', language, { id: '' }).trim()}</dt>
                   <dd className="inline">{result.payload.id} · {formatTimestamp(result.payload.createdAt, language)}</dd>
                 </div>
                 {(

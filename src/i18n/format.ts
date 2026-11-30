@@ -121,8 +121,8 @@ interface ReadbackTemplate {
 const READBACK: Localized<ReadbackTemplate> = {
   hinglish: {
     agreed: 'Toh baat pakki hui: {D} ka {T}, {A} rupaye {U}, {S}. Dono sehmat hain?',
-    settle: (d) => `settlement ${d} ko`,
-    noSettle: 'settlement ka din abhi tay nahi',
+    settle: (d) => `paisa ${d} ko milega`,
+    noSettle: 'paisa kab milega, yeh baad mein tay hoga',
     pending: (f) => `Kuch shartein abhi baaki hain: ${f}. Kripya inhe bharein, phir sehmati dein.`,
     confirmFirst: (p) => `Pehle yeh pakka kar lein: ${p}.`,
   },
@@ -135,8 +135,8 @@ const READBACK: Localized<ReadbackTemplate> = {
   },
   english: {
     agreed: 'So it is agreed: {T} for {D}, {A} rupees {U}, {S}. Do both of you agree?',
-    settle: (d) => `settlement on ${d}`,
-    noSettle: 'settlement day not yet decided',
+    settle: (d) => `paid on ${d}`,
+    noSettle: 'payment day to be decided later',
     pending: (f) => `Some terms are still pending: ${f}. Please fill them in before agreeing.`,
     confirmFirst: (p) => `First, please confirm: ${p}.`,
   },

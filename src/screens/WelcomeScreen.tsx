@@ -59,6 +59,9 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
           <Button size="lg" block onClick={() => setStep(3)}>
             <Txt k="next" />
           </Button>
+          <Button variant="ghost" block onClick={() => setStep(1)}>
+            <Txt k="back" />
+          </Button>
         </section>
       )}
 
@@ -70,6 +73,9 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
           <p className="text-lg">
             <Txt k="micWhy" />
           </p>
+          <p className="text-base">
+            <Txt k="micLater" />
+          </p>
           <Button
             size="lg"
             block
@@ -80,8 +86,8 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
           >
             <Txt k="allowMic" />
           </Button>
-          <Button variant="ghost" block onClick={onDone}>
-            <Txt k="getStarted" />
+          <Button variant="ghost" block onClick={() => setStep(2)}>
+            <Txt k="back" />
           </Button>
         </section>
       )}

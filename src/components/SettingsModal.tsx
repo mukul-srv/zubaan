@@ -17,7 +17,6 @@ interface SettingsModalProps {
   onSave: (patch: Partial<AppSettings>) => void
   onClearAll: () => void
   onRestored: () => void
-  onPractice: () => void
   onClose: () => void
 }
 
@@ -34,11 +33,13 @@ const SPEEDS = [
 ] as const
 
 /** Settings apply immediately. Basic options first; engine, cloud and data tools under "Advanced". */
-export function SettingsModal({ settings, pactCount, onSave, onClearAll, onRestored, onPractice, onClose }: SettingsModalProps) {
+export function SettingsModal({ settings, pactCount, onSave, onClearAll, onRestored, onClose }: SettingsModalProps) {
   const language = useLanguage()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [pendingProvider, setPendingProvider] = useState<LlmProvider | null>(null)
   const [pin, setPin] = useState('')
+  const [pin2, setPin2] = useState('')
+  const [pinError, setPinError] = useState(false)
   const [deleteText, setDeleteText] = useState('')
   const [deletePin, setDeletePin] = useState('')
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null)
@@ -132,18 +133,55 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                 <p className="text-base">
                   <Txt k="pinSet" />
                 </p>
-                <Button variant="secondary" onClick={() => onSave({ pinHash: null })}>
-                  <Txt k="removePin" />
-                </Button>
+                <form
+                  className="flex flex-col gap-2"
+                  onSubmit={async (e) => {
+                    e.preventDefault()
+                    const ok = (await sha256Hex(`zubaan-pin:${pin}`)) === settings.pinHash
+                    setPinError(!ok)
+                    setPin('')
+                    if (ok) onSave({ pinHash: null })
+                  }}
+                >
+                  <label htmlFor="current-pin" className="text-base">
+                    <Txt k="currentPin" />
+                  </label>
+                  <input
+                    id="current-pin"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    autoComplete="current-password"
+                    value={pin}
+                    aria-invalid={pinError}
+                    aria-describedby={pinError ? 'current-pin-error' : undefined}
+                    onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
+                    className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                  />
+                  {pinError && (
+                    <p id="current-pin-error" role="alert" className="text-base">
+                      <Txt k="wrongPin" />
+                    </p>
+                  )}
+                  <Button variant="secondary" type="submit" disabled={pin.length !== 4}>
+                    <Txt k="removePin" />
+                  </Button>
+                </form>
               </>
             ) : (
               <form
                 className="flex flex-col gap-2"
                 onSubmit={async (e) => {
                   e.preventDefault()
-                  if (!/^\d{4}$/.test(pin)) return
+                  if (!/^[0-9]{4}$/.test(pin)) return
+                  if (pin !== pin2) {
+                    setPinError(true)
+                    return
+                  }
                   onSave({ pinHash: await sha256Hex(`zubaan-pin:${pin}`) })
                   setPin('')
+                  setPin2('')
+                  setPinError(false)
                 }}
               >
                 <label htmlFor="new-pin" className="text-base">
@@ -160,16 +198,34 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
                   className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
                 />
-                <Button variant="secondary" type="submit" disabled={pin.length !== 4}>
+                <label htmlFor="new-pin-2" className="text-base">
+                  <Txt k="pinConfirm" />
+                </label>
+                <input
+                  id="new-pin-2"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  autoComplete="new-password"
+                  value={pin2}
+                  aria-invalid={pinError}
+                  aria-describedby="pin-help"
+                  onChange={(e) => {
+                    setPin2(e.target.value.replace(/[^0-9]/g, ''))
+                    setPinError(false)
+                  }}
+                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                />
+                <p id="pin-help" role={pinError ? 'alert' : undefined} className="text-base">
+                  {pinError ? <Txt k="pinMismatch" /> : <Txt k="pinForget" />}
+                </p>
+                <Button variant="secondary" type="submit" disabled={pin.length !== 4 || pin2.length !== 4}>
                   <Txt k="setPin" />
                 </Button>
               </form>
             )}
           </div>
 
-          <Button variant="secondary" block onClick={onPractice}>
-            <Txt k="practice" />
-          </Button>
         </section>
 
         <details>

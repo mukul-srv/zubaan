@@ -51,6 +51,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
   const [extras, setExtras] = useState<{ code: string; options: CertificateOptions } | null>(null)
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState(false)
+  const [copied, setCopied] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const options: CertificateOptions = useMemo(() => ({ ...(extras?.options ?? {}), practice }), [extras, practice])
@@ -162,6 +163,23 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
     )
   }
 
+  const termsSection = (
+      <section aria-labelledby="terms-heading" className="flex flex-col gap-2">
+        <h2 id="terms-heading" className="text-xl font-bold">
+          <Txt k="termsHeading" />
+        </h2>
+        <dl className="flex flex-col gap-1 text-lg">
+          {terms.map(([name, value]) => (
+            <div key={name}>
+              <dt className="inline font-semibold">{name}: </dt>
+              <dd className="inline">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <SpeakButton text={`${buildReadback(contract, language)}`} label="hearAgreement" />
+      </section>
+  )
+
   const copyLine = meta?.copySentAt
     ? t('copySent', language, { via: meta.copySentVia ?? '', when: formatTimestamp(meta.copySentAt, language) })
     : t('copyNotSent', language)
@@ -180,6 +198,8 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
           <Txt k={VERIFY_KEYS[verify]} />
         </p>
       )}
+
+      {!fresh && termsSection}
 
       <section aria-labelledby="send-heading" className="flex flex-col gap-3">
         <h2 id="send-heading" className="text-xl font-bold">
@@ -232,20 +252,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
         </Button>
       )}
 
-      <section aria-labelledby="terms-heading" className="flex flex-col gap-2">
-        <h2 id="terms-heading" className="text-xl font-bold">
-          <Txt k="termsHeading" />
-        </h2>
-        <dl className="flex flex-col gap-1 text-lg">
-          {terms.map(([name, value]) => (
-            <div key={name}>
-              <dt className="inline font-semibold">{name}: </dt>
-              <dd className="inline">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <SpeakButton text={`${buildReadback(contract, language)}`} label="hearAgreement" />
-      </section>
+      {fresh && termsSection}
 
       <section aria-labelledby="consent-heading" className="flex flex-col gap-1 text-lg">
         <h2 id="consent-heading" className="text-xl font-bold">
@@ -301,8 +308,20 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
           <Txt k="technical" />
         </summary>
         <p className="mt-2 text-base">
-          <Txt k="receiptCode" />: <span className="font-mono">{shortCode(pact.fingerprint)}</span>
+          <Txt k="shortCodeLabel" />: <span className="font-mono">{shortCode(pact.fingerprint)}</span>
         </p>
+        {extras && (
+          <Button
+            variant="secondary"
+            className="mt-2"
+            onClick={async () => {
+              await navigator.clipboard?.writeText(extras.code)
+              setCopied(true)
+            }}
+          >
+            <Txt k={copied ? 'copied' : 'copyCode'} />
+          </Button>
+        )}
         <p className="mt-2 font-mono text-sm break-all">SHA-256: {pact.fingerprint}</p>
         <pre className="mt-2 overflow-x-auto text-sm">{JSON.stringify(contract, null, 2)}</pre>
         {extras && <p className="mt-2 font-mono text-sm break-all">{extras.code}</p>}

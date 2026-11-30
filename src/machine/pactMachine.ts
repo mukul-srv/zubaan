@@ -119,7 +119,7 @@ export const TRANSITIONS: Record<Status, readonly EventType[]> = {
   CHECK: ['EDIT', 'SETTLEMENT_LATER', 'PROCEED', 'CANCEL'],
   AGREE: ['CONSENT', 'REVOKE', 'BACK_TO_CHECK', 'CANCEL'],
   SEALING: ['UNDO_SEAL', 'SEALED', 'SEAL_FAILED'],
-  CONFIRMED: ['OPEN_PACT'],
+  CONFIRMED: ['OPEN_PACT', 'START'],
 }
 
 export function canTransition(status: Status, type: EventType): boolean {

@@ -97,6 +97,8 @@ export function EditableField({
               <div className="flex gap-2">
                 <input
                   id={id}
+                  aria-invalid={!validate(value)}
+                  aria-describedby={validate(value) ? undefined : `${id}-error`}
                   autoFocus
                   value={value}
                   inputMode={inputMode}
@@ -125,6 +127,11 @@ export function EditableField({
                   <X className="size-6" />
                 </button>
               </div>
+              {!validate(value) && (
+                <p id={`${id}-error`} className="text-base font-semibold">
+                  {t(inputMode === 'numeric' ? 'invalidAmount' : 'required', language)}
+                </p>
+              )}
               {suggestions.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {suggestions.map((s) => (

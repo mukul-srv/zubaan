@@ -94,10 +94,14 @@ export default function App() {
   const [locked, setLocked] = useState(() => settings.pinHash !== null)
   const [savedDraft, setSavedDraft] = useState(readSavedDraft)
   const [backConfirm, setBackConfirm] = useState(false)
+  /** Where back from a reopened agreement leads: the list it was opened from, or home. */
+  const [returnTo, setReturnTo] = useState<View>('session')
   const [announcement, setAnnouncement] = useState('')
   const machineRef = useRef(machine)
+  const returnToRef = useRef<View>('session')
   useLayoutEffect(() => {
     machineRef.current = machine
+    returnToRef.current = returnTo
   })
 
   const { state, notice, demoMode } = machine
@@ -212,8 +216,9 @@ export default function App() {
       setPacts(deletePact(pact.id))
       setDeleted(loadDeleted())
       goHome()
+      dispatch({ type: 'NOTIFY', notice: { tone: 'info', title: t('deletedNotice', language, { id: pact.id }), body: '' } })
     },
-    [goHome],
+    [goHome, language],
   )
 
   const clearAll = useCallback(() => {
@@ -244,7 +249,11 @@ export default function App() {
       else if (current.status === 'LISTENING' || current.status === 'CHECK') setBackConfirm(true)
       else if (current.status === 'AGREE') dispatch({ type: 'BACK_TO_CHECK' })
       else if (current.status === 'SEALING') dispatch({ type: 'UNDO_SEAL' })
-      else if (current.status === 'CONFIRMED') dispatch({ type: 'RESET' })
+      else if (current.status === 'CONFIRMED') {
+        dispatch({ type: 'RESET' })
+        setView(returnToRef.current)
+        setReturnTo('session')
+      }
       if (!(current.status === 'IDLE' && view === 'session' && !settingsOpen && !languageOpen)) window.history.pushState({ zb: true }, '')
     }
     window.addEventListener('popstate', onPop)
@@ -260,6 +269,7 @@ export default function App() {
         }
       : null
 
+  const gated = !settings.onboarded || (locked && !!settings.pinHash)
   const busy = state.status === 'LISTENING' || state.status === 'PARSING' || state.status === 'ENROLL' || state.status === 'SEALING'
   const inSession = state.status !== 'IDLE' && state.status !== 'CONFIRMED'
   const privacy = settings.llmProvider === 'none' || settings.understandingMode === 'basic' ? t('privacyLocal', language) : t('privacyCloud', language, { p: settings.llmProvider })
@@ -278,6 +288,7 @@ export default function App() {
         meta={meta}
         deleted={deleted}
         onOpen={(pact) => {
+          setReturnTo('agreements')
           setView('session')
           dispatch({ type: 'OPEN_PACT', pact })
         }}
@@ -394,7 +405,11 @@ export default function App() {
             replacedBy={replacedBy}
             onCopySent={(via) => markCopySent(state.pact.id, via)}
             onNext={() => startMic()}
-            onHome={goHome}
+            onHome={() => {
+              goHome()
+              setView(returnTo)
+              setReturnTo('session')
+            }}
             onStartReal={() => startMic()}
             onRenew={() => startMic(state.pact)}
             onDelete={() => deleteOne(state.pact)}
@@ -416,7 +431,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => (inSession ? setBackConfirm(true) : goHome())}
-              disabled={busy}
+              disabled={busy || gated}
               className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left"
               aria-label={`Zubaan — ${t('home', language)}`}
             >
@@ -425,6 +440,8 @@ export default function App() {
               </span>
               <span className="text-2xl font-black tracking-tight text-amber-400">Zubaan</span>
             </button>
+            {!gated && (
+              <>
             <button
               type="button"
               onClick={() => setLanguageOpen(true)}
@@ -444,6 +461,8 @@ export default function App() {
               <Settings className="size-5" aria-hidden />
               <Txt k="settings" />
             </button>
+              </>
+            )}
           </header>
 
           {notice && <NoticeBanner notice={notice} onDismiss={() => dispatch({ type: 'DISMISS_NOTICE' })} />}
@@ -463,20 +482,13 @@ export default function App() {
               setPacts(loadPacts())
               setMeta(loadMeta())
             }}
-            onPractice={() => {
-              setSettingsOpen(false)
-              setView('practice')
-            }}
             onClose={() => setSettingsOpen(false)}
           />
         )}
 
         {languageOpen && (
           <LanguageDialog
-            onPick={(l) => {
-              updateSettings({ language: l })
-              setLanguageOpen(false)
-            }}
+            onPick={(l) => updateSettings({ language: l })}
             onClose={() => setLanguageOpen(false)}
           />
         )}
