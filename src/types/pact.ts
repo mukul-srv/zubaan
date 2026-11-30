@@ -4,7 +4,18 @@ export type RateUnit = 'per_day' | 'per_month' | 'fixed_job'
 
 export type CaptureSource = 'mic' | 'demo'
 
-export type ParserEngine = 'heuristic' | 'groq' | 'openai'
+/** Which engine understood the conversation. On-device engines run entirely on the user's phone or computer. */
+export type ParserEngine = 'apple-intelligence' | 'gemini-nano' | 'chrome-ai' | 'groq' | 'openai' | 'heuristic'
+
+/** "ai" = a language model read the conversation; "basic" = deterministic rules only, terms need closer checking. */
+export type ExtractionTier = 'ai' | 'basic'
+
+/** What a language model understood beyond the contract fields. */
+export interface PactInsights {
+  summary: string | null
+  conditions: string[]
+  unclear: string[]
+}
 
 export type Party = 'worker' | 'employer'
 
@@ -65,6 +76,7 @@ export interface SealedPact {
   recordingId: string | null
   audioDigest: string | null
   peaks: number[]
+  insights?: PactInsights
   fingerprint: string
 }
 
@@ -79,13 +91,19 @@ export interface CaptureResult {
 export interface ParseOutcome {
   draft: PactDraft
   engine: ParserEngine
+  tier: ExtractionTier
+  insights: PactInsights
   warning: string | null
 }
 
 export type LlmProvider = 'none' | 'groq' | 'openai'
 
+/** auto = phone's own AI first, then cloud (if a key is set), then basic rules. */
+export type UnderstandingMode = 'auto' | 'basic'
+
 export interface AppSettings {
   language: Language
+  understandingMode: UnderstandingMode
   llmProvider: LlmProvider
   groqApiKey: string
   openaiApiKey: string

@@ -90,6 +90,7 @@ export default function App() {
         recordingId: recording ? current.capture.recordingId : null,
         audioDigest: await digestBlob(recording),
         peaks: current.capture.peaks,
+        insights: current.insights,
         now: new Date(),
         exists: pactIdExists,
       })

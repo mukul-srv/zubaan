@@ -19,7 +19,7 @@ const completeDraft: PactDraft = {
 function toReview(draft: PactDraft): AppMachine {
   let m = pactReducer(initialMachine, { type: 'START', source: 'demo', presetId: 'painting', at: 0 })
   m = pactReducer(m, { type: 'FINISH', capture })
-  return pactReducer(m, { type: 'PARSED', outcome: { draft, engine: 'heuristic', warning: null } })
+  return pactReducer(m, { type: 'PARSED', outcome: { draft, engine: 'heuristic', tier: 'basic', insights: { summary: null, conditions: [], unclear: [] }, warning: null } })
 }
 
 describe('pact state machine', () => {

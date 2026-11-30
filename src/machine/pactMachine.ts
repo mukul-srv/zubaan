@@ -9,6 +9,8 @@ import {
   type PactContract,
   type PactDraft,
   type ParseOutcome,
+  type ExtractionTier,
+  type PactInsights,
   type ParserEngine,
   type Party,
   type SealedPact,
@@ -33,6 +35,8 @@ export type MachineState =
       capture: CaptureResult
       draft: PactDraft
       engine: ParserEngine
+      tier: ExtractionTier
+      insights: PactInsights
       consent: ConsentState
     }
   | { status: 'CONFIRMED'; pact: SealedPact; fresh: boolean }
@@ -170,6 +174,8 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
           capture: state.capture,
           draft: event.outcome.draft,
           engine: event.outcome.engine,
+          tier: event.outcome.tier,
+          insights: event.outcome.insights,
           consent: EMPTY_CONSENT,
         },
       }

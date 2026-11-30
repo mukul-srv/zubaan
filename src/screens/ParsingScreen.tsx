@@ -2,7 +2,7 @@ import { BrainCircuit, Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Bi } from '../components/Bi'
 import { useLanguage } from '../i18n/LanguageContext'
-import { parseTranscript } from '../services/parser'
+import { understandTranscript } from '../services/understanding'
 import type { AppSettings, CaptureResult, ParseOutcome } from '../types/pact'
 
 interface ParsingScreenProps {
@@ -28,7 +28,7 @@ export function ParsingScreen({ capture, settings, onParsed }: ParsingScreenProp
     let cancelled = false
     const ticker = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length)), MIN_DISPLAY_MS / STEPS.length)
     const minDelay = new Promise((resolve) => setTimeout(resolve, MIN_DISPLAY_MS))
-    void Promise.all([parseTranscript(capture.transcript, settings), minDelay]).then(([outcome]) => {
+    void Promise.all([understandTranscript(capture.transcript, settings), minDelay]).then(([outcome]) => {
       if (!cancelled) onParsed(outcome)
     })
     return () => {

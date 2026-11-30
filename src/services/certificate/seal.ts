@@ -1,4 +1,4 @@
-import type { CaptureSource, ConsentRecord, Language, PactContract, ParserEngine, SealedPact } from '../../types/pact'
+import type { CaptureSource, ConsentRecord, Language, PactContract, PactInsights, ParserEngine, SealedPact } from '../../types/pact'
 
 function canonicalize(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
@@ -33,7 +33,7 @@ export function generatePactId(now: Date, exists: (id: string) => boolean): stri
   return `ZBN-${year}-${Date.now().toString().slice(-6)}`
 }
 
-type FingerprintInput = Pick<SealedPact, 'id' | 'contract' | 'createdAt' | 'consent' | 'audioDigest'>
+type FingerprintInput = Pick<SealedPact, 'id' | 'contract' | 'createdAt' | 'consent' | 'audioDigest' | 'insights'>
 
 export function fingerprintPayload(input: FingerprintInput): string {
   return canonicalize({
@@ -42,6 +42,7 @@ export function fingerprintPayload(input: FingerprintInput): string {
     createdAt: input.createdAt,
     consent: input.consent,
     audioDigest: input.audioDigest,
+    insights: input.insights,
   })
 }
 
@@ -54,6 +55,7 @@ export interface SealInput {
   recordingId: string | null
   audioDigest: string | null
   peaks: number[]
+  insights: PactInsights
   now: Date
   exists: (id: string) => boolean
 }
@@ -63,7 +65,14 @@ export async function sealPact(input: SealInput): Promise<SealedPact> {
   const id = generatePactId(input.now, input.exists)
   const createdAt = input.now.toISOString()
   const fingerprint = await sha256Hex(
-    fingerprintPayload({ id, contract: input.contract, createdAt, consent: input.consent, audioDigest: input.audioDigest }),
+    fingerprintPayload({
+      id,
+      contract: input.contract,
+      createdAt,
+      consent: input.consent,
+      audioDigest: input.audioDigest,
+      insights: input.insights,
+    }),
   )
   return {
     id,
@@ -76,6 +85,7 @@ export async function sealPact(input: SealInput): Promise<SealedPact> {
     recordingId: input.recordingId,
     audioDigest: input.audioDigest,
     peaks: input.peaks,
+    insights: input.insights,
     fingerprint,
   }
 }

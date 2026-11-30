@@ -1,6 +1,6 @@
 import { KeyRound, ShieldCheck, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { resolveApiKey } from '../services/parser'
+import { resolveApiKey } from '../services/understanding'
 import type { AppSettings, LlmProvider } from '../types/pact'
 import { Bi } from './Bi'
 import { Button } from './Button'

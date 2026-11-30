@@ -1,4 +1,4 @@
-import type { AppSettings, Language, LlmProvider, SealedPact } from '../../types/pact'
+import type { AppSettings, Language, LlmProvider, SealedPact, UnderstandingMode } from '../../types/pact'
 
 const SETTINGS_KEY = 'zubaan.settings.v1'
 const PACTS_KEY = 'zubaan.pacts.v1'
@@ -6,6 +6,7 @@ const MAX_PACTS = 50
 
 const LANGUAGES: readonly Language[] = ['hinglish', 'hindi', 'english']
 const PROVIDERS: readonly LlmProvider[] = ['none', 'groq', 'openai']
+const MODES: readonly UnderstandingMode[] = ['auto', 'basic']
 
 function defaultProvider(): LlmProvider {
   const fromEnv = import.meta.env.VITE_DEFAULT_LLM_PROVIDER
@@ -14,6 +15,7 @@ function defaultProvider(): LlmProvider {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'hinglish',
+  understandingMode: 'auto',
   llmProvider: defaultProvider(),
   groqApiKey: '',
   openaiApiKey: '',
@@ -42,6 +44,9 @@ export function loadSettings(): AppSettings {
   if (!stored) return DEFAULT_SETTINGS
   return {
     language: LANGUAGES.includes(stored.language as Language) ? (stored.language as Language) : DEFAULT_SETTINGS.language,
+    understandingMode: MODES.includes(stored.understandingMode as UnderstandingMode)
+      ? (stored.understandingMode as UnderstandingMode)
+      : DEFAULT_SETTINGS.understandingMode,
     llmProvider: PROVIDERS.includes(stored.llmProvider as LlmProvider)
       ? (stored.llmProvider as LlmProvider)
       : DEFAULT_SETTINGS.llmProvider,

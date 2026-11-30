@@ -1,5 +1,5 @@
 import { findNumbers, normalizeForParsing } from '../../lib/hindi'
-import type { PactDraft, RateUnit } from '../../types/pact'
+import type { PactDraft, PactInsights, RateUnit } from '../../types/pact'
 
 const RATE_UNITS: readonly RateUnit[] = ['per_day', 'per_month', 'fixed_job']
 
@@ -80,3 +80,23 @@ export function mergeDrafts(primary: PactDraft, fallback: PactDraft): PactDraft 
     raw_transcript: primary.raw_transcript,
   }
 }
+
+function groundedList(value: unknown, spoken: Set<number>, max: number): string[] {
+  if (!Array.isArray(value)) return []
+  const items = value.map(asString).filter((v): v is string => v !== null && digitsAreSpoken(v, spoken))
+  return [...new Set(items)].slice(0, max)
+}
+
+/** Keeps model commentary only when every number it mentions was actually spoken. */
+export function coerceInsights(raw: unknown, transcript: string): PactInsights {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const spoken = spokenNumbers(transcript)
+  const summary = asString(obj.summary)
+  return {
+    summary: summary && digitsAreSpoken(summary, spoken) ? summary : null,
+    conditions: groundedList(obj.conditions, spoken, 6),
+    unclear: groundedList(obj.unclear_points ?? obj.unclear, spoken, 6),
+  }
+}
+
+export const EMPTY_INSIGHTS: PactInsights = { summary: null, conditions: [], unclear: [] }
