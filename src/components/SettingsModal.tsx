@@ -4,6 +4,7 @@ import { resolveApiKey } from '../services/understanding'
 import type { AppSettings, LlmProvider } from '../types/pact'
 import { Bi } from './Bi'
 import { Button } from './Button'
+import { UnderstandingSettings } from './UnderstandingSettings'
 
 interface SettingsModalProps {
   settings: AppSettings
@@ -14,9 +15,9 @@ interface SettingsModalProps {
 }
 
 const PROVIDERS: { value: LlmProvider; title: string; detail: string }[] = [
-  { value: 'none', title: 'Offline parser', detail: 'Bina internet, bina key / No key needed (default)' },
-  { value: 'groq', title: 'Groq · Llama 3.3 70B', detail: 'Tez live AI extraction / Fast live extraction' },
-  { value: 'openai', title: 'OpenAI · GPT-4o mini', detail: 'Live AI extraction' },
+  { value: 'none', title: 'Cloud band / Off', detail: 'Kuch bhi phone se bahar nahi jaata / Nothing leaves the device (default)' },
+  { value: 'groq', title: 'Groq · Llama 3.3 70B', detail: 'Jab phone par AI na ho / Used when no on-device AI' },
+  { value: 'openai', title: 'OpenAI · GPT-4o mini', detail: 'Jab phone par AI na ho / Used when no on-device AI' },
 ]
 
 export function SettingsModal({ settings, pactCount, onSave, onClearHistory, onClose }: SettingsModalProps) {
@@ -50,8 +51,10 @@ export function SettingsModal({ settings, pactCount, onSave, onClearHistory, onC
           </button>
         </header>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 text-lg font-bold">Shartein kaise nikaalein / Extraction engine</legend>
+        <UnderstandingSettings draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
+
+        <fieldset className="flex flex-col gap-3" disabled={draft.understandingMode === 'basic'}>
+          <legend className="mb-2 text-lg font-bold">Cloud AI (optional)</legend>
           {PROVIDERS.map((p) => (
             <label
               key={p.value}

@@ -190,6 +190,8 @@ export default function App() {
               consent={state.consent}
               source={state.capture.source}
               engine={state.engine}
+              tier={state.tier}
+              insights={state.insights}
               speechRate={settings.speechRate}
               sealing={sealing}
               onEdit={handleEdit}

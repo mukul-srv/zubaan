@@ -67,6 +67,10 @@ export function renderCertificate(pact: SealedPact): HTMLCanvasElement {
     { key: 'duration', value: contract.duration, pending: false },
     { key: 'settlement', value: contract.settlement_day, pending: contract.settlement_day === pending || /baaki|बाकी|pending/i.test(contract.settlement_day) },
     { key: 'perks', value: contract.perks.length ? contract.perks.join(' · ') : '—', pending: false },
+    ...(pact.insights?.conditions.length
+      ? [{ key: 'conditions' as const, value: pact.insights.conditions.join(' · '), pending: false }]
+      : []),
+    ...(pact.insights?.summary ? [{ key: 'summary' as const, value: pact.insights.summary, pending: false }] : []),
     { key: 'worker', value: contract.worker_name ?? pending, pending: !contract.worker_name },
     { key: 'employer', value: contract.employer_name ?? pending, pending: !contract.employer_name },
   ]

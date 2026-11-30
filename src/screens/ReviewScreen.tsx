@@ -4,19 +4,31 @@ import { Bi } from '../components/Bi'
 import { Button } from '../components/Button'
 import { ConsentPanel } from '../components/ConsentPanel'
 import { DraftPactCard } from '../components/DraftPactCard'
+import { InsightsPanel } from '../components/InsightsPanel'
 import { useVoiceConsent } from '../hooks/useVoiceConsent'
-import { buildReadback } from '../i18n/format'
+import { buildReadbackWithUnclear } from '../i18n/format'
 import { SYNTHESIS_LANG } from '../i18n/labels'
 import { useLanguage } from '../i18n/LanguageContext'
 import { bothConsented, missingMandatory, type FieldEdit } from '../machine/pactMachine'
 import { cancelSpeech, isSynthesisSupported, speak } from '../services/speech/synthesis'
-import type { CaptureSource, ConsentMethod, ConsentState, PactDraft, ParserEngine, Party } from '../types/pact'
+import type {
+  CaptureSource,
+  ConsentMethod,
+  ConsentState,
+  ExtractionTier,
+  PactDraft,
+  PactInsights,
+  ParserEngine,
+  Party,
+} from '../types/pact'
 
 interface ReviewScreenProps {
   draft: PactDraft
   consent: ConsentState
   source: CaptureSource
   engine: ParserEngine
+  tier: ExtractionTier
+  insights: PactInsights
   speechRate: number
   sealing: boolean
   onEdit: (edit: FieldEdit) => void
@@ -31,6 +43,8 @@ export function ReviewScreen({
   consent,
   source,
   engine,
+  tier,
+  insights,
   speechRate,
   sealing,
   onEdit,
@@ -48,7 +62,7 @@ export function ReviewScreen({
   const autoVoice = useRef(source === 'mic')
 
   const locked = missingMandatory(draft).length > 0
-  const readback = buildReadback(draft, language)
+  const readback = buildReadbackWithUnclear(draft, language, insights.unclear)
   const latestReadback = useRef(readback)
   useEffect(() => {
     latestReadback.current = readback
@@ -119,11 +133,13 @@ export function ReviewScreen({
         )}
       </section>
 
+      <InsightsPanel engine={engine} tier={tier} insights={insights} />
+
       <DraftPactCard draft={draft} onEdit={handleEdit} />
 
       <details className="rounded-2xl border-2 border-slate-700 bg-slate-800/40 p-4">
         <summary className="min-h-8 cursor-pointer text-base font-semibold text-slate-300">
-          <Bi k="transcript" /> · {engine === 'heuristic' ? 'offline parser' : `${engine} AI`}
+          <Bi k="transcript" />
         </summary>
         <p className="mt-3 text-base leading-relaxed whitespace-pre-wrap text-slate-300">{draft.raw_transcript || '—'}</p>
       </details>

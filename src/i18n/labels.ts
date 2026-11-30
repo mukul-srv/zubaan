@@ -1,4 +1,4 @@
-import type { Language } from '../types/pact'
+import type { Language, ParserEngine } from '../types/pact'
 
 export type LabelSet = Record<Language, string>
 
@@ -51,6 +51,12 @@ export const LABELS = {
   close: { hinglish: 'Band karein', hindi: 'बंद करें', english: 'Close' },
   addPerk: { hinglish: 'Suvidha jodein', hindi: 'सुविधा जोड़ें', english: 'Add perk' },
   transcript: { hinglish: 'Poori baatcheet', hindi: 'पूरी बातचीत', english: 'Full transcript' },
+  aiUnderstood: { hinglish: 'AI ne samjha', hindi: 'AI ने समझा', english: 'AI understood' },
+  summary: { hinglish: 'Saar', hindi: 'सार', english: 'Summary' },
+  conditions: { hinglish: 'Badalti shartein', hindi: 'बदलती शर्तें', english: 'Conditional terms' },
+  confirmThese: { hinglish: 'Yeh pakka karein', hindi: 'यह पक्का करें', english: 'Please confirm' },
+  basicExtraction: { hinglish: 'Basic jaanch', hindi: 'बेसिक जाँच', english: 'Basic extraction' },
+  understanding: { hinglish: 'Samajh', hindi: 'समझ', english: 'Understanding' },
 } satisfies Record<string, LabelSet>
 
 export type LabelKey = keyof typeof LABELS
@@ -71,6 +77,27 @@ export const LANGUAGE_OPTIONS: readonly { value: Language; short: string; name: 
   { value: 'hindi', short: 'हिंदी', name: 'Hindi' },
   { value: 'english', short: 'English', name: 'English' },
 ]
+
+export const ENGINE_LABELS: Record<ParserEngine, { name: string; where: LabelSet }> = {
+  'apple-intelligence': {
+    name: 'Apple Intelligence',
+    where: { hinglish: 'aapke phone par', hindi: 'आपके फ़ोन पर', english: 'on your phone' },
+  },
+  'gemini-nano': {
+    name: 'Gemini Nano',
+    where: { hinglish: 'aapke phone par', hindi: 'आपके फ़ोन पर', english: 'on your phone' },
+  },
+  'chrome-ai': {
+    name: 'Chrome AI (Gemini Nano)',
+    where: { hinglish: 'is computer par', hindi: 'इस कंप्यूटर पर', english: 'on this computer' },
+  },
+  groq: { name: 'Groq · Llama 3.3', where: { hinglish: 'cloud mein', hindi: 'क्लाउड में', english: 'in the cloud' } },
+  openai: { name: 'OpenAI · GPT-4o mini', where: { hinglish: 'cloud mein', hindi: 'क्लाउड में', english: 'in the cloud' } },
+  heuristic: {
+    name: 'Basic niyam / rules',
+    where: { hinglish: 'offline', hindi: 'ऑफ़लाइन', english: 'offline' },
+  },
+}
 
 export const RECOGNITION_LANG: Record<Language, string> = { hinglish: 'hi-IN', hindi: 'hi-IN', english: 'en-IN' }
 

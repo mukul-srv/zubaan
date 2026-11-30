@@ -54,6 +54,16 @@ export function fieldLabel(field: DraftField, language: Language): string {
   return label(FIELD_LABEL[field], language)
 }
 
+/** The readback, followed by any points the AI could not settle so both people hear them before agreeing. */
+export function buildReadbackWithUnclear(draft: PactDraft, language: Language, unclear: string[]): string {
+  const base = buildReadback(draft, language)
+  if (unclear.length === 0 || missingMandatory(draft).length > 0) return base
+  const points = unclear.slice(0, 2).join('; ')
+  if (language === 'hindi') return `${base} पहले यह पक्का कर लें: ${points}।`
+  if (language === 'english') return `${base} First, please confirm: ${points}.`
+  return `${base} Pehle yeh pakka kar lein: ${points}.`
+}
+
 /** The natural-language summary spoken aloud before consent. */
 export function buildReadback(draft: PactDraft | PactContract, language: Language): string {
   const missing = missingMandatory(draft as PactDraft)

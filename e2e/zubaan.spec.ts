@@ -100,5 +100,5 @@ test('settings: live AI without a key reports "key not set"', async ({ page }) =
   await page.goto('/')
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByText('Groq · Llama 3.3 70B').click()
-  await expect(page.getByText(/Key not set/)).toBeVisible()
+  await expect(page.getByText(/Key not set — offline parser/)).toBeVisible()
 })
