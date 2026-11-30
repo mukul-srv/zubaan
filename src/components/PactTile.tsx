@@ -14,7 +14,7 @@ export function PactTile({ pact, meta, replacedBy, onOpen }: { pact: SealedPact;
   const amount = hideAmounts ? t('amountHidden', language) : formatRate(pact.contract.rate_amount, pact.contract.rate_unit, pact.language)
   const tags = [
     replacedBy ? t('replacedBy', language, { id: replacedBy }) : null,
-    meta?.copySentAt ? null : t('copyNotSent', language),
+    meta?.copySentAt ? t('copySentShort', language) : t('copyNotSent', language),
   ].filter(Boolean)
   return (
     <button
@@ -22,7 +22,7 @@ export function PactTile({ pact, meta, replacedBy, onOpen }: { pact: SealedPact;
       onClick={onOpen}
       className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-slate-700 bg-slate-800/60 p-4 text-left hover:border-amber-400"
     >
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <span className="block text-lg font-bold">
           {worker} · {pact.contract.trade}
         </span>

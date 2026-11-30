@@ -318,6 +318,13 @@ const T = {
     english: 'The terms match their fingerprint — they were not edited.',
   },
   checkAltered: { hinglish: 'Shartein fingerprint se mel nahi khaatin — raseed badli gayi hai.', hindi: 'शर्तें फ़िंगरप्रिंट से मेल नहीं खातीं — रसीद बदली गई है।', english: 'The terms do not match their fingerprint — this receipt was changed.' },
+  checkBroken: {
+    hinglish: 'Jaanch code toota hua ya badla hua hai — is raseed par bharosa na karein. Bhejne wale se nayi copy maangein.',
+    hindi: 'जाँच कोड टूटा हुआ या बदला हुआ है — इस रसीद पर भरोसा न करें। भेजने वाले से नई कॉपी माँगें।',
+    english: 'The check code is damaged or was changed — do not trust this receipt. Ask the sender for a fresh copy.',
+  },
+  audioLost: { hinglish: 'Awaaz save ki gayi thi, par is phone par ab nahi mili', hindi: 'आवाज़ सेव की गई थी, पर इस फ़ोन पर अब नहीं मिली', english: 'Audio was kept, but it is no longer on this phone' },
+  copySentShort: { hinglish: 'Copy bheji gayi ✓', hindi: 'कॉपी भेजी गई ✓', english: 'Copy sent ✓' },
   checkInvalid: { hinglish: 'Isme Zubaan ka jaanch code nahi mila.', hindi: 'इसमें ज़ुबान का जाँच कोड नहीं मिला।', english: 'No Zubaan check code found in this.' },
   checkLocalSame: { hinglish: 'Is phone par bhi yahi samjhauta save hai.', hindi: 'इस फ़ोन पर भी यही समझौता सेव है।', english: 'This phone holds the same agreement.' },
   checkLocalDifferent: { hinglish: 'Is phone par isi number ka samjhauta alag hai!', hindi: 'इस फ़ोन पर इसी नंबर का समझौता अलग है!', english: 'This phone holds a DIFFERENT agreement with this number!' },
@@ -352,6 +359,12 @@ const T = {
   backup: { hinglish: 'Backup (saare samjhaute file mein)', hindi: 'बैकअप (सारे समझौते फ़ाइल में)', english: 'Backup (all agreements to a file)' },
   restore: { hinglish: 'Backup se wapas laayein', hindi: 'बैकअप से वापस लाएँ', english: 'Restore from backup' },
   restored: { hinglish: '{n} samjhaute wapas aaye', hindi: '{n} समझौते वापस आए', english: '{n} agreements restored' },
+  backupWarn: {
+    hinglish: 'Is file mein saari shartein aur baatcheet likhi hai, bina PIN ke. Ise surakshit jagah rakhein.',
+    hindi: 'इस फ़ाइल में सारी शर्तें और बातचीत लिखी है, बिना PIN के। इसे सुरक्षित जगह रखें।',
+    english: 'This file contains every agreement and transcript, without a PIN. Keep it somewhere safe.',
+  },
+  deleteAllPin: { hinglish: 'App lock ka PIN bhi daalein', hindi: 'ऐप लॉक का PIN भी डालें', english: 'Also enter the app-lock PIN' },
   deleteAll: { hinglish: 'Saara data mitaayein', hindi: 'सारा डेटा मिटाएँ', english: 'Delete all data' },
   deleteAllConfirm: { hinglish: 'Pakka karne ke liye MITAO likhein', hindi: 'पक्का करने के लिए MITAO लिखें', english: 'Type MITAO to confirm' },
   cloudDisclosure: {

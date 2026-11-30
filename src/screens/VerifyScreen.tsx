@@ -28,10 +28,13 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
   const [result, setResult] = useState<ReceiptCheck | null>(null)
   const [scanError, setScanError] = useState(false)
 
+  const verdictKey = (check: ReceiptCheck, input: string): UiKey =>
+    check.status === 'intact' ? 'checkIntact' : check.status === 'altered' ? 'checkAltered' : /ZB[01]\./.test(input) ? 'checkBroken' : 'checkInvalid'
+
   const run = async (input: string) => {
     const check = await checkReceipt(input, pacts)
     setResult(check)
-    announce(t(check.status === 'intact' ? 'checkIntact' : check.status === 'altered' ? 'checkAltered' : 'checkInvalid', language), { speak: true })
+    announce(t(verdictKey(check, input), language), { speak: true })
   }
 
   useEffect(() => {
@@ -104,7 +107,7 @@ export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) 
         <section aria-labelledby="result-heading" className="flex flex-col gap-2">
           <h2 id="result-heading" className="text-xl font-bold">
             {result.status === 'intact' ? '✓ ' : '⚠ '}
-            <Txt k={result.status === 'intact' ? 'checkIntact' : result.status === 'altered' ? 'checkAltered' : 'checkInvalid'} />
+            <Txt k={verdictKey(result, text)} />
           </h2>
           {result.status !== 'invalid' && (
             <>

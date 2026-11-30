@@ -40,6 +40,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
   const [pendingProvider, setPendingProvider] = useState<LlmProvider | null>(null)
   const [pin, setPin] = useState('')
   const [deleteText, setDeleteText] = useState('')
+  const [deletePin, setDeletePin] = useState('')
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -221,9 +222,12 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
             )}
 
             <div className="flex flex-col gap-2">
-              <Button variant="secondary" block onClick={downloadBackup} disabled={pactCount === 0}>
+              <Button variant="secondary" block onClick={downloadBackup} disabled={pactCount === 0} aria-describedby="backup-warn">
                 <Txt k="backup" />
               </Button>
+              <p id="backup-warn" className="text-base">
+                <Txt k="backupWarn" />
+              </p>
               <label className="flex flex-col gap-1 text-base font-semibold">
                 <Txt k="restore" />
                 <input
@@ -264,12 +268,34 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                 autoComplete="off"
                 className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
               />
+              {settings.pinHash && (
+                <>
+                  <label htmlFor="delete-all-pin" className="text-base">
+                    <Txt k="deleteAllPin" />
+                  </label>
+                  <input
+                    id="delete-all-pin"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    autoComplete="off"
+                    value={deletePin}
+                    onChange={(e) => setDeletePin(e.target.value.replace(/\D/g, ''))}
+                    className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                  />
+                </>
+              )}
               <Button
                 variant="danger"
-                disabled={deleteText.trim().toUpperCase() !== 'MITAO'}
-                onClick={() => {
+                disabled={deleteText.trim() !== 'MITAO' || (!!settings.pinHash && deletePin.length !== 4)}
+                onClick={async () => {
+                  if (settings.pinHash && (await sha256Hex(`zubaan-pin:${deletePin}`)) !== settings.pinHash) {
+                    setDeletePin('')
+                    return
+                  }
                   onClearAll()
                   setDeleteText('')
+                  setDeletePin('')
                 }}
               >
                 <Txt k="deleteAll" />

@@ -1,6 +1,7 @@
 import { Button } from '../components/Button'
 import { ScreenHeading, Txt } from '../components/ui'
 import { DEMO_PRESETS, presetTitle, type PresetId } from '../data/presets'
+import { localize } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 
 /** Practice runs replay a scripted conversation; nothing is recorded or saved. */
@@ -20,7 +21,7 @@ export function PracticeScreen({ onPick, onHome }: { onPick: (id: PresetId) => v
             <Button size="lg" block variant="secondary" onClick={() => onPick(preset.id)}>
               <span className="flex flex-col">
                 <span>{presetTitle(preset, language)}</span>
-                <span className="text-base">{preset.subtitle}</span>
+                <span className="text-base">{localize(preset.subtitle, language)}</span>
               </span>
             </Button>
           </li>

@@ -109,8 +109,10 @@ export default function App() {
     document.documentElement.dir = languageInfo(language).rtl ? 'rtl' : 'ltr'
   }, [language])
 
-  useEffect(() => {
+  // Layout effect: runs before the new screen's own announcements, so only stale text is cleared.
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0 })
+    setAnnouncement('')
   }, [state.status, view])
 
   const announce = useCallback(
@@ -379,7 +381,7 @@ export default function App() {
         )
         break
       case 'SEALING':
-        body = <SealingScreen sealAt={state.sealAt} onUndo={() => dispatch({ type: 'UNDO_SEAL' })} />
+        body = <SealingScreen sealAt={state.sealAt} practice={state.source === 'demo'} onUndo={() => dispatch({ type: 'UNDO_SEAL' })} />
         break
       case 'CONFIRMED':
         body = (
@@ -410,12 +412,12 @@ export default function App() {
           className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-slate-900"
         />
         <div className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 pt-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
-          <header className="flex items-center gap-2">
+          <header className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => (inSession ? setBackConfirm(true) : goHome())}
               disabled={busy}
-              className="flex min-h-12 flex-1 items-center gap-3 text-left"
+              className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left"
               aria-label={`Zubaan — ${t('home', language)}`}
             >
               <span className="grid size-12 place-items-center rounded-2xl bg-amber-400 text-slate-900">

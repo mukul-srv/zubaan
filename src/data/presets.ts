@@ -6,7 +6,7 @@ export type PresetId = 'painting' | 'cook' | 'carpentry'
 export interface DemoPreset {
   id: PresetId
   title: Localized
-  subtitle: string
+  subtitle: Localized
   transcripts: Localized
 }
 
@@ -14,7 +14,7 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
   {
     id: 'painting',
     title: { hinglish: '3-Din Painting', hindi: '3-दिन पुताई', english: '3-Day Painting' },
-    subtitle: '₹800/din · Shanivar hisaab',
+    subtitle: { hinglish: '₹800/din · Shanivar hisaab', hindi: '₹800/दिन · शनिवार हिसाब', english: '₹800/day · paid Saturday' },
     transcripts: {
       hinglish:
         'Namaste bhaiya, mera naam Sharma hai, yeh mera flat hai. Mujhe do kamron ki putai karwani hai. ' +
@@ -37,7 +37,7 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
   {
     id: 'cook',
     title: { hinglish: 'Mahine ka Cook', hindi: 'मासिक रसोइया', english: 'Monthly Cook' },
-    subtitle: '₹5500/mahina · 1 tareekh',
+    subtitle: { hinglish: '₹5500/mahina · 1 tareekh', hindi: '₹5500/महीना · 1 तारीख़', english: '₹5500/month · paid on the 1st' },
     transcripts: {
       hinglish:
         'Namaste didi, main Sunita, khana banane ka kaam karti hoon. Accha Sunita, main Mrs. Mehta. ' +
@@ -61,7 +61,7 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
   {
     id: 'carpentry',
     title: { hinglish: 'Carpentry Fitting', hindi: 'बढ़ई फिटिंग', english: 'Carpentry Fitting' },
-    subtitle: '₹11000 poora kaam · 2 din',
+    subtitle: { hinglish: '₹11000 poora kaam · 2 din', hindi: '₹11000 पूरा काम · 2 दिन', english: '₹11000 whole job · 2 days' },
     transcripts: {
       hinglish:
         'Bhaiya, kitchen mein modular cabinet aur ek almari ki fitting karwani hai. Main carpenter hoon, Imran naam hai. ' +

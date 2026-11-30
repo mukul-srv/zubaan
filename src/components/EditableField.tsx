@@ -112,7 +112,7 @@ export function EditableField({
                   onClick={() => commit(value)}
                   disabled={!validate(value)}
                   className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white disabled:opacity-40"
-                  aria-label="Save / Save karein"
+                  aria-label={t('save', language)}
                 >
                   <Check className="size-6" />
                 </button>
@@ -120,7 +120,7 @@ export function EditableField({
                   type="button"
                   onClick={close}
                   className="grid size-12 shrink-0 place-items-center rounded-xl bg-stone-300 text-stone-800"
-                  aria-label="Cancel / Radd karein"
+                  aria-label={t('cancel', language)}
                 >
                   <X className="size-6" />
                 </button>

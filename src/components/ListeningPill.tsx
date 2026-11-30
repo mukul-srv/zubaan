@@ -50,7 +50,7 @@ export function ListeningPill({
     <div
       className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-3 pb-[max(1rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]"
       role="region"
-      aria-label="Listening controls / Sunne ke controls"
+      aria-label={t('listeningTitle', language)}
     >
       {!expanded && lastWords && endingIn === null && (
         <p aria-hidden className="pointer-events-none max-w-[22rem] truncate rounded-full bg-black/70 px-4 py-1.5 text-base text-white/80 backdrop-blur">

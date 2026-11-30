@@ -265,7 +265,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
             )}
           </>
         )}
-        <p>{pact.audioDigest ? <Txt k="audioKept" /> : <Txt k="audioNotKept" />}</p>
+        <p>{pact.audioDigest ? <Txt k={verify === 'audio-missing' ? 'audioLost' : 'audioKept'} /> : <Txt k="audioNotKept" />}</p>
         {pact.replaces && (
           <p>
             <Txt k="replaces" vars={{ id: pact.replaces }} />

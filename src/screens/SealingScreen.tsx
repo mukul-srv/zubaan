@@ -5,7 +5,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
 
 /** The last moment to stop: a short countdown with a clear "Wait, undo" before the agreement is saved. */
-export function SealingScreen({ sealAt, onUndo }: { sealAt: number; onUndo: () => void }) {
+export function SealingScreen({ sealAt, practice, onUndo }: { sealAt: number; practice: boolean; onUndo: () => void }) {
   const language = useLanguage()
   const { announce } = usePrefs()
   const [now, setNow] = useState(() => Date.now())
@@ -21,6 +21,11 @@ export function SealingScreen({ sealAt, onUndo }: { sealAt: number; onUndo: () =
       <ScreenHeading>
         <Txt k="sealingTitle" />
       </ScreenHeading>
+      {practice && (
+        <p className="text-lg font-semibold">
+          <Txt k="practiceBanner" />
+        </p>
+      )}
       <p className="text-xl" aria-hidden>
         <Txt k="sealingIn" vars={{ n: seconds }} />
       </p>
