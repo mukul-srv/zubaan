@@ -1,0 +1,28 @@
+import { bilingual, type LabelKey } from '../i18n/labels'
+import { useLanguage } from '../i18n/LanguageContext'
+
+interface BiProps {
+  k: LabelKey
+  className?: string
+  secondaryClassName?: string
+  stacked?: boolean
+}
+
+/** Renders a bilingual label, e.g. "Samjhauta / Agreement". */
+export function Bi({ k, className = '', secondaryClassName = 'opacity-70 font-normal', stacked = false }: BiProps) {
+  const language = useLanguage()
+  const { primary, secondary } = bilingual(k, language)
+  if (stacked) {
+    return (
+      <span className={`flex flex-col leading-tight ${className}`}>
+        <span>{primary}</span>
+        <span className={`text-base ${secondaryClassName}`}>{secondary}</span>
+      </span>
+    )
+  }
+  return (
+    <span className={className}>
+      {primary} <span className={secondaryClassName}>/ {secondary}</span>
+    </span>
+  )
+}

@@ -1,0 +1,250 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { RECOGNITION_LANG, SYNTHESIS_LANG } from '../i18n/labels'
+import type { MicFailure } from '../machine/pactMachine'
+import { AudioCapture, MicError, syntheticPeaks } from '../services/audio/capture'
+import { getSpeechEngine, type RecognitionSession } from '../services/speech/recognition'
+import { cancelSpeech, speak } from '../services/speech/synthesis'
+import { putRecording } from '../services/storage/audioStore'
+import type { CaptureResult, CaptureSource, Language } from '../types/pact'
+
+export const SILENCE_TIMEOUT_MS = 10000
+const DEMO_WORD_INTERVAL_MS = 110
+const DEMO_AUTOFINISH_MS = 1400
+
+const SILENCE_PROMPT: Record<Language, string> = {
+  hinglish: 'Koi aawaz nahi suni gayi. Dobara bolein.',
+  hindi: 'कोई आवाज़ नहीं सुनी गई। दोबारा बोलें।',
+  english: 'Koi aawaz nahi suni gayi. Dobara bolein. No speech was heard, please speak again.',
+}
+
+export interface LiveCaptureOptions {
+  source: CaptureSource
+  presetTranscript: string | null
+  language: Language
+  speechRate: number
+  onMicFailure: (kind: MicFailure) => void
+  onDemoComplete: () => void
+}
+
+export interface LiveCapture {
+  finalText: string
+  interim: string
+  elapsedMs: number
+  analyser: AnalyserNode | null
+  silenced: boolean
+  recording: boolean
+  demoDone: boolean
+  resume: () => void
+  finish: () => Promise<CaptureResult>
+}
+
+function newId(): string {
+  return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `rec-${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
+  const { source, presetTranscript, language, speechRate } = options
+  const [finalText, setFinalText] = useState('')
+  const [interim, setInterim] = useState('')
+  const [elapsedMs, setElapsedMs] = useState(0)
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
+  const [silenced, setSilenced] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [demoDone, setDemoDone] = useState(false)
+
+  const callbacks = useRef(options)
+  useEffect(() => {
+    callbacks.current = options
+  })
+
+  const startedAt = useRef(0)
+  const guardStart = useRef(0)
+  const finalRef = useRef('')
+  const interimRef = useRef('')
+  const baseRef = useRef('')
+  const silencedRef = useRef(false)
+  const finishedRef = useRef(false)
+  const captureRef = useRef<AudioCapture | null>(null)
+  const sessionRef = useRef<RecognitionSession | null>(null)
+  const startRecognitionRef = useRef<() => void>(() => undefined)
+  const demoWords = useRef<string[]>([])
+  const demoIndex = useRef(0)
+
+  const setFinal = useCallback((text: string) => {
+    finalRef.current = text
+    setFinalText(text)
+  }, [])
+
+  const setInterimText = useCallback((text: string) => {
+    interimRef.current = text
+    setInterim(text)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    finishedRef.current = false
+    startedAt.current = performance.now()
+    guardStart.current = performance.now()
+    const timers: ReturnType<typeof setInterval>[] = []
+
+    if (source === 'demo') {
+      demoWords.current = (presetTranscript ?? '').split(/\s+/).filter(Boolean)
+      demoIndex.current = 0
+      let autoFinish: ReturnType<typeof setTimeout> | null = null
+      timers.push(
+        setInterval(() => {
+          setElapsedMs(performance.now() - startedAt.current)
+          if (demoIndex.current >= demoWords.current.length) return
+          demoIndex.current++
+          setFinal(demoWords.current.slice(0, demoIndex.current).join(' '))
+          if (demoIndex.current === demoWords.current.length) {
+            setDemoDone(true)
+            autoFinish = setTimeout(() => {
+              if (!cancelled) callbacks.current.onDemoComplete()
+            }, DEMO_AUTOFINISH_MS)
+          }
+        }, DEMO_WORD_INTERVAL_MS),
+      )
+      return () => {
+        cancelled = true
+        timers.forEach(clearInterval)
+        if (autoFinish) clearTimeout(autoFinish)
+      }
+    }
+
+    const engine = getSpeechEngine()
+    const lang = RECOGNITION_LANG[language]
+
+    const startRecognition = () => {
+      sessionRef.current?.stop()
+      sessionRef.current = engine.start(lang, {
+        onResult: (text, partial) => {
+          if (cancelled) return
+          setFinal(`${baseRef.current} ${text}`.trim())
+          setInterimText(partial)
+        },
+        onError: (code) => {
+          if (cancelled) return
+          if (code === 'not-allowed') callbacks.current.onMicFailure('denied')
+          else if (code === 'unsupported') callbacks.current.onMicFailure('unsupported')
+          else if (code === 'network') callbacks.current.onMicFailure('error')
+          else if (code === 'audio-capture' && captureRef.current) {
+            const capture = captureRef.current
+            captureRef.current = null
+            setRecording(false)
+            setAnalyser(null)
+            void capture.stop()
+            baseRef.current = finalRef.current
+            startRecognition()
+          }
+        },
+      })
+    }
+    startRecognitionRef.current = startRecognition
+
+    const begin = async () => {
+      if (!engine.isSupported()) {
+        callbacks.current.onMicFailure('unsupported')
+        return
+      }
+      if (AudioCapture.isSupported()) {
+        const capture = new AudioCapture()
+        try {
+          await capture.start()
+          if (cancelled) {
+            void capture.stop()
+            return
+          }
+          captureRef.current = capture
+          setAnalyser(capture.getAnalyser())
+          setRecording(true)
+        } catch (error) {
+          if (cancelled) return
+          if (error instanceof MicError && error.kind === 'denied') {
+            callbacks.current.onMicFailure('denied')
+            return
+          }
+        }
+      }
+      if (cancelled) return
+      guardStart.current = performance.now()
+      startRecognition()
+    }
+    void begin()
+
+    timers.push(
+      setInterval(() => {
+        const now = performance.now()
+        setElapsedMs(now - startedAt.current)
+        const heard = `${finalRef.current}${interimRef.current}`.trim().length > 0
+        if (!heard && !silencedRef.current && now - guardStart.current >= SILENCE_TIMEOUT_MS) {
+          silencedRef.current = true
+          setSilenced(true)
+          sessionRef.current?.stop()
+          sessionRef.current = null
+          void speak(SILENCE_PROMPT[language], { lang: SYNTHESIS_LANG[language], rate: speechRate }).then(() => {
+            if (cancelled || finishedRef.current || !silencedRef.current) return
+            silencedRef.current = false
+            setSilenced(false)
+            guardStart.current = performance.now()
+            startRecognition()
+          })
+        }
+      }, 250),
+    )
+
+    return () => {
+      cancelled = true
+      timers.forEach(clearInterval)
+      sessionRef.current?.stop()
+      sessionRef.current = null
+      cancelSpeech()
+      if (captureRef.current) {
+        void captureRef.current.stop()
+        captureRef.current = null
+      }
+    }
+  }, [source, presetTranscript, language, speechRate, setFinal, setInterimText])
+
+  const resume = useCallback(() => {
+    cancelSpeech()
+    silencedRef.current = false
+    setSilenced(false)
+    baseRef.current = finalRef.current
+    guardStart.current = performance.now()
+    startRecognitionRef.current()
+  }, [])
+
+  const finish = useCallback(async (): Promise<CaptureResult> => {
+    finishedRef.current = true
+    cancelSpeech()
+    sessionRef.current?.stop()
+    sessionRef.current = null
+    const durationMs = Math.round(performance.now() - startedAt.current)
+
+    if (source === 'demo') {
+      const transcript = demoWords.current.slice(0, Math.max(demoIndex.current, 1)).join(' ')
+      return { transcript, source, recordingId: null, peaks: syntheticPeaks(transcript), durationMs }
+    }
+
+    const transcript = `${finalRef.current} ${interimRef.current}`.replace(/\s+/g, ' ').trim()
+    const capture = captureRef.current
+    captureRef.current = null
+    if (!capture) return { transcript, source, recordingId: null, peaks: syntheticPeaks(transcript), durationMs }
+
+    const output = await capture.stop()
+    let recordingId: string | null = null
+    if (output.blob) {
+      const id = newId()
+      try {
+        await putRecording(id, output.blob)
+        recordingId = id
+      } catch {
+        recordingId = null
+      }
+    }
+    return { transcript, source, recordingId, peaks: output.peaks, durationMs: output.durationMs || durationMs }
+  }, [source])
+
+  return { finalText, interim, elapsedMs, analyser, silenced, recording, demoDone, resume, finish }
+}
