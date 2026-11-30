@@ -35,7 +35,7 @@ export function ScreenHeading({ children, id }: { children: ReactNode; id?: stri
     ref.current?.focus({ preventScroll: true })
   }, [])
   return (
-    <h1 ref={ref} id={id} tabIndex={-1} className="text-2xl font-bold outline-none">
+    <h1 ref={ref} id={id} tabIndex={-1} className="font-serif text-3xl font-medium tracking-tight outline-none">
       {children}
     </h1>
   )

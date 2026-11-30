@@ -24,7 +24,7 @@ export function Button({ variant = 'primary', icon, block = false, size = 'md', 
   return (
     <button
       type={type ?? 'button'}
-      className={`inline-flex items-center justify-center gap-2 rounded-2xl font-semibold transition-colors focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-300 disabled:cursor-not-allowed ${sizing} ${VARIANTS[variant]} ${block ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-300 disabled:cursor-not-allowed ${sizing} ${VARIANTS[variant]} ${block ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {icon}

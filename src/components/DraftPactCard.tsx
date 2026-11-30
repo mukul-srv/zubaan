@@ -66,7 +66,7 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
         <button
           type="button"
           onClick={submit}
-          className="grid size-12 shrink-0 place-items-center rounded-xl bg-stone-800 text-amber-300"
+          className="grid size-12 shrink-0 place-items-center rounded-xl bg-stone-800 text-white"
           aria-label={add.primary}
         >
           <Plus className="size-6" />

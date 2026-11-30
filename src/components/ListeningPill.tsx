@@ -59,9 +59,9 @@ export function ListeningPill({
       )}
 
       {endingIn !== null && (
-        <div role="status" className="pointer-events-auto flex items-center gap-2 rounded-full bg-white px-2 py-1.5 pl-4 text-slate-900 shadow-xl">
+        <div role="status" className="pointer-events-auto flex items-center gap-2 rounded-full bg-white px-2 py-1.5 pl-4 text-black shadow-xl">
           <span className="text-base font-semibold">{over.primary}</span>
-          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-slate-900 text-base font-bold text-white tabular-nums">{endingIn}</span>
+          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-black text-base font-bold text-white tabular-nums">{endingIn}</span>
           <button
             type="button"
             onClick={onKeepListening}
