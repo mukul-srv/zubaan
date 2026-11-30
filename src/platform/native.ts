@@ -101,6 +101,10 @@ export function installNativeAdapters(): void {
       const written = await Filesystem.writeFile({ path: fileName, data: await blobToBase64(blob), directory: Directory.Cache })
       await Share.share({ title: fileName, files: [written.uri], dialogTitle: 'Zubaan receipt' })
     },
+    shareSheet: async (text, fileName, blob) => {
+      const written = await Filesystem.writeFile({ path: fileName, data: await blobToBase64(blob), directory: Directory.Cache })
+      await Share.share({ text, files: [written.uri], dialogTitle: 'Zubaan' })
+    },
     openUrl: async (url) => {
       try {
         await AppLauncher.openUrl({ url })

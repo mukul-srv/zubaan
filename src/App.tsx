@@ -1,31 +1,100 @@
-import { Mic, Settings } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { Languages, Mic, Settings } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Button } from './components/Button'
 import { LanguageToggle } from './components/LanguageToggle'
 import { NoticeBanner } from './components/NoticeBanner'
 import { SettingsModal } from './components/SettingsModal'
+import { Announcer, ConfirmDialog, PrefsContext, Txt, type Prefs } from './components/ui'
 import { presetTranscript, type PresetId } from './data/presets'
 import { useSettings } from './hooks/useSettings'
-import { bilingual } from './i18n/labels'
-import { languageInfo } from './i18n/languages'
+import { formatRate } from './i18n/format'
+import { languageInfo, synthesisLang } from './i18n/languages'
 import { LanguageContext } from './i18n/LanguageContext'
-import { finalizeContract, initialMachine, pactReducer, type FieldEdit, type MicFailure } from './machine/pactMachine'
+import { t } from './i18n/ui'
+import {
+  finalizeContract,
+  initialMachine,
+  pactReducer,
+  sessionRecordingIds,
+  type FieldEdit,
+  type MachineState,
+  type MicFailure,
+} from './machine/pactMachine'
+import { AgreeScreen } from './screens/AgreeScreen'
+import { AgreementsScreen } from './screens/AgreementsScreen'
+import { CheckScreen } from './screens/CheckScreen'
 import { ConfirmedScreen } from './screens/ConfirmedScreen'
-import { IdleScreen } from './screens/IdleScreen'
+import { EnrollScreen } from './screens/EnrollScreen'
+import { IdleScreen, type ResumeSummary } from './screens/IdleScreen'
 import { ListeningScreen } from './screens/ListeningScreen'
+import { LockScreen } from './screens/LockScreen'
 import { ParsingScreen } from './screens/ParsingScreen'
-import { ReviewScreen } from './screens/ReviewScreen'
+import { PracticeScreen } from './screens/PracticeScreen'
+import { SealingScreen } from './screens/SealingScreen'
+import { VerifyScreen } from './screens/VerifyScreen'
+import { WelcomeScreen } from './screens/WelcomeScreen'
 import { digestBlob, sealPact } from './services/certificate/seal'
+import type { ShareVia } from './services/share/platform'
 import { getSpeechEngine } from './services/speech/recognition'
+import { speak } from './services/speech/synthesis'
 import { deleteRecording, getRecording } from './services/storage/audioStore'
-import { loadPacts, pactIdExists, savePact } from './services/storage/local'
-import type { CaptureResult, ConsentMethod, ParseOutcome, Party, SealedPact } from './types/pact'
+import {
+  clearAllData,
+  clearDraft,
+  deletePact,
+  loadDeleted,
+  loadDraft,
+  loadMeta,
+  loadPacts,
+  pactIdExists,
+  saveDraft,
+  savePact,
+  updateMeta,
+} from './services/storage/local'
+import type { SealedPact } from './types/pact'
+
+type View = 'session' | 'agreements' | 'verify' | 'practice'
+
+interface SavedDraft {
+  v: 1
+  state: MachineState
+}
+
+function readSavedDraft(): SavedDraft | null {
+  const raw = loadDraft() as SavedDraft | null
+  return raw && raw.v === 1 && (raw.state?.status === 'CHECK' || raw.state?.status === 'AGREE') ? raw : null
+}
+
+function verifyCodeFromHash(): string | null {
+  const match = /^#verify=(.+)$/.exec(window.location.hash)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+/** Every recording a sealed pact owns: the conversation and each consent / enrolment clip. */
+function pactRecordingIds(pact: SealedPact): string[] {
+  return [
+    pact.recordingId,
+    pact.consent.worker.voice?.clipId,
+    pact.consent.employer.voice?.clipId,
+    pact.recordingConsent?.worker.clipId,
+    pact.recordingConsent?.employer.clipId,
+  ].filter((id): id is string => !!id)
+}
 
 export default function App() {
   const [settings, updateSettings] = useSettings()
   const [machine, dispatch] = useReducer(pactReducer, initialMachine)
   const [pacts, setPacts] = useState<SealedPact[]>(loadPacts)
+  const [meta, setMeta] = useState(loadMeta)
+  const [deleted, setDeleted] = useState(loadDeleted)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [sealing, setSealing] = useState(false)
+  const [languageOpen, setLanguageOpen] = useState(false)
+  const [initialVerify] = useState(verifyCodeFromHash)
+  const [view, setView] = useState<View>(initialVerify ? 'verify' : 'session')
+  const [locked, setLocked] = useState(() => settings.pinHash !== null)
+  const [savedDraft, setSavedDraft] = useState(readSavedDraft)
+  const [backConfirm, setBackConfirm] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
   const machineRef = useRef(machine)
   useLayoutEffect(() => {
     machineRef.current = machine
@@ -37,196 +106,418 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = languageInfo(language).bcp47
+    document.documentElement.dir = languageInfo(language).rtl ? 'rtl' : 'ltr'
   }, [language])
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [state.status])
+    window.scrollTo({ top: 0 })
+  }, [state.status, view])
 
-  const startMic = useCallback(() => {
+  const announce = useCallback(
+    (text: string, opts?: { speak?: boolean }) => {
+      setAnnouncement(text)
+      if (opts?.speak && settings.voicePrompts) void speak(text, { lang: synthesisLang(language), rate: settings.speechRate })
+    },
+    [settings.voicePrompts, settings.speechRate, language],
+  )
+
+  const prefs: Prefs = useMemo(
+    () => ({ showEnglish: settings.showEnglish, voicePrompts: settings.voicePrompts, speechRate: settings.speechRate, hideAmounts: settings.hideAmounts, announce }),
+    [settings.showEnglish, settings.voicePrompts, settings.speechRate, settings.hideAmounts, announce],
+  )
+
+  // Keep an unfinished agreement across reloads, calls and lock screens.
+  useEffect(() => {
+    if ((state.status === 'CHECK' || state.status === 'AGREE') && state.source === 'mic') {
+      saveDraft({ v: 1, state } satisfies SavedDraft)
+    } else if (state.status === 'CONFIRMED' || (state.status === 'IDLE' && !savedDraft)) {
+      clearDraft()
+    }
+  }, [state, savedDraft])
+
+  const goHome = useCallback(() => {
+    setView('session')
+    dispatch({ type: 'RESET' })
+  }, [])
+
+  const startMic = useCallback((renewOf: SealedPact | null = null) => {
     if (!getSpeechEngine().isSupported()) {
       dispatch({ type: 'MIC_UNAVAILABLE', reason: 'unsupported' })
       return
     }
+    setView('session')
     dispatch({ type: 'SET_DEMO_MODE', on: false })
-    dispatch({ type: 'START', source: 'mic', presetId: null, at: Date.now() })
+    dispatch({ type: 'START', source: 'mic', presetId: null, at: Date.now(), renewOf })
   }, [])
 
-  const startDemo = useCallback((presetId: PresetId) => {
+  const startPractice = useCallback((presetId: PresetId) => {
+    setView('session')
     dispatch({ type: 'START', source: 'demo', presetId, at: Date.now() })
   }, [])
 
-  const handleMicFailure = useCallback((reason: MicFailure) => dispatch({ type: 'MIC_UNAVAILABLE', reason }), [])
-  const handleFinish = useCallback((capture: CaptureResult) => dispatch({ type: 'FINISH', capture }), [])
-  const handleParsed = useCallback((outcome: ParseOutcome) => dispatch({ type: 'PARSED', outcome }), [])
-  const handleEdit = useCallback((edit: FieldEdit) => dispatch({ type: 'EDIT', edit }), [])
-  const handleConsent = useCallback(
-    (party: Party, method: ConsentMethod) => dispatch({ type: 'CONSENT', party, method, at: new Date().toISOString() }),
-    [],
-  )
-  const handleRevoke = useCallback((party: Party) => dispatch({ type: 'REVOKE', party }), [])
-
-  const handleCancel = useCallback(() => {
-    const current = machineRef.current.state
-    const recordingId =
-      current.status === 'PARSING' || current.status === 'REVIEW_AND_READBACK' ? current.capture.recordingId : null
-    if (recordingId) void deleteRecording(recordingId)
+  const discardSession = useCallback(() => {
+    for (const id of sessionRecordingIds(machineRef.current.state)) void deleteRecording(id)
+    clearDraft()
+    setBackConfirm(false)
     dispatch({ type: 'CANCEL' })
   }, [])
 
-  const handleSeal = useCallback(async () => {
-    const current = machineRef.current.state
-    if (current.status !== 'REVIEW_AND_READBACK' || !current.consent.worker || !current.consent.employer) return
-    const contract = finalizeContract(current.draft)
-    if (!contract) return
-    setSealing(true)
-    try {
-      const recording = current.capture.recordingId ? await getRecording(current.capture.recordingId) : null
-      const pact = await sealPact({
-        contract,
-        consent: { worker: current.consent.worker, employer: current.consent.employer },
-        language,
-        source: current.capture.source,
-        parserEngine: current.engine,
-        recordingId: recording ? current.capture.recordingId : null,
-        audioDigest: await digestBlob(recording),
-        peaks: current.capture.peaks,
-        insights: current.insights,
-        now: new Date(),
-        exists: pactIdExists,
-      })
-      setPacts(savePact(pact))
-      dispatch({ type: 'SEALED', pact })
-    } catch (error) {
-      dispatch({
-        type: 'NOTIFY',
-        notice: {
-          tone: 'error',
-          title: 'Seal nahi ho paaya / Sealing failed',
-          body: error instanceof Error ? error.message : 'Unknown error. Kripya dobara koshish karein.',
-        },
-      })
-    } finally {
-      setSealing(false)
-    }
-  }, [language])
+  const handleMicFailure = useCallback((reason: MicFailure) => dispatch({ type: 'MIC_UNAVAILABLE', reason }), [])
+  const handleEdit = useCallback((edit: FieldEdit) => dispatch({ type: 'EDIT', edit }), [])
 
-  const clearHistory = useCallback(() => {
-    for (const pact of loadPacts()) {
-      if (pact.recordingId) void deleteRecording(pact.recordingId)
-    }
-    localStorage.removeItem('zubaan.pacts.v1')
+  // Seal once the undo window has passed. Practice runs are shown but never saved.
+  useEffect(() => {
+    if (state.status !== 'SEALING') return
+    const timer = setTimeout(async () => {
+      const current = machineRef.current.state
+      if (current.status !== 'SEALING') return
+      const contract = finalizeContract(current.draft)
+      if (!contract) return
+      try {
+        const recording = current.capture.recordingId ? await getRecording(current.capture.recordingId) : null
+        const pact = await sealPact({
+          contract,
+          consent: current.consent,
+          language,
+          source: current.capture.source,
+          parserEngine: current.engine,
+          recordingId: recording ? current.capture.recordingId : null,
+          audioDigest: await digestBlob(recording),
+          peaks: current.capture.peaks,
+          insights: current.insights,
+          recordingConsent: current.recordingConsent ?? undefined,
+          replaces: current.renewOf?.id ?? null,
+          now: new Date(),
+          exists: pactIdExists,
+        })
+        if (current.source !== 'demo') setPacts(savePact(pact))
+        clearDraft()
+        setSavedDraft(null)
+        dispatch({ type: 'SEALED', pact })
+      } catch (error) {
+        dispatch({
+          type: 'SEAL_FAILED',
+          notice: { tone: 'error', title: t('sealFailed', language), body: error instanceof Error ? error.message : '' },
+        })
+      }
+    }, Math.max(0, state.sealAt - Date.now()))
+    return () => clearTimeout(timer)
+  }, [state, language])
+
+  const deleteOne = useCallback(
+    (pact: SealedPact) => {
+      for (const id of pactRecordingIds(pact)) void deleteRecording(id)
+      setPacts(deletePact(pact.id))
+      setDeleted(loadDeleted())
+      goHome()
+    },
+    [goHome],
+  )
+
+  const clearAll = useCallback(() => {
+    for (const pact of loadPacts()) for (const id of pactRecordingIds(pact)) void deleteRecording(id)
+    clearAllData()
     setPacts([])
+    setMeta({})
+    setDeleted([])
+    setSavedDraft(null)
   }, [])
 
-  const tagline = bilingual('appTagline', language)
-  const busy = state.status === 'LISTENING' || state.status === 'PARSING'
+  const markCopySent = useCallback((id: string, via: ShareVia) => {
+    setMeta(updateMeta(id, { copySentAt: new Date().toISOString(), copySentVia: via }))
+  }, [])
+
+  // Android / browser back: one step back inside the app; only Home lets the app close.
+  const atHome = view === 'session' && state.status === 'IDLE' && !settingsOpen && !languageOpen
+  useEffect(() => {
+    if (!atHome && !(window.history.state as { zb?: boolean } | null)?.zb) window.history.pushState({ zb: true }, '')
+  })
+  useEffect(() => {
+    const onPop = () => {
+      const current = machineRef.current.state
+      if (settingsOpen) setSettingsOpen(false)
+      else if (languageOpen) setLanguageOpen(false)
+      else if (view !== 'session') setView('session')
+      else if (current.status === 'ENROLL') discardSession()
+      else if (current.status === 'LISTENING' || current.status === 'CHECK') setBackConfirm(true)
+      else if (current.status === 'AGREE') dispatch({ type: 'BACK_TO_CHECK' })
+      else if (current.status === 'SEALING') dispatch({ type: 'UNDO_SEAL' })
+      else if (current.status === 'CONFIRMED') dispatch({ type: 'RESET' })
+      if (!(current.status === 'IDLE' && view === 'session' && !settingsOpen && !languageOpen)) window.history.pushState({ zb: true }, '')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [settingsOpen, languageOpen, view, discardSession])
+
+  const resume: ResumeSummary | null =
+    savedDraft && (savedDraft.state.status === 'CHECK' || savedDraft.state.status === 'AGREE')
+      ? {
+          label: [savedDraft.state.draft.worker_name, savedDraft.state.draft.trade, formatRate(savedDraft.state.draft.rate_amount, savedDraft.state.draft.rate_unit, language)]
+            .filter(Boolean)
+            .join(' · '),
+        }
+      : null
+
+  const busy = state.status === 'LISTENING' || state.status === 'PARSING' || state.status === 'ENROLL' || state.status === 'SEALING'
+  const inSession = state.status !== 'IDLE' && state.status !== 'CONFIRMED'
+  const privacy = settings.llmProvider === 'none' || settings.understandingMode === 'basic' ? t('privacyLocal', language) : t('privacyCloud', language, { p: settings.llmProvider })
+  const confirmedPact = state.status === 'CONFIRMED' ? state.pact : null
+  const replacedBy = confirmedPact ? pacts.find((p) => p.replaces === confirmedPact.id)?.id : undefined
+
+  let body: React.ReactNode
+  if (!settings.onboarded) {
+    body = <WelcomeScreen onLanguage={(l) => updateSettings({ language: l })} onDone={() => updateSettings({ onboarded: true })} />
+  } else if (locked && settings.pinHash) {
+    body = <LockScreen pinHash={settings.pinHash} onUnlock={() => setLocked(false)} />
+  } else if (view === 'agreements') {
+    body = (
+      <AgreementsScreen
+        pacts={pacts}
+        meta={meta}
+        deleted={deleted}
+        onOpen={(pact) => {
+          setView('session')
+          dispatch({ type: 'OPEN_PACT', pact })
+        }}
+        onStart={() => startMic()}
+        onHome={goHome}
+      />
+    )
+  } else if (view === 'verify') {
+    body = <VerifyScreen pacts={pacts} initialCode={initialVerify} onHome={goHome} />
+  } else if (view === 'practice') {
+    body = <PracticeScreen onPick={startPractice} onHome={goHome} />
+  } else {
+    switch (state.status) {
+      case 'IDLE':
+        body = (
+          <IdleScreen
+            micBlocked={demoMode}
+            speechSupported={speechSupported}
+            pacts={pacts}
+            meta={meta}
+            privacy={privacy}
+            resume={resume}
+            onRecord={() => startMic()}
+            onPractice={() => setView('practice')}
+            onOpenPact={(pact) => dispatch({ type: 'OPEN_PACT', pact })}
+            onAllAgreements={() => setView('agreements')}
+            onCheckReceipt={() => setView('verify')}
+            onResume={() => {
+              if (savedDraft) dispatch({ type: 'RESTORE', state: savedDraft.state })
+              setSavedDraft(null)
+            }}
+            onDiscardResume={() => {
+              if (savedDraft) for (const id of sessionRecordingIds(savedDraft.state)) void deleteRecording(id)
+              clearDraft()
+              setSavedDraft(null)
+            }}
+          />
+        )
+        break
+      case 'ENROLL':
+        body = (
+          <EnrollScreen
+            onEnrolled={(recordingConsent, voices) => dispatch({ type: 'ENROLLED', recordingConsent, voices, at: Date.now() })}
+            onCancel={discardSession}
+            onMicFailure={(kind) => {
+              for (const id of sessionRecordingIds(machineRef.current.state)) void deleteRecording(id)
+              handleMicFailure(kind)
+            }}
+          />
+        )
+        break
+      case 'LISTENING':
+        body = (
+          <ListeningScreen
+            key={state.startedAt}
+            source={state.source}
+            presetTranscript={state.presetId ? presetTranscript(state.presetId, language) : null}
+            language={language}
+            speechRate={settings.speechRate}
+            keepAudio={state.recordingConsent?.keepAudio ?? true}
+            onFinish={(capture) => dispatch({ type: 'FINISH', capture })}
+            onCancel={discardSession}
+            onMicFailure={handleMicFailure}
+          />
+        )
+        break
+      case 'PARSING':
+        body = (
+          <ParsingScreen
+            capture={state.capture}
+            settings={settings}
+            onParsed={(outcome) => dispatch({ type: 'PARSED', outcome })}
+            onRelisten={() => dispatch({ type: 'RELISTEN', at: Date.now() })}
+          />
+        )
+        break
+      case 'CHECK':
+        body = (
+          <CheckScreen
+            review={state}
+            onEdit={handleEdit}
+            onSettlementLater={(on) => dispatch({ type: 'SETTLEMENT_LATER', on })}
+            onProceed={() => dispatch({ type: 'PROCEED' })}
+            onDiscard={discardSession}
+          />
+        )
+        break
+      case 'AGREE':
+        body = (
+          <AgreeScreen
+            review={state}
+            consent={state.consent}
+            onConsent={(party, record) => dispatch({ type: 'CONSENT', party, record, at: Date.now() })}
+            onRevoke={(party) => dispatch({ type: 'REVOKE', party })}
+            onBackToCheck={() => dispatch({ type: 'BACK_TO_CHECK' })}
+            onDiscard={discardSession}
+            onMicFailure={(kind) =>
+              dispatch({ type: 'NOTIFY', notice: { tone: 'warning', title: t('voiceUnavailable', language), body: kind } })
+            }
+          />
+        )
+        break
+      case 'SEALING':
+        body = <SealingScreen sealAt={state.sealAt} onUndo={() => dispatch({ type: 'UNDO_SEAL' })} />
+        break
+      case 'CONFIRMED':
+        body = (
+          <ConfirmedScreen
+            key={state.pact.id}
+            pact={state.pact}
+            fresh={state.fresh}
+            practice={state.practice}
+            meta={meta[state.pact.id]}
+            replacedBy={replacedBy}
+            onCopySent={(via) => markCopySent(state.pact.id, via)}
+            onNext={() => startMic()}
+            onHome={goHome}
+            onStartReal={() => startMic()}
+            onRenew={() => startMic(state.pact)}
+            onDelete={() => deleteOne(state.pact)}
+          />
+        )
+        break
+    }
+  }
 
   return (
     <LanguageContext.Provider value={language}>
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-slate-900"
-      />
-      <div className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 pt-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
-        <header className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => !busy && dispatch({ type: 'RESET' })}
-            className="flex min-h-12 flex-1 items-center gap-3 text-left"
-            aria-label="Zubaan home"
-          >
-            <span className="grid size-12 place-items-center rounded-2xl bg-amber-400 text-slate-900">
-              <Mic className="size-7" strokeWidth={2.5} aria-hidden />
-            </span>
-            <span className="leading-tight">
-              <span className="block text-2xl font-black tracking-tight text-amber-400">Zubaan</span>
-              <span className="block text-base text-slate-300">
-                {tagline.primary} <span className="text-slate-500">/ {tagline.secondary}</span>
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            disabled={busy}
-            className="grid size-12 place-items-center rounded-2xl border-2 border-slate-700 text-slate-200 hover:border-amber-400 disabled:opacity-40"
-            aria-label="Settings"
-          >
-            <Settings className="size-6" />
-          </button>
-        </header>
-
-        <LanguageToggle value={language} onChange={(l) => updateSettings({ language: l })} disabled={busy} />
-
-        {notice && <NoticeBanner notice={notice} onDismiss={() => dispatch({ type: 'DISMISS_NOTICE' })} />}
-
-        <main className="flex-1">
-          {state.status === 'IDLE' && (
-            <IdleScreen
-              demoMode={demoMode}
-              speechSupported={speechSupported}
-              pacts={pacts}
-              onRecord={startMic}
-              onDemo={startDemo}
-              onOpenPact={(pact) => dispatch({ type: 'OPEN_PACT', pact })}
-            />
-          )}
-          {state.status === 'LISTENING' && (
-            <ListeningScreen
-              key={state.startedAt}
-              source={state.source}
-              presetTranscript={state.presetId ? presetTranscript(state.presetId, language) : null}
-              language={language}
-              speechRate={settings.speechRate}
-              onFinish={handleFinish}
-              onCancel={handleCancel}
-              onMicFailure={handleMicFailure}
-            />
-          )}
-          {state.status === 'PARSING' && <ParsingScreen capture={state.capture} settings={settings} onParsed={handleParsed} />}
-          {state.status === 'REVIEW_AND_READBACK' && (
-            <ReviewScreen
-              draft={state.draft}
-              consent={state.consent}
-              source={state.capture.source}
-              engine={state.engine}
-              tier={state.tier}
-              insights={state.insights}
-              speechRate={settings.speechRate}
-              sealing={sealing}
-              onEdit={handleEdit}
-              onConsent={handleConsent}
-              onRevoke={handleRevoke}
-              onSeal={() => void handleSeal()}
-              onCancel={handleCancel}
-            />
-          )}
-          {state.status === 'CONFIRMED' && (
-            <ConfirmedScreen
-              key={state.pact.id}
-              pact={state.pact}
-              fresh={state.fresh}
-              speechRate={settings.speechRate}
-              onNew={() => dispatch({ type: 'RESET' })}
-            />
-          )}
-        </main>
-
-        <footer className="text-center text-sm text-slate-500">
-          Sab kuch is phone par hi rehta hai · Everything stays on this device
-        </footer>
-      </div>
-
-      {settingsOpen && (
-        <SettingsModal
-          settings={settings}
-          pactCount={pacts.length}
-          onSave={updateSettings}
-          onClearHistory={clearHistory}
-          onClose={() => setSettingsOpen(false)}
+      <PrefsContext.Provider value={prefs}>
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-slate-900"
         />
-      )}
+        <div className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 pt-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
+          <header className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => (inSession ? setBackConfirm(true) : goHome())}
+              disabled={busy}
+              className="flex min-h-12 flex-1 items-center gap-3 text-left"
+              aria-label={`Zubaan — ${t('home', language)}`}
+            >
+              <span className="grid size-12 place-items-center rounded-2xl bg-amber-400 text-slate-900">
+                <Mic className="size-7" strokeWidth={2.5} aria-hidden />
+              </span>
+              <span className="text-2xl font-black tracking-tight text-amber-400">Zubaan</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguageOpen(true)}
+              disabled={inSession}
+              className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-slate-700 px-3 text-slate-200 disabled:opacity-40"
+              aria-label={`${t('languageButton', language)}: ${languageInfo(language).native}`}
+            >
+              <Languages className="size-5" aria-hidden />
+              <span lang={languageInfo(language).bcp47}>{languageInfo(language).native}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              disabled={busy}
+              className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-slate-700 px-3 text-slate-200 disabled:opacity-40"
+            >
+              <Settings className="size-5" aria-hidden />
+              <Txt k="settings" />
+            </button>
+          </header>
+
+          {notice && <NoticeBanner notice={notice} onDismiss={() => dispatch({ type: 'DISMISS_NOTICE' })} />}
+
+          <main className="flex-1">{body}</main>
+        </div>
+
+        <Announcer message={announcement} />
+
+        {settingsOpen && (
+          <SettingsModal
+            settings={settings}
+            pactCount={pacts.length}
+            onSave={updateSettings}
+            onClearAll={clearAll}
+            onRestored={() => {
+              setPacts(loadPacts())
+              setMeta(loadMeta())
+            }}
+            onPractice={() => {
+              setSettingsOpen(false)
+              setView('practice')
+            }}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
+
+        {languageOpen && (
+          <LanguageDialog
+            onPick={(l) => {
+              updateSettings({ language: l })
+              setLanguageOpen(false)
+            }}
+            onClose={() => setLanguageOpen(false)}
+          />
+        )}
+
+        {backConfirm && (
+          <ConfirmDialog
+            title={t('discardTitle', language)}
+            body={t('discardBody', language)}
+            confirmLabel={t('discardYes', language)}
+            cancelLabel={t('discardNo', language)}
+            onConfirm={() => {
+              discardSession()
+              setView('session')
+            }}
+            onCancel={() => setBackConfirm(false)}
+          />
+        )}
+      </PrefsContext.Provider>
     </LanguageContext.Provider>
+  )
+}
+
+function LanguageDialog({ onPick, onClose }: { onPick: (language: SealedPact['language']) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [])
+  return (
+    <LanguageContext.Consumer>
+      {(language) => (
+        <dialog ref={ref} onClose={onClose} aria-labelledby="language-title" className="m-auto w-full max-w-md bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70">
+          <div className="flex flex-col gap-4 p-5">
+            <h2 id="language-title" className="text-xl font-bold">
+              <Txt k="chooseLanguage" />
+            </h2>
+            <LanguageToggle value={language} onChange={onPick} />
+            <Button variant="secondary" block onClick={onClose}>
+              <Txt k="close" />
+            </Button>
+          </div>
+        </dialog>
+      )}
+    </LanguageContext.Consumer>
   )
 }

@@ -1,8 +1,12 @@
-import { Check, Pencil, X } from 'lucide-react'
+import { Check, Pencil, Volume2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
+import { usePrefs } from './ui'
 import { bilingual, type LabelKey } from '../i18n/labels'
 import { pendingText } from '../i18n/format'
+import { synthesisLang } from '../i18n/languages'
+import { t } from '../i18n/ui'
+import { speak } from '../services/speech/synthesis'
 
 interface EditableFieldProps {
   labelKey: LabelKey
@@ -34,7 +38,9 @@ export function EditableField({
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(initialValue)
   const lbl = bilingual(labelKey, language)
+  const { showEnglish } = usePrefs()
   const id = `field-${labelKey}`
+  const spoken = `${lbl.primary}: ${display ?? pendingText(language)}`
 
   const open = () => {
     setValue(initialValue)
@@ -50,10 +56,20 @@ export function EditableField({
   return (
     <div className={`rounded-2xl ${missing ? 'border-2 border-dashed border-amber-600 bg-amber-200/80' : ''}`}>
       {!editing ? (
-        <button type="button" onClick={open} className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left" aria-label={`${lbl.primary} / ${lbl.secondary}: ${display ?? pendingText(language)}. Tap to edit`}>
+        <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => void speak(spoken, { lang: synthesisLang(language) })}
+          className="grid size-12 shrink-0 place-items-center"
+          aria-label={`${t('hear', language)}: ${lbl.primary}`}
+        >
+          <Volume2 className="size-5" aria-hidden />
+        </button>
+        <button type="button" onClick={open} className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left">
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold tracking-wide text-amber-800 uppercase">
-              {lbl.primary} / {lbl.secondary}
+              {lbl.primary}
+{showEnglish && lbl.secondary ? ` / ${lbl.secondary}` : ''}
               {mandatory && missing && <span className="ml-1 text-rose-700">*</span>}
             </span>
             {missing ? (
@@ -64,12 +80,15 @@ export function EditableField({
           </span>
           <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${missing ? 'bg-amber-500 text-stone-900' : 'text-stone-500'}`}>
             <Pencil className="size-5" aria-hidden />
+            <span className="sr-only">{t('change', language)}</span>
           </span>
         </button>
+        </div>
       ) : (
         <div className="flex flex-col gap-3 rounded-2xl bg-white/70 p-3">
           <label htmlFor={id} className="text-sm font-bold tracking-wide text-amber-800 uppercase">
-            {lbl.primary} / {lbl.secondary}
+            {lbl.primary}
+{showEnglish && lbl.secondary ? ` / ${lbl.secondary}` : ''}
           </label>
           {renderEditor ? (
             renderEditor(close)

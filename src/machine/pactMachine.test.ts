@@ -1,75 +1,197 @@
 import { describe, expect, it } from 'vitest'
-import type { CaptureResult, PactDraft, SealedPact } from '../types/pact'
-import { canTransition, finalizeContract, initialMachine, pactReducer, PENDING_TERM, type AppMachine } from './pactMachine'
+import type { CaptureResult, ConsentRecord, PactContract, PactDraft, RecordingConsent, SealedPact } from '../types/pact'
+import {
+  SEAL_UNDO_MS,
+  canTransition,
+  finalizeContract,
+  initialMachine,
+  mergeRenewal,
+  pactReducer,
+  readyToAgree,
+  sessionRecordingIds,
+  type AppMachine,
+  type MachineEvent,
+} from './pactMachine'
 
-const capture: CaptureResult = { transcript: 'test', source: 'demo', recordingId: null, peaks: [], durationMs: 1000 }
+const capture: CaptureResult = { transcript: 'test', source: 'mic', recordingId: 'rec-1', peaks: [], durationMs: 1000 }
 
 const completeDraft: PactDraft = {
-  worker_name: 'Ramesh',
+  worker_name: null,
   employer_name: null,
   trade: 'Painting',
   rate_amount: 800,
   rate_unit: 'per_day',
   duration: '3 din',
   perks: [],
-  settlement_day: null,
+  settlement_day: 'Shanivar',
   raw_transcript: 'test',
 }
 
-function toReview(draft: PactDraft): AppMachine {
-  let m = pactReducer(initialMachine, { type: 'START', source: 'demo', presetId: 'painting', at: 0 })
-  m = pactReducer(m, { type: 'FINISH', capture })
-  return pactReducer(m, { type: 'PARSED', outcome: { draft, engine: 'heuristic', tier: 'basic', insights: { summary: null, conditions: [], unclear: [] }, warning: null } })
+const enrol = (name: string | null, clipId: string) => ({ name, heard: 'haan', at: 't', clipId, clipDigest: 'd' })
+const recordingConsent: RecordingConsent = {
+  worker: enrol('Ramesh', 'clip-w'),
+  employer: enrol('Sharma', 'clip-e'),
+  keepAudio: true,
+  voicesDistinct: true,
+}
+const voice = (clipId: string): ConsentRecord => ({
+  method: 'voice',
+  at: 'now',
+  voice: { clipId, clipDigest: 'x', heard: 'haan', match: 'match', score: 0.4, otherScore: -0.1 },
+})
+
+const parsed = (draft: PactDraft) =>
+  ({
+    type: 'PARSED',
+    outcome: { draft, engine: 'heuristic', tier: 'basic', insights: { summary: null, conditions: [], unclear: [] }, warning: null },
+  }) as MachineEvent
+
+function toCheck(draft: PactDraft, source: 'mic' | 'demo' = 'mic', renewOf: SealedPact | null = null): AppMachine {
+  let m = pactReducer(initialMachine, { type: 'START', source, presetId: source === 'demo' ? 'painting' : null, at: 0, renewOf })
+  if (source === 'mic') m = pactReducer(m, { type: 'ENROLLED', recordingConsent, voices: { worker: null, employer: null }, at: 1 })
+  m = pactReducer(m, { type: 'FINISH', capture: { ...capture, source } })
+  return pactReducer(m, parsed(draft))
+}
+
+function toAgree(draft = completeDraft): AppMachine {
+  return pactReducer(toCheck(draft), { type: 'PROCEED' })
 }
 
 describe('pact state machine', () => {
-  it('walks the happy path IDLE → LISTENING → PARSING → REVIEW', () => {
-    const m = toReview(completeDraft)
-    expect(m.state.status).toBe('REVIEW_AND_READBACK')
+  it('real sessions start with voice enrolment; practice skips it', () => {
+    expect(pactReducer(initialMachine, { type: 'START', source: 'mic', presetId: null, at: 0 }).state.status).toBe('ENROLL')
+    expect(pactReducer(initialMachine, { type: 'START', source: 'demo', presetId: 'cook', at: 0 }).state.status).toBe('LISTENING')
+  })
+
+  it('walks IDLE → ENROLL → LISTENING → PARSING → CHECK → AGREE', () => {
+    expect(toCheck(completeDraft).state.status).toBe('CHECK')
+    expect(toAgree().state.status).toBe('AGREE')
+  })
+
+  it('fills names the conversation missed from the enrolment phrases', () => {
+    const m = toCheck(completeDraft)
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.draft.worker_name).toBe('Ramesh')
+    expect(m.state.draft.employer_name).toBe('Sharma')
   })
 
   it('ignores events not allowed in the current state', () => {
     expect(canTransition('IDLE', 'FINISH')).toBe(false)
-    const m = pactReducer(initialMachine, { type: 'FINISH', capture })
-    expect(m).toBe(initialMachine)
+    expect(pactReducer(initialMachine, { type: 'FINISH', capture })).toBe(initialMachine)
+    expect(canTransition('CHECK', 'CONSENT')).toBe(false)
   })
 
-  it('switches to demo mode when the mic is denied', () => {
-    const listening = pactReducer(initialMachine, { type: 'START', source: 'mic', presetId: null, at: 0 })
-    const m = pactReducer(listening, { type: 'MIC_UNAVAILABLE', reason: 'denied' })
+  it('a denied mic returns home with a notice and greys the mic until retried', () => {
+    const enrolling = pactReducer(initialMachine, { type: 'START', source: 'mic', presetId: null, at: 0 })
+    const m = pactReducer(enrolling, { type: 'MIC_UNAVAILABLE', reason: 'denied' })
     expect(m.state.status).toBe('IDLE')
     expect(m.demoMode).toBe(true)
     expect(m.notice?.tone).toBe('warning')
   })
 
-  it('blocks consent while mandatory terms are pending', () => {
-    const m = pactReducer(toReview({ ...completeDraft, rate_amount: null }), {
-      type: 'CONSENT',
-      party: 'worker',
-      method: 'tap',
-      at: 'now',
-    })
-    if (m.state.status !== 'REVIEW_AND_READBACK') throw new Error('wrong state')
-    expect(m.state.consent.worker).toBeNull()
+  it('cannot proceed to agreeing while a mandatory term or the payment day is undecided', () => {
+    expect(pactReducer(toCheck({ ...completeDraft, rate_amount: null }), { type: 'PROCEED' }).state.status).toBe('CHECK')
+    const noDay = toCheck({ ...completeDraft, settlement_day: null })
+    expect(pactReducer(noDay, { type: 'PROCEED' }).state.status).toBe('CHECK')
+    const later = pactReducer(noDay, { type: 'SETTLEMENT_LATER', on: true })
+    expect(pactReducer(later, { type: 'PROCEED' }).state.status).toBe('AGREE')
+    expect(readyToAgree({ ...completeDraft, settlement_day: null }, true)).toBe(true)
   })
 
-  it('resets both consents when a term is edited', () => {
-    let m = toReview(completeDraft)
-    m = pactReducer(m, { type: 'CONSENT', party: 'worker', method: 'tap', at: 't1' })
-    m = pactReducer(m, { type: 'CONSENT', party: 'employer', method: 'voice', at: 't2' })
+  it('takes consent in turn: worker first, then employer', () => {
+    let m = toAgree()
+    m = pactReducer(m, { type: 'CONSENT', party: 'employer', record: voice('c-e'), at: 5 })
+    if (m.state.status !== 'AGREE') throw new Error('wrong state')
+    expect(m.state.consent.employer).toBeNull()
+    m = pactReducer(m, { type: 'CONSENT', party: 'worker', record: voice('c-w'), at: 6 })
+    if (m.state.status !== 'AGREE') throw new Error('wrong state')
+    expect(m.state.consent.worker?.voice?.match).toBe('match')
+  })
+
+  it('opens a short undo window once both have said yes, and undo clears both', () => {
+    let m = toAgree()
+    m = pactReducer(m, { type: 'CONSENT', party: 'worker', record: voice('c-w'), at: 6 })
+    m = pactReducer(m, { type: 'CONSENT', party: 'employer', record: voice('c-e'), at: 7 })
+    if (m.state.status !== 'SEALING') throw new Error('wrong state')
+    expect(m.state.sealAt).toBe(7 + SEAL_UNDO_MS)
+    const undone = pactReducer(m, { type: 'UNDO_SEAL' })
+    if (undone.state.status !== 'AGREE') throw new Error('wrong state')
+    expect(undone.state.consent).toEqual({ worker: null, employer: null })
+  })
+
+  it('only seals from the undo window; practice results are flagged as practice', () => {
+    const pact = { id: 'ZBN-2026-0001' } as SealedPact
+    expect(pactReducer(toAgree(), { type: 'SEALED', pact }).state.status).toBe('AGREE')
+    let m = pactReducer(toCheck(completeDraft, 'demo'), { type: 'PROCEED' })
+    m = pactReducer(m, { type: 'CONSENT', party: 'worker', record: { method: 'tap', at: 'a' }, at: 1 })
+    m = pactReducer(m, { type: 'CONSENT', party: 'employer', record: { method: 'tap', at: 'b' }, at: 2 })
+    const sealed = pactReducer(m, { type: 'SEALED', pact })
+    if (sealed.state.status !== 'CONFIRMED') throw new Error('wrong state')
+    expect(sealed.state.practice).toBe(true)
+  })
+
+  it('changing the terms goes back to Check and clears consent', () => {
+    let m = pactReducer(toAgree(), { type: 'CONSENT', party: 'worker', record: voice('c-w'), at: 6 })
+    m = pactReducer(m, { type: 'BACK_TO_CHECK' })
+    expect(m.state.status).toBe('CHECK')
     m = pactReducer(m, { type: 'EDIT', edit: { field: 'rate_amount', value: 900 } })
-    if (m.state.status !== 'REVIEW_AND_READBACK') throw new Error('wrong state')
+    m = pactReducer(m, { type: 'PROCEED' })
+    if (m.state.status !== 'AGREE') throw new Error('wrong state')
     expect(m.state.consent).toEqual({ worker: null, employer: null })
     expect(m.state.draft.rate_amount).toBe(900)
   })
 
-  it('only seals after dual consent', () => {
-    const pact = { id: 'ZBN-2026-0001' } as SealedPact
-    let m = toReview(completeDraft)
-    m = pactReducer(m, { type: 'CONSENT', party: 'worker', method: 'tap', at: 't1' })
-    expect(pactReducer(m, { type: 'SEALED', pact }).state.status).toBe('REVIEW_AND_READBACK')
-    m = pactReducer(m, { type: 'CONSENT', party: 'employer', method: 'tap', at: 't2' })
-    expect(pactReducer(m, { type: 'SEALED', pact }).state.status).toBe('CONFIRMED')
+  it('revoking the worker also clears the employer so the order holds', () => {
+    let m = toAgree()
+    m = pactReducer(m, { type: 'CONSENT', party: 'worker', record: voice('c-w'), at: 6 })
+    m = pactReducer(m, { type: 'REVOKE', party: 'worker' })
+    if (m.state.status !== 'AGREE') throw new Error('wrong state')
+    expect(m.state.consent.worker).toBeNull()
+  })
+
+  it('can go back to listening when nothing was understood, keeping the enrolment', () => {
+    let m = pactReducer(initialMachine, { type: 'START', source: 'mic', presetId: null, at: 0 })
+    m = pactReducer(m, { type: 'ENROLLED', recordingConsent, voices: { worker: null, employer: null }, at: 1 })
+    m = pactReducer(m, { type: 'FINISH', capture })
+    m = pactReducer(m, { type: 'RELISTEN', at: 2 })
+    if (m.state.status !== 'LISTENING') throw new Error('wrong state')
+    expect(m.state.recordingConsent).toEqual(recordingConsent)
+  })
+
+  it('lists every recording a session owns so a discard deletes them', () => {
+    let m = pactReducer(toAgree(), { type: 'CONSENT', party: 'worker', record: voice('c-w'), at: 6 })
+    expect(sessionRecordingIds(m.state).sort()).toEqual(['c-w', 'clip-e', 'clip-w', 'rec-1'])
+    m = pactReducer(m, { type: 'CANCEL' })
+    expect(m.state.status).toBe('IDLE')
+  })
+})
+
+describe('renewal', () => {
+  const old: PactContract = {
+    worker_name: 'Ramesh',
+    employer_name: 'Sharma',
+    trade: 'Painting',
+    rate_amount: 800,
+    rate_unit: 'per_day',
+    duration: '3 din',
+    perks: [],
+    settlement_day: 'Shanivar',
+    raw_transcript: 'old',
+  }
+
+  it('keeps old terms that were not spoken again and takes the new ones', () => {
+    const merged = mergeRenewal({ ...completeDraft, trade: null, rate_amount: 900, duration: null, settlement_day: null, raw_transcript: 'ab 900' }, old)
+    expect(merged.rate_amount).toBe(900)
+    expect(merged.trade).toBe('Painting')
+    expect(merged.duration).toBe('3 din')
+    expect(merged.settlement_day).toBe('Shanivar')
+    expect(merged.raw_transcript).toBe('ab 900')
+  })
+
+  it('links the renewal draft to the old agreement', () => {
+    const m = toCheck({ ...completeDraft, rate_amount: 900 }, 'mic', { id: 'ZBN-2026-0001', contract: old } as SealedPact)
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.renewOf?.id).toBe('ZBN-2026-0001')
   })
 })
 
@@ -78,7 +200,7 @@ describe('finalizeContract', () => {
     expect(finalizeContract({ ...completeDraft, duration: null })).toBeNull()
   })
 
-  it('marks an unspoken settlement day as pending agreement', () => {
-    expect(finalizeContract(completeDraft)?.settlement_day).toBe(PENDING_TERM)
+  it('stores a payment day decided later as null, not as display text', () => {
+    expect(finalizeContract({ ...completeDraft, settlement_day: null })?.settlement_day).toBeNull()
   })
 })

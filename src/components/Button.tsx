@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'success' | 'danger'
 
@@ -7,6 +7,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode
   block?: boolean
   size?: 'md' | 'lg'
+  ref?: Ref<HTMLButtonElement>
 }
 
 const VARIANTS: Record<Variant, string> = {

@@ -3,6 +3,7 @@ import { ENGINE_LABELS } from '../i18n/labels'
 import { useLanguage } from '../i18n/LanguageContext'
 import type { ExtractionTier, PactInsights, ParserEngine } from '../types/pact'
 import { Bi } from './Bi'
+import { t } from '../i18n/ui'
 
 interface InsightsPanelProps {
   engine: ParserEngine
@@ -23,13 +24,7 @@ export function InsightsPanel({ engine, tier, insights }: InsightsPanelProps) {
           <p className="font-bold">
             <Bi k="basicExtraction" />
           </p>
-          <p className="mt-1 text-amber-100/90">
-            {language === 'english'
-              ? 'No on-device AI on this phone, so simple rules filled the card. Check every term carefully before agreeing.'
-              : language === 'hindi'
-                ? 'इस फ़ोन पर AI उपलब्ध नहीं, इसलिए सीधे नियमों से भरा गया। सहमति से पहले हर शर्त ध्यान से जाँचें।'
-                : 'Is phone par AI uplabdh nahi, isliye seedhe niyamon se bhara gaya. Sehmati se pehle har shart dhyan se jaanchein.'}
-          </p>
+          <p className="mt-1">{t('byRules', language)}</p>
         </div>
       </section>
     )

@@ -42,7 +42,8 @@ export interface PactContract {
   rate_unit: RateUnit
   duration: string
   perks: string[]
-  settlement_day: string
+  /** null = both chose to decide the payment day later. Older pacts may hold the text "Aapasi sehmati baaki". */
+  settlement_day: string | null
   raw_transcript: string
 }
 
@@ -69,9 +70,43 @@ export const MANDATORY_FIELDS: readonly DraftField[] = ['trade', 'rate_amount', 
 
 export type ConsentMethod = 'tap' | 'voice'
 
+/** Outcome of comparing a spoken reply with the voice that party enrolled at the start. */
+export type VoiceMatchStatus = 'match' | 'mismatch' | 'too-short' | 'unavailable'
+
+/** Proof that a party said yes in their own voice: the clip, what was heard, and how well the voice matched. */
+export interface VoiceEvidence {
+  clipId: string | null
+  clipDigest: string | null
+  heard: string
+  match: VoiceMatchStatus
+  /** Similarity to this party's enrolled voice, in [-1, 1]; null when no audio was available. */
+  score: number | null
+  /** Similarity to the other party's enrolled voice. */
+  otherScore: number | null
+}
+
 export interface ConsentRecord {
   method: ConsentMethod
   at: string
+  voice?: VoiceEvidence
+}
+
+/** One party agreeing, in their own voice, to be recorded. Doubles as their voice enrolment. */
+export interface PartyEnrolment {
+  name: string | null
+  heard: string
+  at: string
+  clipId: string | null
+  clipDigest: string | null
+}
+
+export interface RecordingConsent {
+  worker: PartyEnrolment
+  employer: PartyEnrolment
+  /** Whether the full conversation audio is kept as proof. */
+  keepAudio: boolean
+  /** false = the two enrolment voices sounded alike and people chose to continue; null = could not be checked. */
+  voicesDistinct: boolean | null
 }
 
 export interface ConsentState {
@@ -91,6 +126,9 @@ export interface SealedPact {
   audioDigest: string | null
   peaks: number[]
   insights?: PactInsights
+  recordingConsent?: RecordingConsent
+  /** Id of the earlier agreement this one replaces (renewal / change of terms). */
+  replaces?: string | null
   fingerprint: string
 }
 
@@ -122,4 +160,14 @@ export interface AppSettings {
   groqApiKey: string
   openaiApiKey: string
   speechRate: number
+  /** Show the English line under every label. */
+  showEnglish: boolean
+  /** Speak instructions and status changes aloud. */
+  voicePrompts: boolean
+  /** Hide wage amounts in lists (shared phones). */
+  hideAmounts: boolean
+  /** SHA-256 of the app-lock PIN, or null when no lock is set. */
+  pinHash: string | null
+  /** First-run welcome finished. */
+  onboarded: boolean
 }

@@ -1,108 +1,118 @@
-import { ChevronRight, FileCheck2, Mic, MicOff, PlayCircle } from 'lucide-react'
-import { useState } from 'react'
-import { Bi } from '../components/Bi'
+import { Mic, MicOff } from 'lucide-react'
 import { Button } from '../components/Button'
-import { DEMO_PRESETS, presetTitle, type PresetId } from '../data/presets'
-import { formatRate, formatTimestamp } from '../i18n/format'
-import { label } from '../i18n/labels'
+import { PactTile } from '../components/PactTile'
+import { ScreenHeading, Txt } from '../components/ui'
 import { useLanguage } from '../i18n/LanguageContext'
+import { t } from '../i18n/ui'
+import type { PactMeta } from '../services/storage/local'
 import type { SealedPact } from '../types/pact'
 
-interface IdleScreenProps {
-  demoMode: boolean
-  speechSupported: boolean
-  pacts: SealedPact[]
-  onRecord: () => void
-  onDemo: (presetId: PresetId) => void
-  onOpenPact: (pact: SealedPact) => void
+export interface ResumeSummary {
+  label: string
 }
 
-export function IdleScreen({ demoMode, speechSupported, pacts, onRecord, onDemo, onOpenPact }: IdleScreenProps) {
+interface HomeScreenProps {
+  micBlocked: boolean
+  speechSupported: boolean
+  pacts: SealedPact[]
+  meta: Record<string, PactMeta>
+  privacy: string
+  resume: ResumeSummary | null
+  onRecord: () => void
+  onPractice: () => void
+  onOpenPact: (pact: SealedPact) => void
+  onAllAgreements: () => void
+  onCheckReceipt: () => void
+  onResume: () => void
+  onDiscardResume: () => void
+}
+
+/** Home: one primary action (start talking), recent agreements, and secondary links. */
+export function IdleScreen({
+  micBlocked,
+  speechSupported,
+  pacts,
+  meta,
+  privacy,
+  resume,
+  onRecord,
+  onPractice,
+  onOpenPact,
+  onAllAgreements,
+  onCheckReceipt,
+  onResume,
+  onDiscardResume,
+}: HomeScreenProps) {
   const language = useLanguage()
-  const [presetId, setPresetId] = useState<PresetId>('painting')
-  const micDisabled = demoMode || !speechSupported
+  const micDisabled = micBlocked || !speechSupported
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="flex flex-col items-center gap-5 pt-4 text-center">
-        <div className="relative grid place-items-center">
-          {!micDisabled && <span className="pulse-ring absolute inset-0 rounded-full bg-amber-400/40" aria-hidden />}
-          <button
-            type="button"
-            onClick={onRecord}
-            className={`relative grid size-44 place-items-center rounded-full shadow-2xl transition-transform active:scale-95 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-amber-300 ${
-              micDisabled ? 'bg-slate-700 text-slate-300' : 'bg-amber-400 text-slate-900 shadow-amber-500/30'
-            }`}
-            aria-label="Baatcheet record karein / Record conversation"
-          >
-            {micDisabled ? <MicOff className="size-20" strokeWidth={2.2} /> : <Mic className="size-20" strokeWidth={2.2} />}
-          </button>
-        </div>
-        <Bi k="startRecording" stacked className="text-2xl font-bold text-slate-50" />
-        <p dir="auto" className="max-w-sm text-base text-slate-300">{label('idleHint', language)}</p>
-        {micDisabled && (
-          <Button variant="secondary" onClick={onRecord} icon={<Mic className="size-5" />}>
-            Mic dobara try karein / Retry mic
-          </Button>
-        )}
-      </section>
+      <ScreenHeading>
+        <Txt k="homeTitle" />
+      </ScreenHeading>
 
-      <section
-        className={`rounded-3xl border-2 p-5 ${demoMode ? 'border-amber-400 bg-amber-400/10' : 'border-slate-700 bg-slate-800/60'}`}
-        aria-labelledby="demo-heading"
-      >
-        <h2 id="demo-heading" className="flex items-center gap-2 text-lg font-bold">
-          <PlayCircle className="size-6 text-amber-400" aria-hidden />
-          {demoMode ? <Bi k="demoMode" /> : <Bi k="demo" />}
-        </h2>
-        <label htmlFor="preset" className="sr-only">
-          Demo scenario
-        </label>
-        <select
-          id="preset"
-          value={presetId}
-          onChange={(e) => setPresetId(e.target.value as PresetId)}
-          className="mt-4 min-h-14 w-full rounded-2xl border-2 border-slate-600 bg-slate-900 px-4 text-lg font-semibold text-slate-50 focus:border-amber-400 focus:outline-none"
+      {resume && (
+        <section aria-labelledby="resume-heading" className="flex flex-col gap-3">
+          <h2 id="resume-heading" className="text-lg font-bold">
+            <Txt k="resumeTitle" />
+          </h2>
+          <p>{resume.label}</p>
+          <div className="flex flex-col gap-2">
+            <Button size="lg" block onClick={onResume}>
+              <Txt k="resumeContinue" />
+            </Button>
+            <Button variant="ghost" block onClick={onDiscardResume}>
+              <Txt k="discard" />
+            </Button>
+          </div>
+        </section>
+      )}
+
+      <section className="flex flex-col items-center gap-4 text-center" aria-describedby="home-hint">
+        <button
+          type="button"
+          onClick={onRecord}
+          className={`relative grid size-44 place-items-center rounded-full shadow-2xl transition-transform active:scale-95 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-amber-300 ${
+            micDisabled ? 'bg-slate-700 text-slate-300' : 'bg-amber-400 text-slate-900 shadow-amber-500/30'
+          }`}
+          aria-label={micDisabled ? t('retryMic', language) : t('startTalking', language)}
         >
-          {DEMO_PRESETS.map((preset) => (
-            <option key={preset.id} value={preset.id}>
-              {presetTitle(preset, language)} — {preset.subtitle}
-            </option>
-          ))}
-        </select>
-        <Button block size="lg" className="mt-4" onClick={() => onDemo(presetId)} icon={<PlayCircle className="size-6" />}>
-          <Bi k="runDemo" />
-        </Button>
+          {micDisabled ? <MicOff className="size-20" strokeWidth={2.2} aria-hidden /> : <Mic className="size-20" strokeWidth={2.2} aria-hidden />}
+        </button>
+        <p className="text-2xl font-bold">{micDisabled ? <Txt k="retryMic" block /> : <Txt k="startTalking" block />}</p>
+        <p id="home-hint" dir="auto" className="max-w-sm text-lg">
+          <Txt k="homeHint" />
+        </p>
+        <p className="max-w-sm text-base">{privacy}</p>
       </section>
 
       {pacts.length > 0 && (
-        <section aria-labelledby="history-heading">
-          <h2 id="history-heading" className="mb-3 text-lg font-bold">
-            <Bi k="history" />
+        <section aria-labelledby="recent-heading" className="flex flex-col gap-3">
+          <h2 id="recent-heading" className="text-lg font-bold">
+            <Txt k="recent" />
           </h2>
           <ul className="flex flex-col gap-3">
-            {pacts.slice(0, 8).map((pact) => (
+            {pacts.slice(0, 3).map((pact) => (
               <li key={pact.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpenPact(pact)}
-                  className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-slate-700 bg-slate-800/60 p-4 text-left hover:border-amber-400"
-                >
-                  <FileCheck2 className="size-7 shrink-0 text-emerald-400" aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-mono text-base font-bold text-amber-300">#{pact.id}</span>
-                    <span className="block truncate text-base text-slate-200">
-                      {pact.contract.trade} · {formatRate(pact.contract.rate_amount, pact.contract.rate_unit, pact.language)}
-                    </span>
-                    <span className="block text-base text-slate-400">{formatTimestamp(pact.createdAt, language)}</span>
-                  </span>
-                  <ChevronRight className="size-6 shrink-0 text-slate-400" aria-hidden />
-                </button>
+                <PactTile pact={pact} meta={meta[pact.id]} onOpen={() => onOpenPact(pact)} />
               </li>
             ))}
           </ul>
+          <Button variant="secondary" block onClick={onAllAgreements}>
+            <Txt k="allAgreements" vars={{ n: pacts.length }} />
+          </Button>
         </section>
       )}
+
+      <nav aria-label={t('home', language)} className="flex flex-col gap-2">
+        <Button variant={pacts.length === 0 ? 'secondary' : 'ghost'} block onClick={onPractice}>
+          <Txt k="practice" />
+        </Button>
+        <Button variant="ghost" block onClick={onCheckReceipt}>
+          <Txt k="checkReceipt" />
+        </Button>
+      </nav>
     </div>
   )
 }

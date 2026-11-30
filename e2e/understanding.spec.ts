@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { seedSettings } from './support'
 
 /** Stands in for Chrome's built-in Gemini Nano (Prompt API) so the on-device AI path runs deterministically. */
 async function installOnDeviceModel(page: Page, reply: Record<string, unknown>) {
@@ -21,17 +22,18 @@ async function installOnDeviceModel(page: Page, reply: Record<string, unknown>) 
   }, reply)
 }
 
-async function runPaintingDemo(page: Page) {
+async function runPaintingPractice(page: Page) {
+  await seedSettings(page)
   await page.goto('/')
-  await page.selectOption('#preset', 'painting')
-  await page.getByRole('button', { name: /Demo chalayein/ }).click()
-  await expect(page.getByText('Kaccha Chittha').first()).toBeVisible({ timeout: 40_000 })
+  await page.getByRole('button', { name: 'Practice karein' }).click()
+  await page.getByRole('button', { name: /3-Din Painting/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shartein jaanchiye' })).toBeVisible({ timeout: 40_000 })
 }
 
 test('without on-device AI the draft is flagged as basic extraction', async ({ page }) => {
-  await runPaintingDemo(page)
-  await expect(page.getByText('Basic jaanch')).toBeVisible()
-  await expect(page.getByText(/Har shart dhyan se jaanchein|har shart dhyan se jaanchein/i).first()).toBeVisible()
+  await runPaintingPractice(page)
+  await expect(page.getByText('Seedhe niyam se bhara', { exact: true })).toBeVisible()
+  await expect(page.getByText(/dhyan se suniye aur jaanchiye/)).toBeVisible()
 })
 
 test('on-device AI understands the deal, shows conditions and points to confirm', async ({ page }) => {
@@ -48,7 +50,7 @@ test('on-device AI understands the deal, shows conditions and points to confirm'
     conditions: ['Pehle 900 maanga, 800 roz par tay hua'],
     unclear_points: ['Kaam subah kitne baje shuru hoga, yeh tay nahi hua', 'Diwali bonus 2000 milega'],
   })
-  await runPaintingDemo(page)
+  await runPaintingPractice(page)
 
   await expect(page.getByText('AI ne samjha')).toBeVisible()
   await expect(page.getByText(/Chrome AI \(Gemini Nano\) · is computer par/)).toBeVisible()
@@ -58,7 +60,7 @@ test('on-device AI understands the deal, shows conditions and points to confirm'
   // "2000" was never spoken, so that point is discarded by the grounding check.
   await expect(page.getByText('Diwali bonus 2000 milega')).toHaveCount(0)
   await expect(page.getByText(/Pehle yeh pakka kar lein: Kaam subah kitne baje shuru hoga/)).toBeVisible()
-  await expect(page.getByText('Basic jaanch')).toHaveCount(0)
+  await expect(page.getByText('Seedhe niyam se bhara', { exact: true })).toHaveCount(0)
 
   const calls = await page.evaluate(() => (window as unknown as { __zubaanModelCalls: { system: string; prompt: string; constrained: boolean }[] }).__zubaanModelCalls)
   expect(calls).toHaveLength(1)
@@ -66,21 +68,24 @@ test('on-device AI understands the deal, shows conditions and points to confirm'
   expect(calls[0].system).toContain('FINAL terms')
   expect(calls[0].prompt).toContain('800 rupaye roz pakka')
 
-  await page.getByRole('button', { name: /Karigar: Haan/ }).click()
-  await page.getByRole('button', { name: /Malik: Haan/ }).click()
-  await expect(page.getByText(/Verified, untampered/)).toBeVisible()
+  await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
+  await page.getByRole('button', { name: 'Practice: Karigar ki Haan' }).click()
+  await page.getByRole('button', { name: 'Practice: Malik ki Haan' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice poori' })).toBeVisible({ timeout: 10_000 })
 })
 
 test('settings show on-device AI status and basic mode turns AI off', async ({ page }) => {
   await installOnDeviceModel(page, { rate_amount: 800 })
+  await seedSettings(page)
   await page.goto('/')
   await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByText('Advanced / Technical').click()
   await expect(page.getByText(/Chrome AI \(Gemini Nano\)/)).toBeVisible()
   await expect(page.getByText(/Taiyaar \/ Ready/)).toBeVisible()
   await page.getByText('Sirf basic niyam').click()
-  await page.getByRole('button', { name: /Save karein/ }).click()
+  await page.getByRole('button', { name: 'Band karein' }).last().click()
 
-  await page.selectOption('#preset', 'painting')
-  await page.getByRole('button', { name: /Demo chalayein/ }).click()
-  await expect(page.getByText('Basic jaanch')).toBeVisible({ timeout: 40_000 })
+  await page.getByRole('button', { name: 'Practice karein' }).click()
+  await page.getByRole('button', { name: /3-Din Painting/ }).click()
+  await expect(page.getByText('Seedhe niyam se bhara', { exact: true })).toBeVisible({ timeout: 40_000 })
 })

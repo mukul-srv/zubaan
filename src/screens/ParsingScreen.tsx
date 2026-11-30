@@ -1,8 +1,9 @@
-import { BrainCircuit, Check, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Bi } from '../components/Bi'
+import { Button } from '../components/Button'
+import { ScreenHeading, Steps, Txt, usePrefs } from '../components/ui'
 import { useLanguage } from '../i18n/LanguageContext'
-import { localize } from '../i18n/languages'
+import { t } from '../i18n/ui'
 import { understandTranscript } from '../services/understanding'
 import type { AppSettings, CaptureResult, ParseOutcome } from '../types/pact'
 
@@ -10,57 +11,74 @@ interface ParsingScreenProps {
   capture: CaptureResult
   settings: AppSettings
   onParsed: (outcome: ParseOutcome) => void
+  onRelisten: () => void
 }
 
-const STEPS = [
-  { hinglish: 'Kaam pehchaan raha hai', hindi: 'काम पहचान रहा है', english: 'Identifying the trade' },
-  { hinglish: 'Rakam aur hisaab dhoondh raha hai', hindi: 'रकम और हिसाब ढूँढ रहा है', english: 'Finding wage and basis' },
-  { hinglish: 'Muddat aur suvidhayein', hindi: 'मुद्दत और सुविधाएँ', english: 'Duration and perks' },
-  { hinglish: 'Hisaab ka din', hindi: 'हिसाब का दिन', english: 'Settlement day' },
-] as const
+/** Only shown when understanding takes longer than this; fast results go straight to Check. */
+const SHOW_AFTER_MS = 500
 
-const MIN_DISPLAY_MS = 1600
+function foundNothing(outcome: ParseOutcome): boolean {
+  const d = outcome.draft
+  return !d.trade && d.rate_amount === null && !d.duration && !d.settlement_day && d.perks.length === 0
+}
 
-export function ParsingScreen({ capture, settings, onParsed }: ParsingScreenProps) {
+export function ParsingScreen({ capture, settings, onParsed, onRelisten }: ParsingScreenProps) {
   const language = useLanguage()
-  const [step, setStep] = useState(0)
+  const { announce } = usePrefs()
+  const [visible, setVisible] = useState(false)
+  const [failed, setFailed] = useState<ParseOutcome | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    const ticker = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length)), MIN_DISPLAY_MS / STEPS.length)
-    const minDelay = new Promise((resolve) => setTimeout(resolve, MIN_DISPLAY_MS))
-    void Promise.all([understandTranscript(capture.transcript, settings), minDelay]).then(([outcome]) => {
-      if (!cancelled) onParsed(outcome)
+    const show = setTimeout(() => setVisible(true), SHOW_AFTER_MS)
+    void understandTranscript(capture.transcript, settings).then((outcome) => {
+      if (cancelled) return
+      if (foundNothing(outcome)) {
+        setFailed(outcome)
+        setVisible(true)
+        announce(t('understandFailed', language), { speak: true })
+        return
+      }
+      onParsed(outcome)
     })
     return () => {
       cancelled = true
-      clearInterval(ticker)
+      clearTimeout(show)
     }
-  }, [capture, settings, onParsed])
+  }, [capture, settings, onParsed, announce, language])
 
-  const engineLabel = settings.llmProvider === 'none' ? 'Offline parser' : `${settings.llmProvider.toUpperCase()} AI + offline check`
+  if (!visible) return <Steps current={1} />
+
+  if (failed) {
+    return (
+      <div className="flex flex-col gap-5">
+        <Steps current={1} />
+        <ScreenHeading>
+          <Txt k="understandFailed" />
+        </ScreenHeading>
+        <p role="alert" className="text-lg">
+          <Txt k="understandFailedBody" />
+        </p>
+        <Button size="lg" block onClick={onRelisten}>
+          <Txt k="speakAgain" />
+        </Button>
+        <Button variant="secondary" block onClick={() => onParsed(failed)}>
+          <Txt k="fillMyself" />
+        </Button>
+      </div>
+    )
+  }
 
   return (
-    <div className="flex flex-col items-center gap-8 pt-8 text-center">
-      <div className="relative grid size-32 place-items-center rounded-full bg-amber-400/15">
-        <BrainCircuit className="size-16 text-amber-400" aria-hidden />
-        <Loader2 className="absolute inset-0 m-auto size-32 animate-spin text-amber-400/50" strokeWidth={1} aria-hidden />
-      </div>
-      <Bi k="parsing" stacked className="text-2xl font-bold" />
-      <ol className="flex w-full max-w-sm flex-col gap-3 text-left">
-        {STEPS.map((s, i) => (
-          <li
-            key={s.english}
-            className={`flex min-h-12 items-center gap-3 rounded-2xl px-4 text-lg ${
-              i < step ? 'bg-emerald-500/10 text-emerald-200' : i === step ? 'bg-slate-800 text-slate-50' : 'text-slate-500'
-            }`}
-          >
-            {i < step ? <Check className="size-6 shrink-0" /> : <Loader2 className={`size-6 shrink-0 ${i === step ? 'animate-spin' : ''}`} />}
-            {localize(s, language)}
-          </li>
-        ))}
-      </ol>
-      <p className="text-base text-slate-400">{engineLabel}</p>
+    <div className="flex flex-col items-center gap-6 text-center">
+      <Steps current={1} />
+      <Loader2 className="size-16 animate-spin" aria-hidden />
+      <ScreenHeading>
+        <Txt k="understandingTitle" />
+      </ScreenHeading>
+      <p role="status" className="text-lg">
+        <Txt k="understandingNext" />
+      </p>
     </div>
   )
 }

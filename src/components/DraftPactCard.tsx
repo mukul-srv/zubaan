@@ -1,8 +1,9 @@
 import { Plus, ScrollText, X } from 'lucide-react'
 import { useState } from 'react'
-import { RATE_UNIT_LABELS, RATE_UNIT_OPTIONS, formatRupees, rateUnitLabel } from '../i18n/format'
+import { RATE_UNIT_OPTIONS, formatRupees, rateUnitLabel } from '../i18n/format'
 import { localize, type Localized } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
+import { usePrefs } from './ui'
 import { bilingual } from '../i18n/labels'
 import { isFieldMissing, type FieldEdit } from '../machine/pactMachine'
 import { MANDATORY_FIELDS, type PactDraft } from '../types/pact'
@@ -31,6 +32,7 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
   const language = useLanguage()
   const [value, setValue] = useState('')
   const lbl = bilingual('perks', language)
+  const { showEnglish } = usePrefs()
   const add = bilingual('addPerk', language)
   const submit = () => {
     const perk = value.trim()
@@ -41,7 +43,8 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
   return (
     <div className="px-3 py-2">
       <span className="block text-sm font-bold tracking-wide text-amber-800 uppercase">
-        {lbl.primary} / {lbl.secondary}
+        {lbl.primary}
+{showEnglish && lbl.secondary ? ` / ${lbl.secondary}` : ''}
       </span>
       <ul className="mt-2 flex flex-wrap gap-2">
         {perks.length === 0 && <li className="text-base text-stone-500">—</li>}
@@ -64,15 +67,15 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
-          placeholder={`${add.primary} / ${add.secondary}`}
-          aria-label={`${add.primary} / ${add.secondary}`}
+          placeholder={add.primary}
+          aria-label={add.primary}
           className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-300 bg-white/80 px-3 text-base text-stone-900 placeholder:text-stone-500 focus:border-amber-600 focus:outline-none"
         />
         <button
           type="button"
           onClick={submit}
           className="grid size-12 shrink-0 place-items-center rounded-xl bg-stone-800 text-amber-300"
-          aria-label={`${add.primary} / ${add.secondary}`}
+          aria-label={add.primary}
         >
           <Plus className="size-6" />
         </button>
@@ -101,7 +104,7 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
       <header className="flex items-center gap-2 border-b-2 border-dashed border-amber-700/40 px-3 pb-3 pt-1">
         <ScrollText className="size-7 text-amber-800" aria-hidden />
         <h2 className="text-2xl font-black">
-          {title.primary} <span className="text-lg font-semibold text-amber-800">/ {title.secondary}</span>
+          {title.primary}
         </h2>
       </header>
 
@@ -138,7 +141,7 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
                     draft.rate_unit === unit ? 'border-emerald-700 bg-emerald-100' : 'border-stone-300 bg-white'
                   }`}
                 >
-                  {rateUnitLabel(unit, language)} <span className="text-stone-500">/ {RATE_UNIT_LABELS[unit].english}</span>
+                  {rateUnitLabel(unit, language)}
                 </button>
               ))}
             </div>

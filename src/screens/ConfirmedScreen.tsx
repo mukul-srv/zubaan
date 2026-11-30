@@ -1,41 +1,62 @@
-import { BadgeCheck, Download, FileJson, Pause, Play, Plus, Share2, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bi } from '../components/Bi'
 import { Button } from '../components/Button'
+import { HoldButton, ScreenHeading, SpeakButton, Steps, Txt, usePrefs } from '../components/ui'
+import { buildReadback, fieldLabel, formatRate, formatTimestamp } from '../i18n/format'
+import { label } from '../i18n/labels'
 import { synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
-import { renderCertificate } from '../services/certificate/render'
+import { t, type UiKey } from '../i18n/ui'
+import { PENDING_TERM } from '../machine/pactMachine'
+import { renderCertificate, type CertificateOptions } from '../services/certificate/render'
 import { verifyPact, type VerifyResult } from '../services/certificate/seal'
-import { shareCertificate, shareText } from '../services/share/platform'
+import { shortCode } from '../services/receipt/code'
+import { receiptExtras, saveReceiptImage, shareReceipt, type ShareVia } from '../services/share/platform'
+import { normalisePhone } from '../services/share/whatsapp'
 import { cancelSpeech, speak } from '../services/speech/synthesis'
 import { getRecording } from '../services/storage/audioStore'
-import type { SealedPact } from '../types/pact'
+import type { PactMeta } from '../services/storage/local'
+import type { ConsentRecord, Party, SealedPact } from '../types/pact'
 
 interface ConfirmedScreenProps {
   pact: SealedPact
   fresh: boolean
-  speechRate: number
-  onNew: () => void
+  practice: boolean
+  meta?: PactMeta
+  replacedBy?: string
+  onCopySent: (via: ShareVia) => void
+  onNext: () => void
+  onHome: () => void
+  onStartReal: () => void
+  onRenew: () => void
+  onDelete: () => void
 }
 
-const VERIFY_TEXT: Record<VerifyResult, { ok: boolean; text: string }> = {
-  valid: { ok: true, text: 'Fingerprint sahi hai — koi badlaav nahi / Verified, untampered' },
-  tampered: { ok: false, text: 'Fingerprint mel nahi kha raha — record badla gaya hai / Record was modified' },
-  'audio-missing': { ok: false, text: 'Recording is device par nahi mili / Recording not found on this device' },
-  'audio-mismatch': { ok: false, text: 'Recording badli gayi hai / Audio does not match the seal' },
+const VERIFY_KEYS: Record<VerifyResult, UiKey> = {
+  valid: 'verifyOk',
+  tampered: 'verifyTampered',
+  'audio-missing': 'verifyAudioMissing',
+  'audio-mismatch': 'verifyAudioMismatch',
 }
 
-export function ConfirmedScreen({ pact, fresh, speechRate, onNew }: ConfirmedScreenProps) {
+/** After saving (fresh) the first job is getting a copy to the other party; reopened, it is the receipt itself. */
+export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCopySent, onNext, onHome, onStartReal, onRenew, onDelete }: ConfirmedScreenProps) {
   const language = useLanguage()
+  const { speechRate, announce } = usePrefs()
   const [verify, setVerify] = useState<VerifyResult | null>(null)
   const [recording, setRecording] = useState<Blob | null>(null)
   const [playing, setPlaying] = useState(false)
-  const [busy, setBusy] = useState<'download' | 'share' | null>(null)
+  const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [extras, setExtras] = useState<{ code: string; options: CertificateOptions } | null>(null)
+  const [phone, setPhone] = useState('')
+  const [phoneError, setPhoneError] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
-  const certificateUrl = useMemo(() => renderCertificate(pact).toDataURL('image/png'), [pact])
+  const options: CertificateOptions = useMemo(() => ({ ...(extras?.options ?? {}), practice }), [extras, practice])
+  const certificateUrl = useMemo(() => renderCertificate(pact, options).toDataURL('image/png'), [pact, options])
   const audioUrl = useMemo(() => (recording ? URL.createObjectURL(recording) : null), [recording])
+  const { contract } = pact
 
   useEffect(() => {
     let cancelled = false
@@ -44,18 +65,21 @@ export function ConfirmedScreen({ pact, fresh, speechRate, onNew }: ConfirmedScr
       if (cancelled) return
       setRecording(blob)
       setVerify(await verifyPact(pact, blob))
+      if (!practice) {
+        const next = await receiptExtras(pact)
+        if (!cancelled) setExtras(next)
+      }
     })()
     return () => {
       cancelled = true
     }
-  }, [pact])
+  }, [pact, practice])
 
   useEffect(() => {
-    return () => {
-      if (audioUrl) URL.revokeObjectURL(audioUrl)
-    }
-  }, [audioUrl])
+    if (fresh && !practice) announce(t('doneSpoken', language), { speak: true })
+  }, [fresh, practice, announce, language])
 
+  useEffect(() => () => void (audioUrl && URL.revokeObjectURL(audioUrl)), [audioUrl])
   useEffect(() => () => cancelSpeech(), [])
 
   const togglePlayback = async () => {
@@ -71,102 +95,232 @@ export function ConfirmedScreen({ pact, fresh, speechRate, onNew }: ConfirmedScr
       await audioRef.current.play().catch(() => setPlaying(false))
       return
     }
-    await speak(pact.contract.raw_transcript, { lang: synthesisLang(pact.language), rate: speechRate })
+    await speak(contract.raw_transcript, { lang: synthesisLang(pact.language), rate: speechRate })
     setPlaying(false)
   }
 
-  const run = async (kind: 'download' | 'share', action: () => Promise<void>) => {
-    setBusy(kind)
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true)
     setActionError(null)
     try {
       await action()
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Action failed')
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
-  const verdict = verify ? VERIFY_TEXT[verify] : null
+  const send = (via: ShareVia) => {
+    let normalised: string | null = null
+    if (via === 'whatsapp' && phone.trim()) {
+      normalised = normalisePhone(phone)
+      setPhoneError(!normalised)
+      if (!normalised) return
+    }
+    if (!extras) return
+    void run(async () => {
+      await shareReceipt(pact, via, { ...extras, phone: normalised })
+      onCopySent(via)
+    })
+  }
+
+  const consentText = (party: Party, record: ConsentRecord) => {
+    const how = record.voice?.match === 'match' ? 'byVoiceMatched' : record.method === 'voice' ? 'byVoiceUnchecked' : 'byTapOld'
+    return t('consentLine', language, { party: label(party, language), how: t(how, language), when: formatTimestamp(record.at, language) })
+  }
+
+  const settlement = contract.settlement_day === null ? t('settlementLaterValue', language) : contract.settlement_day === PENDING_TERM ? PENDING_TERM : contract.settlement_day
+  const terms: [string, string][] = [
+    [fieldLabel('worker_name', language), contract.worker_name ?? '—'],
+    [fieldLabel('employer_name', language), contract.employer_name ?? '—'],
+    [fieldLabel('trade', language), contract.trade],
+    [fieldLabel('rate_amount', language), formatRate(contract.rate_amount, contract.rate_unit, pact.language) ?? '—'],
+    [fieldLabel('duration', language), contract.duration],
+    [fieldLabel('settlement_day', language), settlement],
+    [fieldLabel('perks', language), contract.perks.join(', ') || '—'],
+  ]
+
+  if (practice) {
+    return (
+      <div className="flex flex-col gap-5">
+        <Steps current={3} />
+        <ScreenHeading>
+          <Txt k="practiceDoneTitle" />
+        </ScreenHeading>
+        <p className="text-lg">
+          <Txt k="practiceDoneBody" />
+        </p>
+        <img src={certificateUrl} alt="" className="w-full" />
+        <Button size="lg" block onClick={onStartReal}>
+          <Txt k="startReal" />
+        </Button>
+        <Button variant="ghost" block onClick={onHome}>
+          <Txt k="home" />
+        </Button>
+      </div>
+    )
+  }
+
+  const copyLine = meta?.copySentAt
+    ? t('copySent', language, { via: meta.copySentVia ?? '', when: formatTimestamp(meta.copySentAt, language) })
+    : t('copyNotSent', language)
 
   return (
-    <div className="flex flex-col gap-5">
-      <section className="flex flex-col items-center gap-2 pt-2 text-center">
-        <div className={`grid size-24 place-items-center rounded-full bg-emerald-500 text-slate-950 ${fresh ? 'stamp-in' : ''}`}>
-          <BadgeCheck className="size-14" aria-hidden />
-        </div>
-        <Bi k="confirmed" stacked className="text-3xl font-black text-emerald-300" />
-        <p className="font-mono text-2xl font-bold text-amber-300">#{pact.id}</p>
-      </section>
+    <div className="flex flex-col gap-6">
+      {fresh && <Steps current={3} />}
+      <ScreenHeading>
+        {fresh ? <Txt k="doneTitle" /> : <Txt k="receiptTitle" vars={{ id: pact.id }} />}
+        {fresh && <span className="block font-mono">#{pact.id}</span>}
+      </ScreenHeading>
 
-      {verdict && (
-        <p
-          role="status"
-          className={`flex items-center gap-2 rounded-2xl p-3 text-base font-semibold ${verdict.ok ? 'bg-emerald-500/15 text-emerald-200' : 'bg-rose-500/15 text-rose-200'}`}
-        >
-          {verdict.ok ? <ShieldCheck className="size-6 shrink-0" aria-hidden /> : <ShieldAlert className="size-6 shrink-0" aria-hidden />}
-          {verdict.text}
+      {verify && (
+        <p role="status" className="text-lg font-semibold">
+          {verify === 'valid' ? '✓ ' : '⚠ '}
+          <Txt k={VERIFY_KEYS[verify]} />
         </p>
       )}
 
-      <img
-        src={certificateUrl}
-        alt={`Zubaan certificate ${pact.id}: ${pact.contract.trade}, ₹${pact.contract.rate_amount}`}
-        className="w-full rounded-3xl shadow-2xl shadow-black/60"
-      />
-
-      <div className="grid grid-cols-1 gap-3">
-        <Button
-          size="lg"
-          block
-          disabled={busy !== null}
-          onClick={() => void run('download', () => shareCertificate(pact, 'download'))}
-          icon={<Download className="size-6" />}
-        >
-          <Bi k="download" />
-        </Button>
-        <Button
-          size="lg"
-          block
-          variant="success"
-          disabled={busy !== null}
-          onClick={() => void run('share', () => shareText(pact))}
-          icon={<Share2 className="size-6" />}
-        >
-          <Bi k="whatsapp" />
-        </Button>
-        <Button variant="secondary" size="lg" block onClick={() => void togglePlayback()} icon={playing ? <Pause className="size-6" /> : <Play className="size-6" />}>
-          {playing ? <Bi k="stopAudio" /> : <Bi k="playAudio" />}
-        </Button>
-        {!audioUrl && (
-          <p className="text-center text-base text-slate-400">
-            {pact.source === 'demo'
-              ? 'Demo: awaaz synthesized hai / Demo uses a synthesized voice'
-              : 'Is device par recording nahi hai — likhawat padhi jaayegi / No recording on this device — transcript will be read aloud'}
+      <section aria-labelledby="send-heading" className="flex flex-col gap-3">
+        <h2 id="send-heading" className="text-xl font-bold">
+          <Txt k={fresh ? 'sendCopyTo' : 'sendCopy'} />
+        </h2>
+        <p role="status" className="text-base">
+          {copyLine}
+        </p>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="copy-phone" className="text-base font-semibold">
+            <Txt k="phoneNumber" />
+          </label>
+          <input
+            id="copy-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value)
+              setPhoneError(false)
+            }}
+            aria-describedby="copy-phone-help"
+            aria-invalid={phoneError}
+            className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+          />
+          <p id="copy-phone-help" className="text-base">
+            {phoneError ? <Txt k="phoneInvalid" /> : <Txt k="phoneHelp" />}
           </p>
-        )}
-        {audioUrl && <audio ref={audioRef} src={audioUrl} onEnded={() => setPlaying(false)} className="hidden" />}
+        </div>
+        <Button size="lg" block variant="success" disabled={busy || !extras} onClick={() => send('whatsapp')}>
+          <Txt k="viaWhatsapp" />
+        </Button>
+        <Button size="lg" block variant="secondary" disabled={busy || !extras} onClick={() => send('telegram')}>
+          <Txt k="viaTelegram" />
+        </Button>
+        <Button block variant="secondary" disabled={busy || !extras} onClick={() => send('share')}>
+          <Txt k="viaShare" />
+        </Button>
         {actionError && (
-          <p role="alert" className="rounded-2xl bg-rose-500/15 p-3 text-base text-rose-200">
+          <p role="alert" className="text-base">
             {actionError}
           </p>
         )}
+      </section>
+
+      {fresh && (
+        <Button size="lg" block variant="secondary" onClick={onNext}>
+          <Txt k="nextAgreement" />
+        </Button>
+      )}
+
+      <section aria-labelledby="terms-heading" className="flex flex-col gap-2">
+        <h2 id="terms-heading" className="text-xl font-bold">
+          <Txt k="termsHeading" />
+        </h2>
+        <dl className="flex flex-col gap-1 text-lg">
+          {terms.map(([name, value]) => (
+            <div key={name}>
+              <dt className="inline font-semibold">{name}: </dt>
+              <dd className="inline">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <SpeakButton text={`${buildReadback(contract, language)}`} label="hearAgreement" />
+      </section>
+
+      <section aria-labelledby="consent-heading" className="flex flex-col gap-1 text-lg">
+        <h2 id="consent-heading" className="text-xl font-bold">
+          <Txt k="consentHeading" />
+        </h2>
+        <p>{consentText('worker', pact.consent.worker)}</p>
+        <p>{consentText('employer', pact.consent.employer)}</p>
+        {pact.recordingConsent && (
+          <>
+            <p>
+              <Txt k="recordingAgreed" />
+            </p>
+            {pact.recordingConsent.voicesDistinct === false && (
+              <p>
+                <Txt k="sameVoice" />
+              </p>
+            )}
+          </>
+        )}
+        <p>{pact.audioDigest ? <Txt k="audioKept" /> : <Txt k="audioNotKept" />}</p>
+        {pact.replaces && (
+          <p>
+            <Txt k="replaces" vars={{ id: pact.replaces }} />
+          </p>
+        )}
+        {replacedBy && (
+          <p>
+            <Txt k="replacedBy" vars={{ id: replacedBy }} />
+          </p>
+        )}
+        <p className="font-semibold">
+          <Txt k="legalLine" />
+        </p>
+      </section>
+
+      <div className="flex flex-col gap-3">
+        <Button block variant="secondary" onClick={() => void togglePlayback()} icon={playing ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}>
+          {playing ? <Txt k="stop" /> : <Txt k={audioUrl ? 'playRecording' : 'hearTranscript'} />}
+        </Button>
+        {audioUrl && <audio ref={audioRef} src={audioUrl} onEnded={() => setPlaying(false)} className="hidden" />}
+        <Button block variant="secondary" disabled={busy || !extras} onClick={() => extras && void run(() => saveReceiptImage(pact, options))}>
+          <Txt k="saveImage" />
+        </Button>
+        <Button block variant="secondary" onClick={onRenew}>
+          <Txt k="renew" />
+        </Button>
       </div>
 
-      <details className="rounded-2xl border-2 border-slate-700 bg-slate-800/40 p-4">
-        <summary className="flex min-h-8 cursor-pointer items-center gap-2 text-base font-semibold text-slate-300">
-          <FileJson className="size-5" aria-hidden /> Contract JSON
+      <img src={certificateUrl} alt="" className="w-full" />
+
+      <details>
+        <summary className="min-h-12 cursor-pointer text-lg font-semibold">
+          <Txt k="technical" />
         </summary>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-3 text-sm leading-relaxed text-emerald-200">
-          {JSON.stringify(pact.contract, null, 2)}
-        </pre>
-        <p className="mt-2 font-mono text-sm break-all text-slate-400">SHA-256: {pact.fingerprint}</p>
+        <p className="mt-2 text-base">
+          <Txt k="receiptCode" />: <span className="font-mono">{shortCode(pact.fingerprint)}</span>
+        </p>
+        <p className="mt-2 font-mono text-sm break-all">SHA-256: {pact.fingerprint}</p>
+        <pre className="mt-2 overflow-x-auto text-sm">{JSON.stringify(contract, null, 2)}</pre>
+        {extras && <p className="mt-2 font-mono text-sm break-all">{extras.code}</p>}
       </details>
 
-      <Button variant="secondary" size="lg" block onClick={onNew} icon={<Plus className="size-6" />}>
-        <Bi k="newPact" />
+      <details>
+        <summary className="min-h-12 cursor-pointer text-lg font-semibold">
+          <Txt k="deleteAgreement" />
+        </summary>
+        <p className="my-2 text-base">
+          <Txt k="deleteWarn" />
+        </p>
+        <HoldButton label={t('holdToDelete', language)} onHold={onDelete} />
+      </details>
+
+      <Button variant="ghost" block onClick={onHome}>
+        <Txt k="home" />
       </Button>
-      <p className="text-center text-base text-slate-500">{language === 'english' ? 'Saved on this device.' : 'Is device par save hai.'}</p>
     </div>
   )
 }

@@ -38,6 +38,8 @@ export interface LiveCaptureOptions {
   presetTranscript: string | null
   language: Language
   speechRate: number
+  /** false = the people chose not to keep the conversation audio; only the transcript is used. */
+  keepAudio?: boolean
   onMicFailure: (kind: MicFailure) => void
   onDemoComplete: () => void
   /** Called when hands-free mode detects the conversation has ended. */
@@ -307,7 +309,7 @@ export function useLiveCapture(options: LiveCaptureOptions): LiveCapture {
 
     const output = await capture.stop()
     let recordingId: string | null = null
-    if (output.blob) {
+    if (output.blob && callbacks.current.keepAudio !== false) {
       const id = newId()
       try {
         await putRecording(id, output.blob)

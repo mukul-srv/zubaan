@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { classifyReply, type VoiceReply } from '../i18n/format'
+import { recognitionLang } from '../i18n/languages'
+import { AudioCapture, MicError, type MicErrorKind } from '../services/audio/capture'
+import { digestBlob } from '../services/certificate/seal'
+import { getSpeechEngine, type RecognitionSession } from '../services/speech/recognition'
+import { putRecording } from '../services/storage/audioStore'
+import { signatureFromBlob, type VoiceSignature } from '../services/voice/signature'
+import type { Language, Party } from '../types/pact'
+
+export type TurnKind = 'enroll' | 'consent'
+
+export interface TurnResult {
+  reply: Exclude<VoiceReply, null> | null
+  heard: string
+  /** Name spoken in an enrolment phrase ("Mera naam Ramesh hai"). */
+  name: string | null
+  clipId: string | null
+  clipDigest: string | null
+  signature: VoiceSignature | null
+  /** False when this device cannot record raw audio next to speech recognition (native recognisers). */
+  audioAvailable: boolean
+  /** Set when the microphone or speech recognition could not be used at all. */
+  micError: MicErrorKind | null
+}
+
+/** Test seam: e2e specs may supply voice signatures because fake microphones produce a synthetic tone. */
+type VoiceTestHook = (context: { kind: TurnKind; party: Party }) => VoiceSignature | null
+declare global {
+  interface Window {
+    __ZUBAAN_TEST_VOICE__?: VoiceTestHook
+  }
+}
+
+const TURN_TIMEOUT_MS = 10000
+/** After a yes/no is heard, keep recording briefly so the clip holds the whole phrase. */
+const TAIL_MS = 600
+
+const NAME_PATTERNS = [
+  /(?:mera|meraa)\s+naam\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s+(?:hai|he)/iu,
+  /(?:main|mai|mein)\s+([\p{L}\p{M}]+)\s+(?:hoon|hun|hu)\b/iu,
+  /my\s+name\s+is\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)/iu,
+  /i\s+am\s+([\p{L}\p{M}]+)/iu,
+  /मेरा\s+नाम\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s+है/u,
+  /मैं\s+([\p{L}\p{M}]+)\s+हूँ/u,
+]
+const NOT_NAMES = /^(haan|han|yes|recording|ok|theek|the|a|ji|जी|हाँ)$/iu
+
+export function extractName(text: string): string | null {
+  for (const pattern of NAME_PATTERNS) {
+    const match = pattern.exec(text)
+    const raw = match?.[1]?.trim()
+    if (raw && !NOT_NAMES.test(raw.split(/\s+/)[0])) {
+      return raw
+        .split(/\s+/)
+        .filter((w) => !NOT_NAMES.test(w))
+        .map((w) => w.charAt(0).toLocaleUpperCase() + w.slice(1))
+        .join(' ')
+    }
+  }
+  return null
+}
+
+function newId(): string {
+  return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `clip-${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+/**
+ * Captures one spoken reply ("Mera naam Ramesh hai, recording ke liye haan" / "Haan, main sehmat hoon"):
+ * what was said (speech recognition) plus the audio clip and its voice signature (for matching who said it).
+ */
+export function useVoiceTurn(language: Language) {
+  const [listening, setListening] = useState(false)
+  const [heard, setHeard] = useState('')
+  const captureRef = useRef<AudioCapture | null>(null)
+  const sessionRef = useRef<RecognitionSession | null>(null)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const activeRef = useRef(false)
+
+  const cleanup = useCallback(() => {
+    activeRef.current = false
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = null
+    sessionRef.current?.stop()
+    sessionRef.current = null
+    const capture = captureRef.current
+    captureRef.current = null
+    if (capture) void capture.stop()
+    setListening(false)
+  }, [])
+
+  useEffect(() => cleanup, [cleanup])
+
+  const level = useCallback(() => captureRef.current?.level() ?? 0, [])
+
+  const listen = useCallback(
+    (kind: TurnKind, party: Party): Promise<TurnResult> =>
+      new Promise((resolve) => {
+        cleanup()
+        activeRef.current = true
+        setHeard('')
+        setListening(true)
+        const engine = getSpeechEngine()
+        let text = ''
+        let settled = false
+        let micError: MicErrorKind | null = null
+
+        const finish = async (reply: TurnResult['reply']) => {
+          if (settled) return
+          settled = true
+          if (timerRef.current) clearTimeout(timerRef.current)
+          await new Promise((r) => setTimeout(r, reply ? TAIL_MS : 0))
+          sessionRef.current?.stop()
+          sessionRef.current = null
+          const capture = captureRef.current
+          captureRef.current = null
+          const output = capture ? await capture.stop() : null
+          const blob = output?.blob ?? null
+          let clipId: string | null = null
+          if (blob && reply) {
+            const id = newId()
+            try {
+              await putRecording(id, blob)
+              clipId = id
+            } catch {
+              clipId = null
+            }
+          }
+          const testHook = typeof window !== 'undefined' ? window.__ZUBAAN_TEST_VOICE__ : undefined
+          const signature = testHook ? testHook({ kind, party }) : blob ? await signatureFromBlob(blob) : null
+          activeRef.current = false
+          setListening(false)
+          resolve({
+            reply,
+            heard: text,
+            name: kind === 'enroll' ? extractName(text) : null,
+            clipId,
+            clipDigest: clipId ? await digestBlob(blob) : null,
+            signature,
+            audioAvailable: !!capture || !!testHook,
+            micError,
+          })
+        }
+
+        const begin = async () => {
+          if (!engine.exclusiveMic && AudioCapture.isSupported()) {
+            const capture = new AudioCapture()
+            try {
+              await capture.start()
+              if (!activeRef.current) {
+                void capture.stop()
+                return
+              }
+              captureRef.current = capture
+            } catch (error) {
+              captureRef.current = null
+              if (error instanceof MicError) {
+                micError = error.kind
+                void finish(null)
+                return
+              }
+            }
+          }
+          if (!activeRef.current) return
+          sessionRef.current = engine.start(recognitionLang(language), {
+            onResult: (finalText, interim) => {
+              text = `${finalText} ${interim}`.trim()
+              setHeard(text)
+              const reply = classifyReply(finalText) ?? (interim ? null : classifyReply(text))
+              if (reply) void finish(reply)
+            },
+            onError: (code) => {
+              if (code === 'not-allowed' || code === 'unsupported' || code === 'audio-capture' || code === 'network') {
+                micError = code === 'not-allowed' ? 'denied' : code === 'unsupported' ? 'unsupported' : 'error'
+                void finish(null)
+              }
+            },
+          })
+          timerRef.current = setTimeout(() => void finish(classifyReply(text)), TURN_TIMEOUT_MS)
+        }
+        void begin()
+      }),
+    [cleanup, language],
+  )
+
+  return { listen, cancel: cleanup, listening, heard, level }
+}

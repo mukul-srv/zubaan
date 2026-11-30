@@ -1,4 +1,13 @@
-import type { CaptureSource, ConsentRecord, Language, PactContract, PactInsights, ParserEngine, SealedPact } from '../../types/pact'
+import type {
+  CaptureSource,
+  ConsentRecord,
+  Language,
+  PactContract,
+  PactInsights,
+  ParserEngine,
+  RecordingConsent,
+  SealedPact,
+} from '../../types/pact'
 
 function canonicalize(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
@@ -33,7 +42,8 @@ export function generatePactId(now: Date, exists: (id: string) => boolean): stri
   return `ZBN-${year}-${Date.now().toString().slice(-6)}`
 }
 
-type FingerprintInput = Pick<SealedPact, 'id' | 'contract' | 'createdAt' | 'consent' | 'audioDigest' | 'insights'>
+type FingerprintInput = Pick<SealedPact, 'id' | 'contract' | 'createdAt' | 'consent' | 'audioDigest' | 'insights'> &
+  Partial<Pick<SealedPact, 'recordingConsent' | 'replaces'>>
 
 export function fingerprintPayload(input: FingerprintInput): string {
   return canonicalize({
@@ -43,6 +53,9 @@ export function fingerprintPayload(input: FingerprintInput): string {
     consent: input.consent,
     audioDigest: input.audioDigest,
     insights: input.insights,
+    // Added later; undefined values are dropped by canonicalize, so older pacts still verify.
+    recordingConsent: input.recordingConsent,
+    replaces: input.replaces ?? undefined,
   })
 }
 
@@ -56,6 +69,8 @@ export interface SealInput {
   audioDigest: string | null
   peaks: number[]
   insights: PactInsights
+  recordingConsent?: RecordingConsent
+  replaces?: string | null
   now: Date
   exists: (id: string) => boolean
 }
@@ -72,6 +87,8 @@ export async function sealPact(input: SealInput): Promise<SealedPact> {
       consent: input.consent,
       audioDigest: input.audioDigest,
       insights: input.insights,
+      recordingConsent: input.recordingConsent,
+      replaces: input.replaces,
     }),
   )
   return {
@@ -86,6 +103,8 @@ export async function sealPact(input: SealInput): Promise<SealedPact> {
     audioDigest: input.audioDigest,
     peaks: input.peaks,
     insights: input.insights,
+    recordingConsent: input.recordingConsent,
+    replaces: input.replaces ?? null,
     fingerprint,
   }
 }

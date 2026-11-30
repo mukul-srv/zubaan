@@ -3,7 +3,11 @@ import type { AppSettings, Language, LlmProvider, SealedPact, UnderstandingMode 
 
 const SETTINGS_KEY = 'zubaan.settings.v1'
 const PACTS_KEY = 'zubaan.pacts.v1'
-const MAX_PACTS = 50
+const META_KEY = 'zubaan.meta.v1'
+const DELETED_KEY = 'zubaan.deleted.v1'
+const DRAFT_KEY = 'zubaan.draft.v1'
+/** Show a backup reminder from this many agreements on; nothing is ever dropped silently. */
+export const BACKUP_REMINDER_AT = 200
 
 const LANGUAGES: readonly Language[] = LANGUAGE_IDS
 const PROVIDERS: readonly LlmProvider[] = ['none', 'groq', 'openai']
@@ -21,6 +25,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   groqApiKey: '',
   openaiApiKey: '',
   speechRate: 0.95,
+  showEnglish: false,
+  voicePrompts: true,
+  hideAmounts: false,
+  pinHash: null,
+  onboarded: false,
 }
 
 function readJson(key: string): unknown {
@@ -32,11 +41,13 @@ function readJson(key: string): unknown {
   }
 }
 
-function writeJson(key: string, value: unknown): void {
+function writeJson(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
     // Storage may be full or disabled (private mode); the app keeps working in memory.
+    return false
   }
 }
 
@@ -57,6 +68,12 @@ export function loadSettings(): AppSettings {
       typeof stored.speechRate === 'number' && stored.speechRate >= 0.5 && stored.speechRate <= 1.5
         ? stored.speechRate
         : DEFAULT_SETTINGS.speechRate,
+    showEnglish: typeof stored.showEnglish === 'boolean' ? stored.showEnglish : DEFAULT_SETTINGS.showEnglish,
+    voicePrompts: typeof stored.voicePrompts === 'boolean' ? stored.voicePrompts : DEFAULT_SETTINGS.voicePrompts,
+    hideAmounts: typeof stored.hideAmounts === 'boolean' ? stored.hideAmounts : DEFAULT_SETTINGS.hideAmounts,
+    pinHash: typeof stored.pinHash === 'string' ? stored.pinHash : null,
+    // Existing installs (settings already saved) skip the first-run welcome.
+    onboarded: typeof stored.onboarded === 'boolean' ? stored.onboarded : true,
   }
 }
 
@@ -75,16 +92,101 @@ export function loadPacts(): SealedPact[] {
   return Array.isArray(stored) ? stored.filter(isSealedPact) : []
 }
 
+/** Saves a sealed pact. Throws when storage is full so sealing reports failure instead of losing data. */
 export function savePact(pact: SealedPact): SealedPact[] {
-  const pacts = [pact, ...loadPacts().filter((p) => p.id !== pact.id)].slice(0, MAX_PACTS)
-  writeJson(PACTS_KEY, pacts)
+  const pacts = [pact, ...loadPacts().filter((p) => p.id !== pact.id)]
+  if (!writeJson(PACTS_KEY, pacts)) throw new Error('Phone storage is full — take a backup and free space. / Storage bhar gaya hai.')
   return pacts
 }
 
-export function deletePact(id: string): SealedPact[] {
+export interface DeletedStub {
+  id: string
+  deletedAt: string
+}
+
+/** Deletes one pact and leaves a visible marker so a deletion is never silent. */
+export function deletePact(id: string, now = new Date()): SealedPact[] {
   const pacts = loadPacts().filter((p) => p.id !== id)
   writeJson(PACTS_KEY, pacts)
+  writeJson(DELETED_KEY, [{ id, deletedAt: now.toISOString() }, ...loadDeleted().filter((d) => d.id !== id)])
   return pacts
+}
+
+export function loadDeleted(): DeletedStub[] {
+  const stored = readJson(DELETED_KEY)
+  return Array.isArray(stored) ? stored.filter((d): d is DeletedStub => typeof d?.id === 'string' && typeof d?.deletedAt === 'string') : []
+}
+
+/** Mutable facts about a pact that are not part of its sealed fingerprint. */
+export interface PactMeta {
+  copySentAt?: string
+  copySentVia?: 'whatsapp' | 'telegram' | 'share'
+}
+
+export function loadMeta(): Record<string, PactMeta> {
+  const stored = readJson(META_KEY)
+  return stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, PactMeta>) : {}
+}
+
+export function updateMeta(id: string, patch: PactMeta): Record<string, PactMeta> {
+  const meta = loadMeta()
+  meta[id] = { ...meta[id], ...patch }
+  writeJson(META_KEY, meta)
+  return meta
+}
+
+/** Unfinished session (CHECK / AGREE) kept across reloads and interruptions. */
+export function saveDraft(value: unknown): void {
+  writeJson(DRAFT_KEY, value)
+}
+
+export function loadDraft(): unknown {
+  return readJson(DRAFT_KEY)
+}
+
+export function clearDraft(): void {
+  try {
+    localStorage.removeItem(DRAFT_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+export interface Backup {
+  app: 'zubaan'
+  version: 1
+  exportedAt: string
+  pacts: SealedPact[]
+  meta: Record<string, PactMeta>
+  deleted: DeletedStub[]
+}
+
+export function exportBackup(now = new Date()): Backup {
+  return { app: 'zubaan', version: 1, exportedAt: now.toISOString(), pacts: loadPacts(), meta: loadMeta(), deleted: loadDeleted() }
+}
+
+/** Merges a backup into this phone; existing pacts with the same id are kept. Returns how many were added. */
+export function importBackup(raw: unknown): number {
+  const backup = raw as Partial<Backup> | null
+  if (!backup || backup.app !== 'zubaan' || !Array.isArray(backup.pacts)) throw new Error('Not a Zubaan backup file')
+  const current = loadPacts()
+  const known = new Set(current.map((p) => p.id))
+  const incoming = backup.pacts.filter(isSealedPact).filter((p) => !known.has(p.id))
+  const merged = [...current, ...incoming].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+  if (!writeJson(PACTS_KEY, merged)) throw new Error('Phone storage is full')
+  if (backup.meta) writeJson(META_KEY, { ...backup.meta, ...loadMeta() })
+  return incoming.length
+}
+
+/** Removes every agreement, marker and draft. Recordings are removed by the caller. */
+export function clearAllData(): void {
+  for (const key of [PACTS_KEY, META_KEY, DELETED_KEY, DRAFT_KEY]) {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // ignore
+    }
+  }
 }
 
 export function pactIdExists(id: string): boolean {

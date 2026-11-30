@@ -1,0 +1,148 @@
+import { useEffect, useState } from 'react'
+import { Button } from '../components/Button'
+import { ScreenHeading, Txt, usePrefs } from '../components/ui'
+import { fieldLabel, formatRate, formatTimestamp } from '../i18n/format'
+import { useLanguage } from '../i18n/LanguageContext'
+import { t, type UiKey } from '../i18n/ui'
+import { canScanQr, checkReceipt, scanQrFromImage, type ReceiptCheck } from '../services/receipt/code'
+import type { SealedPact } from '../types/pact'
+
+interface VerifyScreenProps {
+  pacts: SealedPact[]
+  /** Code arriving through a #verify= link. */
+  initialCode: string | null
+  onHome: () => void
+}
+
+const LOCAL_KEYS: Record<'same' | 'different' | 'not-found', UiKey> = {
+  same: 'checkLocalSame',
+  different: 'checkLocalDifferent',
+  'not-found': 'checkLocalNone',
+}
+
+/** Check a receipt received from someone else: do its terms still match their fingerprint? */
+export function VerifyScreen({ pacts, initialCode, onHome }: VerifyScreenProps) {
+  const language = useLanguage()
+  const { announce } = usePrefs()
+  const [text, setText] = useState(initialCode ?? '')
+  const [result, setResult] = useState<ReceiptCheck | null>(null)
+  const [scanError, setScanError] = useState(false)
+
+  const run = async (input: string) => {
+    const check = await checkReceipt(input, pacts)
+    setResult(check)
+    announce(t(check.status === 'intact' ? 'checkIntact' : check.status === 'altered' ? 'checkAltered' : 'checkInvalid', language), { speak: true })
+  }
+
+  useEffect(() => {
+    if (initialCode) void run(initialCode)
+    // run once for a code that arrived by link
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCode])
+
+  return (
+    <div className="flex flex-col gap-5">
+      <ScreenHeading>
+        <Txt k="verifyTitle" />
+      </ScreenHeading>
+      <p className="text-lg">
+        <Txt k="verifyHint" />
+      </p>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void run(text)
+        }}
+      >
+        <label htmlFor="receipt-text" className="text-base font-semibold">
+          <Txt k="pasteLabel" />
+        </label>
+        <textarea
+          id="receipt-text"
+          rows={5}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="rounded-2xl border-2 border-slate-600 bg-slate-950 p-3 text-base"
+        />
+        <Button size="lg" block type="submit" disabled={!text.trim()}>
+          <Txt k="check" />
+        </Button>
+      </form>
+
+      {canScanQr() ? (
+        <label className="flex flex-col gap-1 text-base font-semibold">
+          <Txt k="choosePhoto" />
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              const code = await scanQrFromImage(file)
+              setScanError(!code)
+              if (code) {
+                setText(code)
+                void run(code)
+              }
+            }}
+          />
+          {scanError && (
+            <span role="alert">
+              <Txt k="checkInvalid" />
+            </span>
+          )}
+        </label>
+      ) : (
+        <p className="text-base">
+          <Txt k="noScan" />
+        </p>
+      )}
+
+      {result && (
+        <section aria-labelledby="result-heading" className="flex flex-col gap-2">
+          <h2 id="result-heading" className="text-xl font-bold">
+            {result.status === 'intact' ? '✓ ' : '⚠ '}
+            <Txt k={result.status === 'intact' ? 'checkIntact' : result.status === 'altered' ? 'checkAltered' : 'checkInvalid'} />
+          </h2>
+          {result.status !== 'invalid' && (
+            <>
+              <p className="text-lg font-semibold">
+                <Txt k={LOCAL_KEYS[result.local]} />
+              </p>
+              <dl className="flex flex-col gap-1 text-lg">
+                <div>
+                  <dt className="inline font-semibold">#</dt>
+                  <dd className="inline">{result.payload.id} · {formatTimestamp(result.payload.createdAt, language)}</dd>
+                </div>
+                {(
+                  [
+                    ['worker_name', result.payload.contract.worker_name ?? '—'],
+                    ['employer_name', result.payload.contract.employer_name ?? '—'],
+                    ['trade', result.payload.contract.trade],
+                    ['rate_amount', formatRate(result.payload.contract.rate_amount, result.payload.contract.rate_unit, language) ?? '—'],
+                    ['duration', result.payload.contract.duration],
+                    ['settlement_day', result.payload.contract.settlement_day ?? t('settlementLaterValue', language)],
+                  ] as const
+                ).map(([field, value]) => (
+                  <div key={field}>
+                    <dt className="inline font-semibold">{fieldLabel(field, language)}: </dt>
+                    <dd className="inline">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-base">
+                <Txt k="checkLimit" />
+              </p>
+            </>
+          )}
+        </section>
+      )}
+
+      <Button variant="ghost" block onClick={onHome}>
+        <Txt k="home" />
+      </Button>
+    </div>
+  )
+}

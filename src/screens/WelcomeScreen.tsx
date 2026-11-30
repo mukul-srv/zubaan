@@ -1,0 +1,90 @@
+import { useState } from 'react'
+import { Button } from '../components/Button'
+import { LanguageToggle } from '../components/LanguageToggle'
+import { ScreenHeading, SpeakButton, Txt } from '../components/ui'
+import { useLanguage } from '../i18n/LanguageContext'
+import { t } from '../i18n/ui'
+import type { Language } from '../types/pact'
+
+interface WelcomeScreenProps {
+  onLanguage: (language: Language) => void
+  onDone: () => void
+}
+
+async function askMic(): Promise<void> {
+  try {
+    const stream = await navigator.mediaDevices?.getUserMedia({ audio: true })
+    stream?.getTracks().forEach((track) => track.stop())
+  } catch {
+    // Denied or unavailable: Home shows how to fix it.
+  }
+}
+
+/** First run: pick a language, hear how it works, allow the microphone. */
+export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
+  const language = useLanguage()
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const how = [t('how1', language), t('how2', language), t('how3', language)]
+
+  return (
+    <div className="flex flex-col gap-6">
+      <ScreenHeading>
+        <Txt k="welcomeTitle" />
+      </ScreenHeading>
+      <p className="sr-only">{t('stepOf', language, { n: step })}</p>
+
+      {step === 1 && (
+        <section aria-labelledby="lang-heading" className="flex flex-col gap-4">
+          <h2 id="lang-heading" className="text-xl font-bold">
+            <Txt k="chooseLanguage" />
+          </h2>
+          <LanguageToggle value={language} onChange={onLanguage} />
+          <Button size="lg" block onClick={() => setStep(2)}>
+            <Txt k="next" />
+          </Button>
+        </section>
+      )}
+
+      {step === 2 && (
+        <section aria-labelledby="how-heading" className="flex flex-col gap-4">
+          <h2 id="how-heading" className="text-xl font-bold">
+            <Txt k="welcomeHow" />
+          </h2>
+          <ol className="flex list-decimal flex-col gap-3 pl-6 text-lg">
+            {how.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
+          <SpeakButton text={how.join(' ')} />
+          <Button size="lg" block onClick={() => setStep(3)}>
+            <Txt k="next" />
+          </Button>
+        </section>
+      )}
+
+      {step === 3 && (
+        <section aria-labelledby="mic-heading" className="flex flex-col gap-4">
+          <h2 id="mic-heading" className="text-xl font-bold">
+            <Txt k="allowMic" />
+          </h2>
+          <p className="text-lg">
+            <Txt k="micWhy" />
+          </p>
+          <Button
+            size="lg"
+            block
+            onClick={async () => {
+              await askMic()
+              onDone()
+            }}
+          >
+            <Txt k="allowMic" />
+          </Button>
+          <Button variant="ghost" block onClick={onDone}>
+            <Txt k="getStarted" />
+          </Button>
+        </section>
+      )}
+    </div>
+  )
+}

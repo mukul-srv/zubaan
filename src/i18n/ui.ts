@@ -1,0 +1,392 @@
+import type { Language } from '../types/pact'
+import { localize, type Localized } from './languages'
+
+/**
+ * Copy for the restructured flow. Core languages are complete; other Indian languages fall back to
+ * English until translated (tracked in docs/ux/STATE.md).
+ */
+const T = {
+  // Shell
+  home: { hinglish: 'Shuru', hindi: 'शुरू', english: 'Home' },
+  settings: { hinglish: 'Settings', hindi: 'सेटिंग्स', english: 'Settings' },
+  languageButton: { hinglish: 'Bhasha', hindi: 'भाषा', english: 'Language' },
+  chooseLanguage: { hinglish: 'Bhasha chunein', hindi: 'भाषा चुनें', english: 'Choose language' },
+  close: { hinglish: 'Band karein', hindi: 'बंद करें', english: 'Close' },
+  back: { hinglish: 'Wapas', hindi: 'वापस', english: 'Back' },
+  hear: { hinglish: 'Sunein', hindi: 'सुनें', english: 'Hear' },
+  stepsLabel: { hinglish: 'Kadam', hindi: 'कदम', english: 'Steps' },
+  step1: { hinglish: 'Bolo', hindi: 'बोलो', english: 'Speak' },
+  step2: { hinglish: 'Jaancho', hindi: 'जाँचो', english: 'Check' },
+  step3: { hinglish: 'Pakka', hindi: 'पक्का', english: 'Done' },
+  stepOf: { hinglish: 'Kadam {n} / 3', hindi: 'कदम {n} / 3', english: 'Step {n} of 3' },
+  privacyLocal: {
+    hinglish: 'Baatcheet aur samjhaute sirf is phone par save hote hain.',
+    hindi: 'बातचीत और समझौते सिर्फ़ इस फ़ोन पर सेव होते हैं।',
+    english: 'Recordings and agreements are saved only on this phone.',
+  },
+  privacyCloud: {
+    hinglish: 'Likhawat samajhne ke liye {p} ko bheji jaati hai. Recording phone par hi rehti hai.',
+    hindi: 'लिखावट समझने के लिए {p} को भेजी जाती है। रिकॉर्डिंग फ़ोन पर ही रहती है।',
+    english: 'The transcript is sent to {p} to understand it. Recordings stay on this phone.',
+  },
+  practiceBanner: {
+    hinglish: 'Practice: yeh asli samjhauta nahi hai aur save nahi hoga.',
+    hindi: 'अभ्यास: यह असली समझौता नहीं है और सेव नहीं होगा।',
+    english: 'Practice: this is not a real agreement and will not be saved.',
+  },
+
+  // Home
+  homeTitle: { hinglish: 'Naya samjhauta', hindi: 'नया समझौता', english: 'New agreement' },
+  startTalking: { hinglish: 'Baat shuru karein', hindi: 'बात शुरू करें', english: 'Start talking' },
+  homeHint: {
+    hinglish: 'Phone karigar aur malik ke beech rakhein aur aaram se kaam, paisa, din aur paisa kab milega par baat karein.',
+    hindi: 'फ़ोन कारीगर और मालिक के बीच रखें और आराम से काम, पैसा, दिन और पैसा कब मिलेगा पर बात करें।',
+    english: 'Put the phone between the worker and the employer and talk about the work, pay, days and payment day.',
+  },
+  retryMic: { hinglish: 'Mic dobara try karein', hindi: 'माइक दोबारा चालू करें', english: 'Try mic again' },
+  resumeTitle: { hinglish: 'Adhoora samjhauta', hindi: 'अधूरा समझौता', english: 'Unfinished agreement' },
+  resumeContinue: { hinglish: 'Jaari rakhein', hindi: 'जारी रखें', english: 'Continue' },
+  discard: { hinglish: 'Mitaa dein', hindi: 'मिटा दें', english: 'Discard' },
+  recent: { hinglish: 'Haal ke samjhaute', hindi: 'हाल के समझौते', english: 'Recent agreements' },
+  allAgreements: { hinglish: 'Saare samjhaute ({n})', hindi: 'सारे समझौते ({n})', english: 'All agreements ({n})' },
+  practice: { hinglish: 'Practice karein', hindi: 'अभ्यास करें', english: 'Try a practice run' },
+  checkReceipt: { hinglish: 'Raseed jaanchein', hindi: 'रसीद जाँचें', english: 'Check a receipt' },
+  amountHidden: { hinglish: '₹ chhupa hai', hindi: '₹ छुपा है', english: '₹ hidden' },
+  noName: { hinglish: 'Naam nahi', hindi: 'नाम नहीं', english: 'No name' },
+
+  // Discard confirmation
+  discardTitle: { hinglish: 'Yeh samjhauta mitaa dein?', hindi: 'यह समझौता मिटा दें?', english: 'Discard this agreement?' },
+  discardBody: {
+    hinglish: 'Recording aur likhawat dono mit jaayenge. Wapas nahi aayenge.',
+    hindi: 'रिकॉर्डिंग और लिखावट दोनों मिट जाएँगे। वापस नहीं आएँगे।',
+    english: 'The recording and transcript will be deleted. This cannot be undone.',
+  },
+  discardYes: { hinglish: 'Haan, mitaa dein', hindi: 'हाँ, मिटा दें', english: 'Yes, discard' },
+  discardNo: { hinglish: 'Nahi, rakhein', hindi: 'नहीं, रखें', english: 'No, keep it' },
+
+  // Enrol (recording consent by voice)
+  enrollTitle: { hinglish: 'Recording ki anumati', hindi: 'रिकॉर्डिंग की अनुमति', english: 'Permission to record' },
+  enrollIntro: {
+    hinglish: 'Yeh baatcheet record hogi, sirf samjhauta banane ke liye, aur sirf is phone par rahegi. Dono apni awaaz mein haan kahein.',
+    hindi: 'यह बातचीत रिकॉर्ड होगी, सिर्फ़ समझौता बनाने के लिए, और सिर्फ़ इस फ़ोन पर रहेगी। दोनों अपनी आवाज़ में हाँ कहें।',
+    english: 'This conversation will be recorded only to make the agreement, and stays on this phone. Each person says yes in their own voice.',
+  },
+  enrollTurn: { hinglish: '{party} ki baari', hindi: '{party} की बारी', english: "{party}'s turn" },
+  enrollSay: {
+    hinglish: 'Boliye: "Mera naam ___ hai, recording ke liye haan."',
+    hindi: 'बोलिए: "मेरा नाम ___ है, रिकॉर्डिंग के लिए हाँ।"',
+    english: 'Say: "My name is ___, yes to recording."',
+  },
+  enrollSpoken: {
+    hinglish: '{party}, apna naam boliye aur kahiye recording ke liye haan.',
+    hindi: '{party}, अपना नाम बोलिए और कहिए रिकॉर्डिंग के लिए हाँ।',
+    english: '{party}, please say your name and say yes to recording.',
+  },
+  enrollDone: { hinglish: '{party} ne haan kaha', hindi: '{party} ने हाँ कहा', english: '{party} said yes' },
+  sameVoice: {
+    hinglish: 'Dono awaazein ek jaisi lag rahi hain. Dono log alag-alag khud bolein.',
+    hindi: 'दोनों आवाज़ें एक जैसी लग रही हैं। दोनों लोग अलग-अलग ख़ुद बोलें।',
+    english: 'Both voices sound the same. Each person must speak for themselves.',
+  },
+  enrollRefused: {
+    hinglish: '"Nahi" suna gaya. Bina anumati ke recording nahi hogi.',
+    hindi: '"नहीं" सुना गया। बिना अनुमति के रिकॉर्डिंग नहीं होगी।',
+    english: 'Heard "No". Nothing will be recorded without permission.',
+  },
+  keepAudio: { hinglish: 'Saboot ke liye poori awaaz bhi save karein', hindi: 'सबूत के लिए पूरी आवाज़ भी सेव करें', english: 'Also keep the full audio as proof' },
+  tryAgain: { hinglish: 'Dobara boliye', hindi: 'दोबारा बोलिए', english: 'Say it again' },
+  listeningForYou: { hinglish: 'Sun raha hai…', hindi: 'सुन रहा है…', english: 'Listening…' },
+  heard: { hinglish: 'Suna', hindi: 'सुना', english: 'Heard' },
+  voiceNoMatchCheck: {
+    hinglish: 'Is phone par awaaz ki pehchaan nahi ho sakti; sirf bola gaya "Haan" record hoga.',
+    hindi: 'इस फ़ोन पर आवाज़ की पहचान नहीं हो सकती; सिर्फ़ बोला गया "हाँ" रिकॉर्ड होगा।',
+    english: 'Voice matching is not available on this phone; only the spoken "yes" is recorded.',
+  },
+  startRecording: { hinglish: 'Ab baat shuru karein', hindi: 'अब बात शुरू करें', english: 'Now start talking' },
+
+  // Listening
+  listeningTitle: { hinglish: 'Sun raha hai', hindi: 'सुन रहा है', english: 'Listening' },
+  done: { hinglish: 'Ho gaya', hindi: 'हो गया', english: 'Done' },
+  showWords: { hinglish: 'Poori likhawat dikhayein', hindi: 'पूरी लिखावट दिखाएँ', english: 'Show full transcript' },
+  hideWords: { hinglish: 'Likhawat chhupayein', hindi: 'लिखावट छुपाएँ', english: 'Hide transcript' },
+  noiseWarning: {
+    hinglish: 'Bahut shor hai — phone paas laayein.',
+    hindi: 'बहुत शोर है — फ़ोन पास लाएँ।',
+    english: 'Too noisy — bring the phone closer.',
+  },
+  noSpeechBody: {
+    hinglish: 'Koi aawaz nahi aayi. Phone paas laakar boliye.',
+    hindi: 'कोई आवाज़ नहीं आई। फ़ोन पास लाकर बोलिए।',
+    english: 'No speech was heard. Bring the phone closer and speak.',
+  },
+  endingSoon: { hinglish: 'Baat khatam? {n} second mein samjhauta banega.', hindi: 'बात ख़त्म? {n} सेकंड में समझौता बनेगा।', english: 'Conversation over? Making the agreement in {n} seconds.' },
+
+  // Understanding
+  understandingTitle: { hinglish: 'Samajh raha hai', hindi: 'समझ रहा है', english: 'Understanding' },
+  understandingNext: { hinglish: 'Shartein samajh kar padhkar sunaunga.', hindi: 'शर्तें समझकर पढ़कर सुनाऊँगा।', english: 'I will read the terms back to you next.' },
+  understandFailed: { hinglish: 'Samajh nahi aaya', hindi: 'समझ नहीं आया', english: "Couldn't understand" },
+  understandFailedBody: {
+    hinglish: 'Baatcheet mein koi shart nahi mili. Dobara bolein ya khud bharein.',
+    hindi: 'बातचीत में कोई शर्त नहीं मिली। दोबारा बोलें या ख़ुद भरें।',
+    english: 'No terms were found in the conversation. Speak again or fill them in yourself.',
+  },
+  speakAgain: { hinglish: 'Dobara bolein', hindi: 'दोबारा बोलें', english: 'Speak again' },
+  fillMyself: { hinglish: 'Khud bharein', hindi: 'ख़ुद भरें', english: 'Fill in myself' },
+  byPhoneAi: { hinglish: 'Phone ke AI ne samjha', hindi: 'फ़ोन के AI ने समझा', english: 'Understood by the phone AI' },
+  byCloudAi: { hinglish: 'Cloud AI ne samjha', hindi: 'क्लाउड AI ने समझा', english: 'Understood by cloud AI' },
+  byRules: {
+    hinglish: 'Seedhe niyam se bhara — dhyan se suniye aur jaanchiye.',
+    hindi: 'सीधे नियम से भरा — ध्यान से सुनिए और जाँचिए।',
+    english: 'Filled by simple rules — listen and check carefully.',
+  },
+
+  // Check
+  checkTitle: { hinglish: 'Shartein jaanchiye', hindi: 'शर्तें जाँचिए', english: 'Check the terms' },
+  checkHint: {
+    hinglish: 'Dono suniye. Kuch galat ho to badliye, phir aage badhiye.',
+    hindi: 'दोनों सुनिए। कुछ ग़लत हो तो बदलिए, फिर आगे बढ़िए।',
+    english: 'Both of you listen. Fix anything wrong, then continue.',
+  },
+  hearAgain: { hinglish: 'Phir se sunein', hindi: 'फिर से सुनें', english: 'Hear again' },
+  hearSlow: { hinglish: 'Dheere sunein', hindi: 'धीरे सुनें', english: 'Hear slowly' },
+  stillNeeded: { hinglish: 'Yeh baaki hai', hindi: 'यह बाकी है', english: 'Still needed' },
+  missingTerm: { hinglish: '{f} baaki hai', hindi: '{f} बाकी है', english: '{f} is missing' },
+  fill: { hinglish: 'Bharein', hindi: 'भरें', english: 'Fill in' },
+  change: { hinglish: 'Badlein', hindi: 'बदलें', english: 'Change' },
+  settlementLater: { hinglish: 'Paisa kab milega — baad mein tay karenge', hindi: 'पैसा कब मिलेगा — बाद में तय करेंगे', english: 'Payment day — decide later' },
+  settlementLaterValue: { hinglish: 'Baad mein tay hoga', hindi: 'बाद में तय होगा', english: 'To be decided later' },
+  noNameWarning: {
+    hinglish: 'Naam nahi bola gaya. Naam ho to saboot mazboot hota hai.',
+    hindi: 'नाम नहीं बोला गया। नाम हो तो सबूत मज़बूत होता है।',
+    english: 'No name was said. Names make the proof stronger.',
+  },
+  conflict: { hinglish: 'Do alag rakam boli gayi: kaunsi sahi hai?', hindi: 'दो अलग रकम बोली गईं: कौन-सी सही है?', english: 'Two different amounts were said: which is right?' },
+  allCorrect: { hinglish: 'Sab sahi hai — aage', hindi: 'सब सही है — आगे', english: 'All correct — continue' },
+  whyLocked: { hinglish: 'Pehle baaki shartein bharein: {f}', hindi: 'पहले बाकी शर्तें भरें: {f}', english: 'Fill these first: {f}' },
+  fullConversation: { hinglish: 'Poori baatcheet', hindi: 'पूरी बातचीत', english: 'Full conversation' },
+  playConversation: { hinglish: 'Recording sunein', hindi: 'रिकॉर्डिंग सुनें', english: 'Play recording' },
+  renewDiff: { hinglish: 'Pichhle samjhaute #{id} se badlav', hindi: 'पिछले समझौते #{id} से बदलाव', english: 'Changes from agreement #{id}' },
+  editTerm: { hinglish: '{f} badlein', hindi: '{f} बदलें', english: 'Change {f}' },
+  save: { hinglish: 'Save karein', hindi: 'सेव करें', english: 'Save' },
+  cancel: { hinglish: 'Radd karein', hindi: 'रद्द करें', english: 'Cancel' },
+  sayIt: { hinglish: 'Bolkar badlein', hindi: 'बोलकर बदलें', english: 'Say it' },
+  invalidAmount: { hinglish: 'Sirf ankon mein rakam likhein, jaise 800', hindi: 'सिर्फ़ अंकों में रकम लिखें, जैसे 800', english: 'Enter the amount in numbers, e.g. 800' },
+  required: { hinglish: 'Yeh bharna zaroori hai', hindi: 'यह भरना ज़रूरी है', english: 'This is required' },
+
+  // Agree
+  agreeTitle: { hinglish: 'Dono ki Haan', hindi: 'दोनों की हाँ', english: 'Both say yes' },
+  agreeTurn: { hinglish: '{party} ki baari', hindi: '{party} की बारी', english: "{party}'s turn" },
+  agreeSay: {
+    hinglish: 'Apni awaaz mein boliye: "Haan, main sehmat hoon" — ya "Nahi".',
+    hindi: 'अपनी आवाज़ में बोलिए: "हाँ, मैं सहमत हूँ" — या "नहीं"।',
+    english: 'Say in your own voice: "Yes, I agree" — or "No".',
+  },
+  agreeSpoken: {
+    hinglish: '{name}, kya aap in sharton se sehmat hain? Haan ya Nahi boliye.',
+    hindi: '{name}, क्या आप इन शर्तों से सहमत हैं? हाँ या नहीं बोलिए।',
+    english: '{name}, do you agree to these terms? Say yes or no.',
+  },
+  handOver: { hinglish: 'Ab phone {party} ko dein', hindi: 'अब फ़ोन {party} को दें', english: 'Now hand the phone to the {party}' },
+  agreedBy: { hinglish: '{party} ne Haan kaha ✓', hindi: '{party} ने हाँ कहा ✓', english: '{party} said yes ✓' },
+  waitingFor: { hinglish: '{party} baaki', hindi: '{party} बाकी', english: '{party} pending' },
+  progress: { hinglish: '{n} / 2 ne Haan kaha', hindi: '{n} / 2 ने हाँ कहा', english: '{n} of 2 said yes' },
+  takeBack: { hinglish: 'Wapas lein', hindi: 'वापस लें', english: 'Take back' },
+  voiceMismatch: {
+    hinglish: 'Yeh awaaz {party} ki nahi lagti. {party} khud boliye.',
+    hindi: 'यह आवाज़ {party} की नहीं लगती। {party} ख़ुद बोलिए।',
+    english: "That doesn't sound like the {party}. The {party} must say it themselves.",
+  },
+  voiceTooShort: { hinglish: 'Awaaz saaf nahi aayi. Thoda lamba boliye: "Haan, main sehmat hoon".', hindi: 'आवाज़ साफ़ नहीं आई। थोड़ा लंबा बोलिए: "हाँ, मैं सहमत हूँ"।', english: 'Not clear. Say a little more: "Yes, I agree".' },
+  refused: {
+    hinglish: '{party} ne "Nahi" kaha — samjhauta pakka nahi hua. Shartein badlein ya baat dobara karein.',
+    hindi: '{party} ने "नहीं" कहा — समझौता पक्का नहीं हुआ। शर्तें बदलें या बात दोबारा करें।',
+    english: 'The {party} said "No" — nothing was saved. Change the terms or talk again.',
+  },
+  changeTerms: { hinglish: 'Shartein badlein', hindi: 'शर्तें बदलें', english: 'Change the terms' },
+  startListeningYes: { hinglish: 'Bolne ke liye dabayein', hindi: 'बोलने के लिए दबाएँ', english: 'Tap to speak' },
+  practiceYes: { hinglish: 'Practice: {party} ki Haan', hindi: 'अभ्यास: {party} की हाँ', english: 'Practice: {party} says yes' },
+  matchScore: { hinglish: 'Awaaz mili', hindi: 'आवाज़ मिली', english: 'Voice matched' },
+  voiceUnavailable: { hinglish: 'Awaaz-pehchaan uplabdh nahi', hindi: 'आवाज़-पहचान उपलब्ध नहीं', english: 'Voice matching unavailable' },
+
+  // Sealing
+  sealingTitle: { hinglish: 'Samjhauta pakka ho raha hai…', hindi: 'समझौता पक्का हो रहा है…', english: 'Saving the agreement…' },
+  sealingIn: { hinglish: '{n} second mein save hoga', hindi: '{n} सेकंड में सेव होगा', english: 'Saving in {n} seconds' },
+  undo: { hinglish: 'Ruko, wapas', hindi: 'रुको, वापस', english: 'Wait, undo' },
+  sealFailed: { hinglish: 'Save nahi ho paaya — dobara koshish karein', hindi: 'सेव नहीं हो पाया — दोबारा कोशिश करें', english: 'Could not save — try again' },
+
+  // Done / receipt
+  doneTitle: { hinglish: 'Samjhauta pakka', hindi: 'समझौता पक्का', english: 'Agreement saved' },
+  doneSpoken: {
+    hinglish: 'Samjhauta pakka ho gaya. Ab karigar ko copy bhejiye.',
+    hindi: 'समझौता पक्का हो गया। अब कारीगर को कॉपी भेजिए।',
+    english: 'The agreement is saved. Now send a copy to the worker.',
+  },
+  practiceDoneTitle: { hinglish: 'Practice poori', hindi: 'अभ्यास पूरा', english: 'Practice complete' },
+  practiceDoneBody: {
+    hinglish: 'Aisa hi asli samjhauta banega. Yeh save nahi hua.',
+    hindi: 'ऐसा ही असली समझौता बनेगा। यह सेव नहीं हुआ।',
+    english: 'A real agreement works the same way. This one was not saved.',
+  },
+  startReal: { hinglish: 'Asli samjhauta shuru karein', hindi: 'असली समझौता शुरू करें', english: 'Start a real agreement' },
+  sendCopy: { hinglish: 'Copy bhejein', hindi: 'कॉपी भेजें', english: 'Send a copy' },
+  sendCopyTo: { hinglish: 'Karigar ko copy bhejein', hindi: 'कारीगर को कॉपी भेजें', english: 'Send a copy to the worker' },
+  viaWhatsapp: { hinglish: 'WhatsApp par', hindi: 'WhatsApp पर', english: 'On WhatsApp' },
+  viaTelegram: { hinglish: 'Telegram par', hindi: 'Telegram पर', english: 'On Telegram' },
+  viaShare: { hinglish: 'Kisi aur app se', hindi: 'किसी और ऐप से', english: 'Another app' },
+  phoneNumber: { hinglish: 'Phone number (agar contact mein nahi)', hindi: 'फ़ोन नंबर (अगर कॉन्टैक्ट में नहीं)', english: 'Phone number (if not in contacts)' },
+  phoneHelp: { hinglish: '10 ank, jaise 98xxxxxxxx', hindi: '10 अंक, जैसे 98xxxxxxxx', english: '10 digits, e.g. 98xxxxxxxx' },
+  phoneInvalid: { hinglish: '10 ank ka number likhein', hindi: '10 अंक का नंबर लिखें', english: 'Enter a 10-digit number' },
+  copySent: { hinglish: 'Copy bheji gayi ✓ ({via}, {when})', hindi: 'कॉपी भेजी गई ✓ ({via}, {when})', english: 'Copy sent ✓ ({via}, {when})' },
+  copyNotSent: { hinglish: 'Abhi copy nahi bheji gayi', hindi: 'अभी कॉपी नहीं भेजी गई', english: 'No copy sent yet' },
+  saveImage: { hinglish: 'Raseed ki photo save karein', hindi: 'रसीद की फ़ोटो सेव करें', english: 'Save receipt image' },
+  hearAgreement: { hinglish: 'Samjhauta padhkar sunayein', hindi: 'समझौता पढ़कर सुनाएँ', english: 'Read the agreement aloud' },
+  playRecording: { hinglish: 'Recording sunein', hindi: 'रिकॉर्डिंग सुनें', english: 'Play the recording' },
+  hearTranscript: { hinglish: 'Likhawat padhkar sunayein', hindi: 'लिखावट पढ़कर सुनाएँ', english: 'Hear the transcript read aloud' },
+  stop: { hinglish: 'Rokein', hindi: 'रोकें', english: 'Stop' },
+  nextAgreement: { hinglish: 'Agla samjhauta', hindi: 'अगला समझौता', english: 'Next agreement' },
+  receiptTitle: { hinglish: 'Samjhauta #{id}', hindi: 'समझौता #{id}', english: 'Agreement #{id}' },
+  verifyOk: {
+    hinglish: 'Is phone ke record se mel khata hai — save hone ke baad koi badlaav nahi.',
+    hindi: 'इस फ़ोन के रिकॉर्ड से मेल खाता है — सेव होने के बाद कोई बदलाव नहीं।',
+    english: "Matches this phone's record — unchanged since it was saved.",
+  },
+  verifyTampered: { hinglish: 'Record badla gaya hai — shartein fingerprint se mel nahi khaatin.', hindi: 'रिकॉर्ड बदला गया है — शर्तें फ़िंगरप्रिंट से मेल नहीं खातीं।', english: 'The record was changed — terms do not match the fingerprint.' },
+  verifyAudioMissing: { hinglish: 'Recording is phone par nahi mili.', hindi: 'रिकॉर्डिंग इस फ़ोन पर नहीं मिली।', english: 'The recording is not on this phone.' },
+  verifyAudioMismatch: { hinglish: 'Recording badli gayi hai.', hindi: 'रिकॉर्डिंग बदली गई है।', english: 'The recording was changed.' },
+  legalLine: {
+    hinglish: 'Yeh bole gaye samjhaute ka record hai, sarkari registered contract nahi.',
+    hindi: 'यह बोले गए समझौते का रिकॉर्ड है, सरकारी रजिस्टर्ड कॉन्ट्रैक्ट नहीं।',
+    english: 'A record of a spoken agreement, not a registered legal contract.',
+  },
+  termsHeading: { hinglish: 'Shartein', hindi: 'शर्तें', english: 'Terms' },
+  consentHeading: { hinglish: 'Kisne kab Haan kaha', hindi: 'किसने कब हाँ कहा', english: 'Who said yes, and when' },
+  consentLine: { hinglish: '{party}: {how} · {when}', hindi: '{party}: {how} · {when}', english: '{party}: {how} · {when}' },
+  byVoiceMatched: { hinglish: 'apni awaaz mein (awaaz mili)', hindi: 'अपनी आवाज़ में (आवाज़ मिली)', english: 'in their own voice (voice matched)' },
+  byVoiceUnchecked: { hinglish: 'bolkar (awaaz-pehchaan uplabdh nahi thi)', hindi: 'बोलकर (आवाज़-पहचान उपलब्ध नहीं थी)', english: 'by voice (voice matching unavailable)' },
+  byTapOld: { hinglish: 'button dabakar', hindi: 'बटन दबाकर', english: 'by tapping a button' },
+  recordingAgreed: { hinglish: 'Dono ne recording ke liye haan kaha', hindi: 'दोनों ने रिकॉर्डिंग के लिए हाँ कहा', english: 'Both agreed to be recorded' },
+  audioKept: { hinglish: 'Poori awaaz saboot ke liye save hai', hindi: 'पूरी आवाज़ सबूत के लिए सेव है', english: 'Full audio kept as proof' },
+  audioNotKept: { hinglish: 'Sirf likhawat save hai, awaaz nahi', hindi: 'सिर्फ़ लिखावट सेव है, आवाज़ नहीं', english: 'Only the transcript is kept, not the audio' },
+  replaces: { hinglish: 'Yeh #{id} ki jagah leta hai', hindi: 'यह #{id} की जगह लेता है', english: 'Replaces #{id}' },
+  replacedBy: { hinglish: '#{id} ne iski jagah le li', hindi: '#{id} ने इसकी जगह ले ली', english: 'Replaced by #{id}' },
+  receiptCode: { hinglish: 'Jaanch code', hindi: 'जाँच कोड', english: 'Check code' },
+  renew: { hinglish: 'Badlav / naya samjhauta isse', hindi: 'बदलाव / इससे नया समझौता', english: 'Change or renew' },
+  renewHint: {
+    hinglish: 'Nayi baatcheet mein jo badla, sirf woh boliye. Baaki purani shartein rahengi.',
+    hindi: 'नई बातचीत में जो बदला, सिर्फ़ वह बोलिए। बाकी पुरानी शर्तें रहेंगी।',
+    english: 'Talk only about what changes. Everything else is carried over.',
+  },
+  technical: { hinglish: 'Technical jaankari', hindi: 'तकनीकी जानकारी', english: 'Technical details' },
+  deleteAgreement: { hinglish: 'Yeh samjhauta hataayein', hindi: 'यह समझौता हटाएँ', english: 'Delete this agreement' },
+  deleteWarn: {
+    hinglish: 'Agar sirf aapke paas copy hai to saboot khatam ho jaayega. Ek nishaan list mein rahega.',
+    hindi: 'अगर सिर्फ़ आपके पास कॉपी है तो सबूत ख़त्म हो जाएगा। एक निशान सूची में रहेगा।',
+    english: 'If this is the only copy, the proof is gone. A marker stays in the list.',
+  },
+  holdToDelete: { hinglish: 'Hataane ke liye dabaakar rakhein', hindi: 'हटाने के लिए दबाकर रखें', english: 'Press and hold to delete' },
+  deletedStub: { hinglish: '#{id} hataya gaya · {when}', hindi: '#{id} हटाया गया · {when}', english: '#{id} deleted · {when}' },
+
+  // Agreements list
+  agreementsTitle: { hinglish: 'Saare samjhaute', hindi: 'सारे समझौते', english: 'All agreements' },
+  search: { hinglish: 'Naam, kaam ya rakam se dhoondhein', hindi: 'नाम, काम या रकम से ढूँढें', english: 'Search by name, work or amount' },
+  noAgreements: {
+    hinglish: 'Abhi koi samjhauta nahi. Pehla samjhauta banane ke liye "Baat shuru karein" dabayein.',
+    hindi: 'अभी कोई समझौता नहीं। पहला समझौता बनाने के लिए "बात शुरू करें" दबाएँ।',
+    english: 'No agreements yet. Tap "Start talking" to make the first one.',
+  },
+  noResults: { hinglish: '"{q}" se koi samjhauta nahi mila.', hindi: '"{q}" से कोई समझौता नहीं मिला।', english: 'No agreement matches "{q}".' },
+  groupByWorker: { hinglish: 'Karigar ke hisaab se', hindi: 'कारीगर के हिसाब से', english: 'Group by worker' },
+  storageWarn: {
+    hinglish: 'Phone mein {n} samjhaute hain. Backup le lein (Settings → Backup).',
+    hindi: 'फ़ोन में {n} समझौते हैं। बैकअप ले लें (सेटिंग्स → बैकअप)।',
+    english: '{n} agreements on this phone. Take a backup (Settings → Backup).',
+  },
+
+  // Verify a receipt
+  verifyTitle: { hinglish: 'Raseed jaanchein', hindi: 'रसीद जाँचें', english: 'Check a receipt' },
+  verifyHint: {
+    hinglish: 'WhatsApp/Telegram par mila message yahan chipkaayein, ya raseed ki photo chunein.',
+    hindi: 'WhatsApp/Telegram पर मिला संदेश यहाँ चिपकाएँ, या रसीद की फ़ोटो चुनें।',
+    english: 'Paste the message you received on WhatsApp/Telegram, or choose a photo of the receipt.',
+  },
+  pasteLabel: { hinglish: 'Raseed ka message ya code', hindi: 'रसीद का संदेश या कोड', english: 'Receipt message or code' },
+  choosePhoto: { hinglish: 'Raseed ki photo chunein', hindi: 'रसीद की फ़ोटो चुनें', english: 'Choose a receipt photo' },
+  check: { hinglish: 'Jaanchein', hindi: 'जाँचें', english: 'Check' },
+  checkIntact: {
+    hinglish: 'Shartein apne fingerprint se mel khaati hain — inmein badlaav nahi kiya gaya.',
+    hindi: 'शर्तें अपने फ़िंगरप्रिंट से मेल खाती हैं — इनमें बदलाव नहीं किया गया।',
+    english: 'The terms match their fingerprint — they were not edited.',
+  },
+  checkAltered: { hinglish: 'Shartein fingerprint se mel nahi khaatin — raseed badli gayi hai.', hindi: 'शर्तें फ़िंगरप्रिंट से मेल नहीं खातीं — रसीद बदली गई है।', english: 'The terms do not match their fingerprint — this receipt was changed.' },
+  checkInvalid: { hinglish: 'Isme Zubaan ka jaanch code nahi mila.', hindi: 'इसमें ज़ुबान का जाँच कोड नहीं मिला।', english: 'No Zubaan check code found in this.' },
+  checkLocalSame: { hinglish: 'Is phone par bhi yahi samjhauta save hai.', hindi: 'इस फ़ोन पर भी यही समझौता सेव है।', english: 'This phone holds the same agreement.' },
+  checkLocalDifferent: { hinglish: 'Is phone par isi number ka samjhauta alag hai!', hindi: 'इस फ़ोन पर इसी नंबर का समझौता अलग है!', english: 'This phone holds a DIFFERENT agreement with this number!' },
+  checkLocalNone: { hinglish: 'Yeh samjhauta is phone par save nahi hai.', hindi: 'यह समझौता इस फ़ोन पर सेव नहीं है।', english: 'This agreement is not saved on this phone.' },
+  checkLimit: {
+    hinglish: 'Dhyan dein: yeh jaanch batati hai ki shartein badli nahi gayin; yeh nahi ki kisne banaya.',
+    hindi: 'ध्यान दें: यह जाँच बताती है कि शर्तें बदली नहीं गईं; यह नहीं कि किसने बनाया।',
+    english: 'Note: this shows the terms were not edited; it does not prove who made it.',
+  },
+  noScan: { hinglish: 'Is phone par photo se QR padhna uplabdh nahi — message chipkaayein.', hindi: 'इस फ़ोन पर फ़ोटो से QR पढ़ना उपलब्ध नहीं — संदेश चिपकाएँ।', english: 'Reading a QR from a photo is not available here — paste the message instead.' },
+
+  // Lock
+  lockTitle: { hinglish: 'Zubaan band hai', hindi: 'ज़ुबान बंद है', english: 'Zubaan is locked' },
+  pinLabel: { hinglish: '4 ank ka PIN', hindi: '4 अंक का PIN', english: '4-digit PIN' },
+  unlock: { hinglish: 'Kholein', hindi: 'खोलें', english: 'Unlock' },
+  wrongPin: { hinglish: 'PIN galat hai', hindi: 'PIN ग़लत है', english: 'Wrong PIN' },
+
+  // Settings
+  basic: { hinglish: 'Aam', hindi: 'सामान्य', english: 'Basic' },
+  advanced: { hinglish: 'Advanced / Technical', hindi: 'एडवांस्ड / तकनीकी', english: 'Advanced / Technical' },
+  showEnglish: { hinglish: 'Har jagah English bhi dikhayein', hindi: 'हर जगह English भी दिखाएँ', english: 'Show Hinglish too' },
+  voicePrompts: { hinglish: 'Har kadam bolkar batayein', hindi: 'हर कदम बोलकर बताएँ', english: 'Speak every step aloud' },
+  voiceSpeed: { hinglish: 'Bolne ki raftaar', hindi: 'बोलने की रफ़्तार', english: 'Voice speed' },
+  slow: { hinglish: 'Dheere', hindi: 'धीरे', english: 'Slow' },
+  normal: { hinglish: 'Normal', hindi: 'सामान्य', english: 'Normal' },
+  fast: { hinglish: 'Tez', hindi: 'तेज़', english: 'Fast' },
+  hideAmounts: { hinglish: 'List mein rakam chhupayein', hindi: 'सूची में रकम छुपाएँ', english: 'Hide amounts in lists' },
+  appLock: { hinglish: 'App lock (PIN)', hindi: 'ऐप लॉक (PIN)', english: 'App lock (PIN)' },
+  setPin: { hinglish: 'PIN lagaayein', hindi: 'PIN लगाएँ', english: 'Set PIN' },
+  removePin: { hinglish: 'PIN hataayein', hindi: 'PIN हटाएँ', english: 'Remove PIN' },
+  pinSet: { hinglish: 'PIN laga hai', hindi: 'PIN लगा है', english: 'PIN is set' },
+  backup: { hinglish: 'Backup (saare samjhaute file mein)', hindi: 'बैकअप (सारे समझौते फ़ाइल में)', english: 'Backup (all agreements to a file)' },
+  restore: { hinglish: 'Backup se wapas laayein', hindi: 'बैकअप से वापस लाएँ', english: 'Restore from backup' },
+  restored: { hinglish: '{n} samjhaute wapas aaye', hindi: '{n} समझौते वापस आए', english: '{n} agreements restored' },
+  deleteAll: { hinglish: 'Saara data mitaayein', hindi: 'सारा डेटा मिटाएँ', english: 'Delete all data' },
+  deleteAllConfirm: { hinglish: 'Pakka karne ke liye MITAO likhein', hindi: 'पक्का करने के लिए MITAO लिखें', english: 'Type MITAO to confirm' },
+  cloudDisclosure: {
+    hinglish: 'Chalu karne par baatcheet ki likhawat {p} ko bheji jaayegi.',
+    hindi: 'चालू करने पर बातचीत की लिखावट {p} को भेजी जाएगी।',
+    english: 'Turning this on sends the conversation transcript to {p}.',
+  },
+  savedNote: { hinglish: 'Badlav turant lagu hote hain.', hindi: 'बदलाव तुरंत लागू होते हैं।', english: 'Changes apply immediately.' },
+
+  // Welcome
+  welcomeTitle: { hinglish: 'Zubaan mein swagat hai', hindi: 'ज़ुबान में स्वागत है', english: 'Welcome to Zubaan' },
+  welcomeHow: { hinglish: 'Kaise kaam karta hai', hindi: 'कैसे काम करता है', english: 'How it works' },
+  how1: { hinglish: 'Karigar aur malik aaram se baat karein — phone sunta hai.', hindi: 'कारीगर और मालिक आराम से बात करें — फ़ोन सुनता है।', english: 'The worker and employer talk — the phone listens.' },
+  how2: { hinglish: 'Zubaan shartein padhkar sunata hai, aap jaanchte hain.', hindi: 'ज़ुबान शर्तें पढ़कर सुनाता है, आप जाँचते हैं।', english: 'Zubaan reads the terms back; you check them.' },
+  how3: { hinglish: 'Dono apni awaaz mein Haan kehte hain — raseed ban jaati hai.', hindi: 'दोनों अपनी आवाज़ में हाँ कहते हैं — रसीद बन जाती है।', english: 'Both say yes in their own voice — a receipt is made.' },
+  allowMic: { hinglish: 'Mic chalu karein', hindi: 'माइक चालू करें', english: 'Allow microphone' },
+  micWhy: {
+    hinglish: 'Sunne ke liye mic chahiye. Recording sirf is phone par rehti hai.',
+    hindi: 'सुनने के लिए माइक चाहिए। रिकॉर्डिंग सिर्फ़ इस फ़ोन पर रहती है।',
+    english: 'Zubaan needs the microphone to listen. Recordings stay on this phone.',
+  },
+  getStarted: { hinglish: 'Shuru karein', hindi: 'शुरू करें', english: 'Get started' },
+  next: { hinglish: 'Aage', hindi: 'आगे', english: 'Next' },
+} satisfies Record<string, Localized>
+
+export type UiKey = keyof typeof T
+
+/** Localised UI copy with simple {placeholder} substitution. */
+export function t(key: UiKey, language: Language, vars: Record<string, string | number> = {}): string {
+  let text = localize(T[key] as Localized, language)
+  for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, String(value))
+  return text
+}
+
+/** English version, used as the optional secondary line. */
+export function tEnglish(key: UiKey, vars: Record<string, string | number> = {}): string {
+  return t(key, 'english', vars)
+}

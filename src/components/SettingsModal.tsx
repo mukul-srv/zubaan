@@ -1,157 +1,301 @@
-import { KeyRound, ShieldCheck, Trash2, X } from 'lucide-react'
+import { KeyRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useLanguage } from '../i18n/LanguageContext'
+import { t } from '../i18n/ui'
+import { sha256Hex } from '../services/certificate/seal'
+import { exportBackup, importBackup } from '../services/storage/local'
 import { resolveApiKey } from '../services/understanding'
 import type { AppSettings, LlmProvider } from '../types/pact'
-import { Bi } from './Bi'
 import { Button } from './Button'
+import { LanguageToggle } from './LanguageToggle'
+import { ConfirmDialog, Txt } from './ui'
 import { UnderstandingSettings } from './UnderstandingSettings'
 
 interface SettingsModalProps {
   settings: AppSettings
   pactCount: number
   onSave: (patch: Partial<AppSettings>) => void
-  onClearHistory: () => void
+  onClearAll: () => void
+  onRestored: () => void
+  onPractice: () => void
   onClose: () => void
 }
 
-const PROVIDERS: { value: LlmProvider; title: string; detail: string }[] = [
-  { value: 'none', title: 'Cloud band / Off', detail: 'Kuch bhi phone se bahar nahi jaata / Nothing leaves the device (default)' },
-  { value: 'groq', title: 'Groq · Llama 3.3 70B', detail: 'Jab phone par AI na ho / Used when no on-device AI' },
-  { value: 'openai', title: 'OpenAI · GPT-4o mini', detail: 'Jab phone par AI na ho / Used when no on-device AI' },
+const PROVIDERS: { value: LlmProvider; title: string }[] = [
+  { value: 'none', title: 'Cloud band / Off' },
+  { value: 'groq', title: 'Groq · Llama 3.3 70B' },
+  { value: 'openai', title: 'OpenAI · GPT-4o mini' },
 ]
 
-export function SettingsModal({ settings, pactCount, onSave, onClearHistory, onClose }: SettingsModalProps) {
-  const [draft, setDraft] = useState(settings)
-  const [confirmClear, setConfirmClear] = useState(false)
+const SPEEDS = [
+  { key: 'slow', rate: 0.75 },
+  { key: 'normal', rate: 0.95 },
+  { key: 'fast', rate: 1.15 },
+] as const
+
+/** Settings apply immediately. Basic options first; engine, cloud and data tools under "Advanced". */
+export function SettingsModal({ settings, pactCount, onSave, onClearAll, onRestored, onPractice, onClose }: SettingsModalProps) {
+  const language = useLanguage()
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const [pendingProvider, setPendingProvider] = useState<LlmProvider | null>(null)
+  const [pin, setPin] = useState('')
+  const [deleteText, setDeleteText] = useState('')
+  const [restoreMsg, setRestoreMsg] = useState<string | null>(null)
 
   useEffect(() => {
     const dialog = dialogRef.current
     if (dialog && !dialog.open) dialog.showModal()
   }, [])
 
-  const keyField = draft.llmProvider === 'groq' ? 'groqApiKey' : draft.llmProvider === 'openai' ? 'openaiApiKey' : null
-  const keySet = draft.llmProvider !== 'none' && resolveApiKey(draft, draft.llmProvider).length > 0
+  const keyField = settings.llmProvider === 'groq' ? 'groqApiKey' : settings.llmProvider === 'openai' ? 'openaiApiKey' : null
+  const keySet = settings.llmProvider !== 'none' && resolveApiKey(settings, settings.llmProvider).length > 0
+  const speed = SPEEDS.reduce((best, s) => (Math.abs(s.rate - settings.speechRate) < Math.abs(best.rate - settings.speechRate) ? s : best))
+
+  const downloadBackup = () => {
+    const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `zubaan-backup-${new Date().toISOString().slice(0, 10)}.json`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 4000)
+  }
 
   return (
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      onCancel={onClose}
       className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70 sm:m-auto sm:max-w-lg sm:rounded-3xl"
       aria-labelledby="settings-title"
     >
       <div className="flex flex-col gap-6 p-5 pb-[max(1.25rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
         <header className="flex items-center justify-between">
           <h2 id="settings-title" className="text-2xl font-bold">
-            <Bi k="settings" />
+            <Txt k="settings" />
           </h2>
-          <button type="button" onClick={onClose} className="grid size-12 place-items-center rounded-xl hover:bg-slate-800" aria-label="Close / Band karein">
-            <X className="size-6" />
+          <button type="button" onClick={onClose} className="grid size-12 place-items-center rounded-xl hover:bg-slate-800" aria-label={t('close', language)}>
+            <X className="size-6" aria-hidden />
           </button>
         </header>
+        <p className="text-base">
+          <Txt k="savedNote" />
+        </p>
 
-        <UnderstandingSettings draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
+        <section aria-labelledby="basic-heading" className="flex flex-col gap-4">
+          <h3 id="basic-heading" className="text-xl font-bold">
+            <Txt k="basic" />
+          </h3>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-lg font-bold">
+              <Txt k="chooseLanguage" />
+            </legend>
+            <LanguageToggle value={settings.language} onChange={(l) => onSave({ language: l })} />
+          </fieldset>
 
-        <fieldset className="flex flex-col gap-3" disabled={draft.understandingMode === 'basic'}>
-          <legend className="mb-2 text-lg font-bold">Cloud AI (optional)</legend>
-          {PROVIDERS.map((p) => (
-            <label
-              key={p.value}
-              className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ${
-                draft.llmProvider === p.value ? 'border-amber-400 bg-amber-400/10' : 'border-slate-700'
-              }`}
-            >
-              <input
-                type="radio"
-                name="provider"
-                value={p.value}
-                checked={draft.llmProvider === p.value}
-                onChange={() => setDraft({ ...draft, llmProvider: p.value })}
-                className="size-6 accent-amber-400"
-              />
-              <span>
-                <span className="block font-bold">{p.title}</span>
-                <span className="block text-base text-slate-400">{p.detail}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-
-        {keyField && (
-          <div className="flex flex-col gap-2">
-            <label htmlFor="api-key" className="flex items-center gap-2 text-lg font-bold">
-              <KeyRound className="size-5 text-amber-400" aria-hidden />
-              API key
-            </label>
-            <input
-              id="api-key"
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              value={draft[keyField]}
-              onChange={(e) => setDraft({ ...draft, [keyField]: e.target.value })}
-              placeholder={draft.llmProvider === 'groq' ? 'gsk_…' : 'sk-…'}
-              className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 font-mono text-base focus:border-amber-400 focus:outline-none"
-            />
-            <p className={`text-base ${keySet ? 'text-emerald-300' : 'text-amber-300'}`}>
-              {keySet ? 'Key set hai / Key is set' : 'Key not set — offline parser use hoga / offline parser will be used'}
-            </p>
-            <p className="flex items-start gap-2 text-sm text-slate-400">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Key sirf is device ke browser mein rehti hai aur seedha provider ko bheji jaati hai. Stored only in this browser and sent directly to the provider. AI output is cross-checked against the transcript; unspoken values are discarded.
-            </p>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-2">
-          <label htmlFor="rate" className="text-lg font-bold">
-            Bolne ki raftaar / Speech speed: {draft.speechRate.toFixed(2)}×
+          <label className="flex min-h-12 items-center gap-3 text-lg">
+            <input type="checkbox" checked={settings.showEnglish} onChange={(e) => onSave({ showEnglish: e.target.checked })} className="size-6" />
+            {language === 'english' ? t('showEnglish', 'english') : <Txt k="showEnglish" />}
           </label>
-          <input
-            id="rate"
-            type="range"
-            min={0.6}
-            max={1.3}
-            step={0.05}
-            value={draft.speechRate}
-            onChange={(e) => setDraft({ ...draft, speechRate: Number(e.target.value) })}
-            className="h-12 w-full accent-amber-400"
-          />
-        </div>
+          <label className="flex min-h-12 items-center gap-3 text-lg">
+            <input type="checkbox" checked={settings.voicePrompts} onChange={(e) => onSave({ voicePrompts: e.target.checked })} className="size-6" />
+            <Txt k="voicePrompts" />
+          </label>
 
-        {pactCount > 0 && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-lg font-bold">
+              <Txt k="voiceSpeed" />
+            </legend>
+            <div className="grid grid-cols-3 gap-2">
+              {SPEEDS.map((s) => (
+                <label key={s.key} className="flex min-h-12 items-center gap-2 text-lg">
+                  <input type="radio" name="speed" checked={speed.key === s.key} onChange={() => onSave({ speechRate: s.rate })} className="size-6" />
+                  <Txt k={s.key} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <label className="flex min-h-12 items-center gap-3 text-lg">
+            <input type="checkbox" checked={settings.hideAmounts} onChange={(e) => onSave({ hideAmounts: e.target.checked })} className="size-6" />
+            <Txt k="hideAmounts" />
+          </label>
+
           <div className="flex flex-col gap-2">
-            {!confirmClear ? (
-              <Button variant="danger" onClick={() => setConfirmClear(true)} icon={<Trash2 className="size-5" />}>
-                Itihaas mitaayein / Clear {pactCount} saved
-              </Button>
+            <h4 className="text-lg font-bold">
+              <Txt k="appLock" />
+            </h4>
+            {settings.pinHash ? (
+              <>
+                <p className="text-base">
+                  <Txt k="pinSet" />
+                </p>
+                <Button variant="secondary" onClick={() => onSave({ pinHash: null })}>
+                  <Txt k="removePin" />
+                </Button>
+              </>
             ) : (
-              <Button
-                variant="danger"
-                onClick={() => {
-                  onClearHistory()
-                  setConfirmClear(false)
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  if (!/^\d{4}$/.test(pin)) return
+                  onSave({ pinHash: await sha256Hex(`zubaan-pin:${pin}`) })
+                  setPin('')
                 }}
-                icon={<Trash2 className="size-5" />}
               >
-                Pakka? Sab mit jaayega / Confirm delete all
-              </Button>
+                <label htmlFor="new-pin" className="text-base">
+                  <Txt k="pinLabel" />
+                </label>
+                <input
+                  id="new-pin"
+                  type="password"
+                  inputMode="numeric"
+                  pattern="\d{4}"
+                  maxLength={4}
+                  autoComplete="new-password"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+                />
+                <Button variant="secondary" type="submit" disabled={pin.length !== 4}>
+                  <Txt k="setPin" />
+                </Button>
+              </form>
             )}
           </div>
-        )}
 
-        <Button
-          size="lg"
-          block
-          onClick={() => {
-            onSave(draft)
-            onClose()
-          }}
-        >
-          <Bi k="save" />
+          <Button variant="secondary" block onClick={onPractice}>
+            <Txt k="practice" />
+          </Button>
+        </section>
+
+        <details>
+          <summary className="min-h-12 cursor-pointer text-xl font-bold">
+            <Txt k="advanced" />
+          </summary>
+          <div className="mt-4 flex flex-col gap-6">
+            <UnderstandingSettings draft={settings} onChange={onSave} />
+
+            <fieldset className="flex flex-col gap-3" disabled={settings.understandingMode === 'basic'}>
+              <legend className="mb-2 text-lg font-bold">Cloud AI (optional)</legend>
+              {PROVIDERS.map((p) => (
+                <label key={p.value} className="flex min-h-14 items-center gap-3 text-lg">
+                  <input
+                    type="radio"
+                    name="provider"
+                    value={p.value}
+                    checked={settings.llmProvider === p.value}
+                    onChange={() => (p.value === 'none' ? onSave({ llmProvider: 'none' }) : setPendingProvider(p.value))}
+                    className="size-6"
+                  />
+                  {p.title}
+                </label>
+              ))}
+            </fieldset>
+
+            {keyField && (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="api-key" className="flex items-center gap-2 text-lg font-bold">
+                  <KeyRound className="size-5" aria-hidden />
+                  API key
+                </label>
+                <input
+                  id="api-key"
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={settings[keyField]}
+                  onChange={(e) => onSave({ [keyField]: e.target.value })}
+                  aria-describedby="api-key-status"
+                  className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 font-mono text-base"
+                />
+                <p id="api-key-status" className="text-base">
+                  {keySet ? 'Key set hai / Key is set' : 'Key not set — offline parser use hoga / offline parser will be used'}
+                </p>
+                <p className="text-base">
+                  <Txt k="cloudDisclosure" vars={{ p: settings.llmProvider }} />
+                </p>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2">
+              <Button variant="secondary" block onClick={downloadBackup} disabled={pactCount === 0}>
+                <Txt k="backup" />
+              </Button>
+              <label className="flex flex-col gap-1 text-base font-semibold">
+                <Txt k="restore" />
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    try {
+                      const n = importBackup(JSON.parse(await file.text()))
+                      setRestoreMsg(t('restored', language, { n }))
+                      onRestored()
+                    } catch (error) {
+                      setRestoreMsg(error instanceof Error ? error.message : 'Restore failed')
+                    }
+                  }}
+                />
+              </label>
+              {restoreMsg && (
+                <p role="status" className="text-base">
+                  {restoreMsg}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor="delete-all" className="text-lg font-bold">
+                <Txt k="deleteAll" />
+              </label>
+              <p id="delete-all-help" className="text-base">
+                <Txt k="deleteAllConfirm" />
+              </p>
+              <input
+                id="delete-all"
+                value={deleteText}
+                onChange={(e) => setDeleteText(e.target.value)}
+                aria-describedby="delete-all-help"
+                autoComplete="off"
+                className="min-h-14 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg"
+              />
+              <Button
+                variant="danger"
+                disabled={deleteText.trim().toUpperCase() !== 'MITAO'}
+                onClick={() => {
+                  onClearAll()
+                  setDeleteText('')
+                }}
+              >
+                <Txt k="deleteAll" />
+              </Button>
+            </div>
+          </div>
+        </details>
+
+        <Button size="lg" block variant="secondary" onClick={onClose}>
+          <Txt k="close" />
         </Button>
       </div>
+
+      {pendingProvider && (
+        <ConfirmDialog
+          title={PROVIDERS.find((p) => p.value === pendingProvider)?.title ?? ''}
+          body={t('cloudDisclosure', language, { p: pendingProvider })}
+          confirmLabel="OK"
+          cancelLabel={t('cancel', language)}
+          onConfirm={() => {
+            onSave({ llmProvider: pendingProvider })
+            setPendingProvider(null)
+          }}
+          onCancel={() => setPendingProvider(null)}
+        />
+      )}
     </dialog>
   )
 }

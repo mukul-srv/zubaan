@@ -1,5 +1,6 @@
 import { formatRate, formatTimestamp, pendingText } from '../../i18n/format'
 import { bilingual, type LabelKey } from '../../i18n/labels'
+import { t } from '../../i18n/ui'
 import type { ConsentRecord, SealedPact } from '../../types/pact'
 
 const WIDTH = 1080
@@ -53,19 +54,39 @@ interface Row {
 }
 
 function consentLine(record: ConsentRecord, pact: SealedPact): string {
-  const how = record.method === 'voice' ? (pact.language === 'english' ? 'voice' : 'awaaz') : pact.language === 'english' ? 'tap' : 'button'
+  const how =
+    record.voice?.match === 'match'
+      ? t('byVoiceMatched', pact.language)
+      : record.method === 'voice'
+        ? t('byVoiceUnchecked', pact.language)
+        : t('byTapOld', pact.language)
   return `✓ Haan · ${how} · ${formatTimestamp(record.at, pact.language)}`
 }
 
+export interface CertificateOptions {
+  /** Practice runs are stamped PRACTICE instead of PAKKA. */
+  practice?: boolean
+  /** Pre-rendered QR image carrying the receipt check code. */
+  qr?: CanvasImageSource | null
+  /** Short human-readable check code printed under the QR. */
+  shortCode?: string
+}
+
+const QR_BLOCK = 340
+
 /** Draws the sealed audio-certificate onto a canvas sized for phones and print. */
-export function renderCertificate(pact: SealedPact): HTMLCanvasElement {
+export function renderCertificate(pact: SealedPact, options: CertificateOptions = {}): HTMLCanvasElement {
   const { contract, language } = pact
   const pending = pendingText(language)
   const rows: Row[] = [
     { key: 'trade', value: contract.trade, pending: false },
     { key: 'rate', value: formatRate(contract.rate_amount, contract.rate_unit, language) ?? pending, pending: false },
     { key: 'duration', value: contract.duration, pending: false },
-    { key: 'settlement', value: contract.settlement_day, pending: contract.settlement_day === pending || /baaki|बाकी|pending/i.test(contract.settlement_day) },
+    {
+      key: 'settlement',
+      value: contract.settlement_day ?? t('settlementLaterValue', language),
+      pending: contract.settlement_day === null || contract.settlement_day === pending || /baaki|बाकी|pending/i.test(contract.settlement_day),
+    },
     { key: 'perks', value: contract.perks.length ? contract.perks.join(' · ') : '—', pending: false },
     ...(pact.insights?.conditions.length
       ? [{ key: 'conditions' as const, value: pact.insights.conditions.join(' · '), pending: false }]
@@ -81,7 +102,7 @@ export function renderCertificate(pact: SealedPact): HTMLCanvasElement {
   const valueWidth = WIDTH - PAD * 2 - 80
   const rowLines = rows.map((r) => wrap(measure, r.value, valueWidth))
   const rowsHeight = rowLines.reduce((sum, lines) => sum + 40 + lines.length * 44 + 26, 0)
-  const height = 420 + rowsHeight + 260 + 200 + 230
+  const height = 420 + rowsHeight + 260 + 200 + 290 + (options.qr || options.shortCode ? QR_BLOCK : 0)
 
   const canvas = document.createElement('canvas')
   const scale = 1
@@ -192,10 +213,29 @@ export function renderCertificate(pact: SealedPact): HTMLCanvasElement {
 
   ctx.fillStyle = COLORS.muted
   ctx.font = `500 22px ${FONT}`
-  const footer =
-    language === 'english'
-      ? 'Digital record of a spoken agreement. Any change to the terms breaks the fingerprint.'
-      : 'Bole gaye samjhaute ka digital record. Shartein badalne par fingerprint mel nahi khayega.'
+  if (options.qr || options.shortCode) {
+    if (options.qr) ctx.drawImage(options.qr, PAD, y, 280, 280)
+    ctx.fillStyle = COLORS.ink
+    ctx.font = `700 28px ${FONT}`
+    ctx.fillText(t('receiptCode', language), PAD + 310, y + 60)
+    ctx.font = `600 34px ${MONO}`
+    if (options.shortCode) ctx.fillText(options.shortCode, PAD + 310, y + 110)
+    ctx.font = `500 22px ${FONT}`
+    for (const [i, line] of wrap(ctx, t('checkReceipt', language) + ' → Zubaan', WIDTH - PAD * 2 - 310).entries()) {
+      ctx.fillText(line, PAD + 310, y + 160 + i * 30)
+    }
+    y += QR_BLOCK
+  }
+
+  ctx.fillStyle = COLORS.ink
+  ctx.font = `700 24px ${FONT}`
+  for (const line of wrap(ctx, t('legalLine', language), WIDTH - PAD * 2)) {
+    ctx.fillText(line, PAD, y)
+    y += 32
+  }
+  ctx.fillStyle = COLORS.muted
+  ctx.font = `500 22px ${FONT}`
+  const footer = t('checkLimit', language)
   for (const line of wrap(ctx, footer, WIDTH - PAD * 2)) {
     ctx.fillText(line, PAD, y)
     y += 32
@@ -216,9 +256,9 @@ export function renderCertificate(pact: SealedPact): HTMLCanvasElement {
   ctx.fillStyle = COLORS.green
   ctx.textAlign = 'center'
   ctx.font = `800 44px ${FONT}`
-  ctx.fillText('PAKKA', 0, 4)
+  ctx.fillText(options.practice ? 'PRACTICE' : 'PAKKA', 0, 4)
   ctx.font = `700 22px ${FONT}`
-  ctx.fillText('पक्का · SEALED', 0, 40)
+  ctx.fillText(options.practice ? 'अभ्यास · NOT REAL' : 'पक्का · SAVED', 0, 40)
   ctx.restore()
 
   return canvas
@@ -230,8 +270,8 @@ export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   })
 }
 
-export async function downloadCertificate(pact: SealedPact): Promise<void> {
-  const blob = await canvasToBlob(renderCertificate(pact))
+export async function downloadCertificate(pact: SealedPact, options: CertificateOptions = {}): Promise<void> {
+  const blob = await canvasToBlob(renderCertificate(pact, options))
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

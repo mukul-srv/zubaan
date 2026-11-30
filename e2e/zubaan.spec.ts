@@ -1,104 +1,147 @@
 import { expect, test, type Page } from '@playwright/test'
+import { expectNoA11yViolations, seedSettings } from './support'
 
-async function runDemo(page: Page, preset: 'painting' | 'cook' | 'carpentry', buttonName: RegExp, draftTitle: string) {
-  await page.goto('/')
-  await page.selectOption('#preset', preset)
-  await page.getByRole('button', { name: buttonName }).click()
-  await expect(page.getByText('DEMO')).toBeVisible()
-  await expect(page.getByText(draftTitle).first()).toBeVisible({ timeout: 40_000 })
+async function practice(page: Page, scenario: RegExp) {
+  await page.getByRole('button', { name: 'Practice karein' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice karein' })).toBeVisible()
+  await page.getByRole('button', { name: scenario }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shartein jaanchiye' })).toBeVisible({ timeout: 40_000 })
 }
 
-test.describe('demo pipeline', () => {
-  test('painting: parse, read back, dual consent, seal, download and share', async ({ page, context }) => {
-    await runDemo(page, 'painting', /Demo chalayein/, 'Kaccha Chittha')
+test.describe('first run', () => {
+  test('welcome: language, how it works, microphone, then home', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Zubaan mein swagat hai' })).toBeVisible()
+    await expectNoA11yViolations(page)
+    await page.getByRole('radio', { name: 'English' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Zubaan' })).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'Get started' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'New agreement' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Start talking' })).toBeVisible()
+  })
+})
 
+test.describe('practice runs', () => {
+  test.beforeEach(async ({ page }) => {
+    await seedSettings(page)
+    await page.goto('/')
+  })
+
+  test('painting: check, practice yes from both, undo window, nothing saved', async ({ page }) => {
+    await expectNoA11yViolations(page)
+    await practice(page, /3-Din Painting/)
+    await expect(page.getByText(/Practice: yeh asli samjhauta nahi/)).toBeVisible()
     await expect(page.getByText('Toh baat pakki hui: 3 din ka Painting, 800 rupaye roz ka')).toBeVisible()
     const card = page.locator('article')
-    await expect(card).toContainText('₹800')
-    await expect(card).toContainText('roz ka')
-    await expect(card).toContainText('3 din')
-    await expect(card).toContainText('Shanivar')
-    await expect(card).toContainText('Chai-nashta')
-    await expect(card).toContainText('Ramesh')
-    await expect(card).toContainText('Sharma')
+    for (const text of ['₹800', 'roz ka', '3 din', 'Shanivar', 'Chai-nashta', 'Ramesh', 'Sharma']) await expect(card).toContainText(text)
+    await expectNoA11yViolations(page)
 
-    await page.getByRole('button', { name: /Karigar: Haan/ }).click()
-    await page.getByRole('button', { name: /Malik: Haan/ }).click()
+    await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Dono ki Haan' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: '0 / 2 ne Haan kaha' })).toBeVisible()
+    await page.getByRole('button', { name: 'Practice: Karigar ki Haan' }).click()
+    await expect(page.getByText('1 / 2 ne Haan kaha')).toBeVisible()
+    await page.getByRole('button', { name: 'Practice: Malik ki Haan' }).click()
 
-    await expect(page.getByText('Samjhauta Pakka')).toBeVisible()
-    await expect(page.getByText(/Verified, untampered/)).toBeVisible()
-    const pactId = (await page.locator('p.font-mono').first().textContent())?.trim() ?? ''
-    expect(pactId).toMatch(/^#ZBN-\d{4}-\d{4}$/)
-
-    const downloadPromise = page.waitForEvent('download')
-    await page.getByRole('button', { name: /Raseed download/ }).click()
-    const download = await downloadPromise
-    expect(download.suggestedFilename()).toBe(`Zubaan-${pactId.slice(1)}.png`)
-
-    await context.route('https://api.whatsapp.com/**', (route) => route.fulfill({ body: 'ok' }))
-    const popupPromise = context.waitForEvent('page')
-    await page.getByRole('button', { name: /WhatsApp par bhejein/ }).click()
-    const popup = await popupPromise
-    const text = new globalThis.URL(popup.url()).searchParams.get('text') ?? ''
-    expect(text).toContain(pactId.slice(1))
-    expect(text).toContain('₹800 roz ka')
-    await popup.close()
-
-    await page.getByRole('button', { name: /Naya samjhauta/ }).click()
-    await expect(page.getByText('Pichhle samjhaute')).toBeVisible()
-    await expect(page.getByText(pactId)).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Samjhauta pakka ho raha hai…' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ruko, wapas' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice poori' })).toBeVisible({ timeout: 10_000 })
+    await page.getByRole('button', { name: 'Shuru', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Haal ke samjhaute' })).toHaveCount(0)
   })
 
-  test('hindi carpentry: unspoken terms flagged, consent stays available', async ({ page }) => {
-    await page.goto('/')
-    await page.getByRole('radio', { name: 'हिंदी' }).click()
-    await page.selectOption('#preset', 'carpentry')
-    await page.getByRole('button', { name: /डेमो चलाएँ/ }).click()
-    await expect(page.getByText('कच्चा चिट्ठा').first()).toBeVisible({ timeout: 40_000 })
-
-    const card = page.locator('article')
-    await expect(card).toContainText('₹11,000')
-    await expect(card).toContainText('पूरे काम का')
-    await expect(card.getByText('आपसी सहमति बाकी')).toHaveCount(2)
-    await expect(page.getByRole('button', { name: /कारीगर: हाँ/ })).toBeEnabled()
+  test('undo during the seal window returns to consent with both cleared', async ({ page }) => {
+    await practice(page, /3-Din Painting/)
+    await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
+    await page.getByRole('button', { name: 'Practice: Karigar ki Haan' }).click()
+    await page.getByRole('button', { name: 'Practice: Malik ki Haan' }).click()
+    await page.getByRole('button', { name: 'Ruko, wapas' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Dono ki Haan' })).toBeVisible()
+    await expect(page.getByText('0 / 2 ne Haan kaha')).toBeVisible()
   })
 
-  test('editing a term after consent resets both consents', async ({ page }) => {
-    await runDemo(page, 'cook', /Demo chalayein/, 'Kaccha Chittha')
-    await page.getByRole('button', { name: /Karigar: Haan/ }).click()
-    await expect(page.getByRole('button', { name: /Karigar: Haan/ })).toBeDisabled()
-
-    await page.getByRole('button', { name: /Mazdoori \/ Wage/ }).click()
-    await page.locator('#field-rate').fill('6000')
-    await page.locator('#field-rate').press('Enter')
-
-    await expect(page.locator('article')).toContainText('₹6,000')
-    await expect(page.getByRole('button', { name: /Karigar: Haan/ })).toBeEnabled()
+  test('hindi carpentry: undecided payment day blocks agreeing until "decide later"', async ({ page }) => {
+    await page.getByRole('button', { name: /Bhasha/ }).click()
+    await page.getByRole('radio', { name: /हिंदी/ }).click()
+    await page.getByRole('button', { name: 'अभ्यास करें' }).click()
+    await page.getByRole('button', { name: /बढ़ई फिटिंग/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'शर्तें जाँचिए' })).toBeVisible({ timeout: 40_000 })
+    await expect(page.locator('article')).toContainText('₹11,000')
+    const proceed = page.getByRole('button', { name: 'सब सही है — आगे' })
+    await expect(proceed).toBeDisabled()
+    await expect(page.getByText(/पहले बाकी शर्तें भरें/)).toBeVisible()
+    await page.getByRole('button', { name: /बाद में तय करेंगे/ }).click()
+    await expect(proceed).toBeEnabled()
   })
 
-  test('wage editor rejects an empty amount', async ({ page }) => {
-    await runDemo(page, 'painting', /Demo chalayein/, 'Kaccha Chittha')
-    await page.getByRole('button', { name: /Mazdoori \/ Wage/ }).click()
+  test('editing the wage updates the terms; an empty wage cannot be saved', async ({ page }) => {
+    await practice(page, /Mahine ka Cook/)
+    await page.getByRole('button', { name: /^Mazdoori.*Badlein$/ }).click()
     await page.locator('#field-rate').fill('')
     await expect(page.getByRole('button', { name: 'Save / Save karein' })).toBeDisabled()
-    await page.getByRole('button', { name: 'Cancel / Radd karein' }).click()
-    await expect(page.getByRole('button', { name: /Karigar: Haan/ })).toBeEnabled()
+    await page.locator('#field-rate').fill('6000')
+    await page.locator('#field-rate').press('Enter')
+    await expect(page.locator('article')).toContainText('₹6,000')
+  })
+
+  test('back button during Check asks before discarding', async ({ page }) => {
+    await practice(page, /3-Din Painting/)
+    await page.goBack()
+    await expect(page.getByRole('dialog', { name: 'Yeh samjhauta mitaa dein?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Nahi, rakhein' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Shartein jaanchiye' })).toBeVisible()
   })
 })
 
-test.describe('microphone guardrails', () => {
-  test('no microphone available falls back to Demo Preset Mode', async ({ page }) => {
+test.describe('settings and guardrails', () => {
+  test.beforeEach(async ({ page }) => {
+    await seedSettings(page)
+  })
+
+  test('a blocked microphone explains how to fix it', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: /Record conversation/ }).click()
-    const alert = page.getByRole('alert').first()
-    await expect(alert).toContainText(/Demo Preset Mode|Demo mode/)
-    await expect(page.getByRole('button', { name: /Demo chalayein/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Baat shuru karein' }).click()
+    await expect(page.getByRole('alert').first()).toContainText(/Mic band hai|awaaz-pehchaan nahi|Mic shuru nahi hua/, { timeout: 20_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Naya samjhauta' })).toBeVisible()
   })
-})
 
-test('settings: live AI without a key reports "key not set"', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByText('Groq · Llama 3.3 70B').click()
-  await expect(page.getByText(/Key not set — offline parser/)).toBeVisible()
+  test('cloud AI needs an explicit disclosure before it is turned on', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByText('Advanced / Technical').click()
+    await page.getByRole('radio', { name: 'Groq · Llama 3.3 70B' }).click()
+    await expect(page.getByRole('dialog', { name: 'Groq · Llama 3.3 70B' })).toContainText('groq')
+    await page.getByRole('button', { name: 'OK' }).click()
+    await expect(page.getByText(/Key not set — offline parser/)).toBeVisible()
+    await page.getByRole('button', { name: 'Band karein' }).last().click()
+    await expect(page.getByText(/Likhawat samajhne ke liye groq ko bheji jaati hai/)).toBeVisible()
+  })
+
+  test('app lock hides everything until the PIN is entered', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByLabel('4 ank ka PIN').fill('1234')
+    await page.getByRole('button', { name: 'PIN lagaayein' }).click()
+    await expect(page.getByText('PIN laga hai')).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Zubaan band hai' })).toBeVisible()
+    await page.getByLabel('4 ank ka PIN').fill('9999')
+    await page.getByRole('button', { name: 'Kholein' }).click()
+    await expect(page.getByRole('alert')).toContainText('PIN galat hai')
+    await page.getByLabel('4 ank ka PIN').fill('1234')
+    await page.getByRole('button', { name: 'Kholein' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Naya samjhauta' })).toBeVisible()
+  })
+
+  test('check a receipt rejects text without a code', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Raseed jaanchein' }).click()
+    await page.getByLabel('Raseed ka message ya code').fill('hello')
+    await page.getByRole('button', { name: 'Jaanchein' }).click()
+    await expect(page.getByRole('heading', { name: /Zubaan ka jaanch code nahi mila/ })).toBeVisible()
+    await expectNoA11yViolations(page)
+  })
 })

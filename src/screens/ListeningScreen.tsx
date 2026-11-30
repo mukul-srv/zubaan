@@ -1,13 +1,14 @@
 import { CheckCircle2, Mic, MicOff, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Bi } from '../components/Bi'
 import { Button } from '../components/Button'
 import { ListeningPill } from '../components/ListeningPill'
+import { ConfirmDialog, ScreenHeading, Steps, Txt, usePrefs } from '../components/ui'
 import { Waveform } from '../components/Waveform'
 import { useLiveCapture } from '../hooks/useLiveCapture'
 import { useSessionKeepAlive } from '../hooks/useSessionKeepAlive'
 import { label } from '../i18n/labels'
 import { localize, type Localized } from '../i18n/languages'
+import { t } from '../i18n/ui'
 import type { MicFailure } from '../machine/pactMachine'
 import type { CaptureResult, CaptureSource, Language } from '../types/pact'
 
@@ -16,6 +17,7 @@ interface ListeningScreenProps {
   presetTranscript: string | null
   language: Language
   speechRate: number
+  keepAudio: boolean
   onFinish: (capture: CaptureResult) => void
   onCancel: () => void
   onMicFailure: (kind: MicFailure) => void
@@ -27,9 +29,18 @@ const KEEPALIVE_TEXT: Localized<{ title: string; body: string }> = {
   english: { title: 'Zubaan is listening', body: 'Recording the conversation. Open the app to stop.' },
 }
 
-export function ListeningScreen({ source, presetTranscript, language, speechRate, onFinish, onCancel, onMicFailure }: ListeningScreenProps) {
+/** Discarding a recording longer than this asks for confirmation first. */
+const CONFIRM_DISCARD_AFTER_MS = 10000
+/** Loud audio with no new words for this long suggests a noisy place. */
+const NOISE_WINDOW_MS = 5000
+const NOISE_LEVEL = 0.35
+
+export function ListeningScreen({ source, presetTranscript, language, speechRate, keepAudio, onFinish, onCancel, onMicFailure }: ListeningScreenProps) {
+  const { announce } = usePrefs()
   const [finishing, setFinishing] = useState(false)
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [noisy, setNoisy] = useState(false)
   const finishingRef = useRef(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
   const isDemo = source === 'demo'
@@ -46,6 +57,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
     presetTranscript,
     language,
     speechRate,
+    keepAudio,
     onMicFailure,
     onDemoComplete: () => void complete(),
     onConversationEnd: () => void complete(),
@@ -54,9 +66,38 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
   useSessionKeepAlive(!isDemo && !finishing, localize(KEEPALIVE_TEXT, language))
 
   useEffect(() => {
+    announce(t('listeningTitle', language))
+  }, [announce, language])
+
+  useEffect(() => {
     const box = transcriptRef.current
     if (box) box.scrollTop = box.scrollHeight
   }, [live.finalText, live.interim, expanded])
+
+  // Noise hint: loud input for a while without any new recognised words.
+  const wordsRef = useRef({ text: '', at: 0, loud: 0 })
+  useEffect(() => {
+    if (isDemo || !live.readLevel) return
+    const read = live.readLevel
+    const timer = setInterval(() => {
+      const now = performance.now()
+      const text = `${live.finalText} ${live.interim}`
+      const w = wordsRef.current
+      if (text !== w.text) {
+        wordsRef.current = { text, at: now, loud: 0 }
+        setNoisy(false)
+        return
+      }
+      w.loud = read() > NOISE_LEVEL ? w.loud + 250 : Math.max(0, w.loud - 250)
+      setNoisy(now - w.at > NOISE_WINDOW_MS && w.loud > NOISE_WINDOW_MS * 0.6)
+    }, 250)
+    return () => clearInterval(timer)
+  }, [isDemo, live.readLevel, live.finalText, live.interim])
+
+  const requestCancel = () => {
+    if (!isDemo && live.elapsedMs > CONFIRM_DISCARD_AFTER_MS) setConfirming(true)
+    else onCancel()
+  }
 
   const empty = !live.finalText && !live.interim
   const words = `${live.finalText} ${live.interim}`.trim().split(/\s+/)
@@ -66,58 +107,57 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
 
   return (
     <div className="flex flex-col gap-5 pb-36">
-      <section className="flex flex-col items-center gap-4 pt-2 text-center">
-        <div className="relative grid size-28 place-items-center">
-          {active && <span className="pulse-ring absolute inset-0 rounded-full bg-amber-400/30" aria-hidden />}
-          <span className={`relative grid size-24 place-items-center rounded-full ${active ? 'bg-amber-400 text-slate-900' : 'bg-slate-700 text-slate-300'}`}>
-            {live.silenced ? <MicOff className="size-11" aria-hidden /> : <Mic className="size-11" aria-hidden />}
-          </span>
-        </div>
-        <p className="text-xl font-bold text-amber-300">{live.silenced ? <Bi k="noSpeech" /> : <Bi k="listening" />}</p>
-        <p className="max-w-sm text-base text-slate-300">{label('handsFree', language)}</p>
-        <div className="w-full rounded-3xl border-2 border-slate-800 bg-slate-950/60 px-4 py-2">
+      <Steps current={1} />
+      <section className="flex flex-col items-center gap-4 text-center">
+        <span className="grid size-24 place-items-center rounded-full bg-amber-400 text-slate-900" aria-hidden>
+          {live.silenced ? <MicOff className="size-11" /> : <Mic className="size-11" />}
+        </span>
+        <ScreenHeading>{live.silenced ? label('noSpeech', language) : <Txt k="listeningTitle" />}</ScreenHeading>
+        <p className="max-w-sm text-lg">{label('handsFree', language)}</p>
+        <div className="w-full px-4 py-2">
           <Waveform readLevel={live.readLevel} active={active} bars={40} className="h-20 w-full" />
         </div>
       </section>
 
+      {noisy && !live.silenced && (
+        <p role="alert" className="text-lg font-semibold">
+          <Txt k="noiseWarning" />
+        </p>
+      )}
+
       {live.silenced && (
-        <div role="alert" className="flex flex-col gap-3 rounded-2xl border-2 border-amber-400 bg-amber-950/70 p-4">
-          <p className="flex items-center gap-2 text-lg font-bold text-amber-100">
-            <MicOff className="size-6" aria-hidden />
-            Koi aawaz nahi suni gayi. Dobara bolein.
+        <div role="alert" className="flex flex-col gap-3">
+          <p className="text-lg font-bold">
+            <Txt k="noSpeechBody" />
           </p>
-          <p className="text-base text-amber-100/80">No speech was heard for 10 seconds. Move closer to the phone and speak again.</p>
-          <Button variant="primary" onClick={live.resume} icon={<RotateCcw className="size-5" />}>
-            <Bi k="resume" />
+          <Button variant="primary" onClick={live.resume} icon={<RotateCcw className="size-5" aria-hidden />}>
+            {label('resume', language)}
           </Button>
         </div>
       )}
 
-      {expanded && (
-        <section aria-labelledby="transcript-heading">
-          <h2 id="transcript-heading" className="mb-2 text-base font-bold text-slate-300">
-            <Bi k="liveTranscript" />
-          </h2>
-          <div
-            ref={transcriptRef}
-            aria-live="polite"
-            className="max-h-64 min-h-32 overflow-y-auto rounded-2xl border-2 border-slate-700 bg-slate-800/70 p-4 text-lg leading-relaxed"
-          >
-            {empty ? (
-              <span className="text-slate-500">{label('speakPlaceholder', language)}</span>
-            ) : (
-              <>
-                <span className="text-slate-50">{live.finalText}</span> <span className="text-slate-400 italic">{live.interim}</span>
-              </>
-            )}
-          </div>
-          {isDemo && live.demoDone && (
-            <p className="mt-2 flex items-center gap-2 text-base text-emerald-300">
-              <CheckCircle2 className="size-5" aria-hidden /> Demo baatcheet poori / Demo conversation complete
-            </p>
+      <section aria-labelledby="transcript-heading" className="flex flex-col gap-2">
+        <h2 id="transcript-heading" className="text-base font-bold">
+          {label('liveTranscript', language)}
+        </h2>
+        <div ref={transcriptRef} className={`${expanded ? 'max-h-64' : 'max-h-24'} min-h-16 overflow-y-auto p-2 text-lg leading-relaxed`}>
+          {empty ? (
+            <span>{label('speakPlaceholder', language)}</span>
+          ) : (
+            <>
+              <span>{live.finalText}</span> <span className="italic">{live.interim}</span>
+            </>
           )}
-        </section>
-      )}
+        </div>
+        <Button variant="ghost" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded}>
+          <Txt k={expanded ? 'hideWords' : 'showWords'} />
+        </Button>
+        {isDemo && live.demoDone && (
+          <p className="flex items-center gap-2 text-base">
+            <CheckCircle2 className="size-5" aria-hidden /> Demo ✓
+          </p>
+        )}
+      </section>
 
       <ListeningPill
         badge={badge}
@@ -131,8 +171,19 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
         onToggleExpanded={() => setExpanded((e) => !e)}
         onKeepListening={live.keepListening}
         onFinish={() => void complete()}
-        onCancel={onCancel}
+        onCancel={requestCancel}
       />
+
+      {confirming && (
+        <ConfirmDialog
+          title={t('discardTitle', language)}
+          body={t('discardBody', language)}
+          confirmLabel={t('discardYes', language)}
+          cancelLabel={t('discardNo', language)}
+          onConfirm={onCancel}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
     </div>
   )
 }

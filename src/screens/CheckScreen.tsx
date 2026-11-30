@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button } from '../components/Button'
+import { DraftPactCard } from '../components/DraftPactCard'
+import { InsightsPanel } from '../components/InsightsPanel'
+import { ConfirmDialog, ScreenHeading, Steps, Txt, usePrefs } from '../components/ui'
+import { buildReadbackWithUnclear, fieldLabel, formatRate } from '../i18n/format'
+import { synthesisLang } from '../i18n/languages'
+import { useLanguage } from '../i18n/LanguageContext'
+import { t } from '../i18n/ui'
+import { isFieldMissing, missingMandatory, readyToAgree, settlementDecided, type FieldEdit, type ReviewData } from '../machine/pactMachine'
+import { cancelSpeech, isSynthesisSupported, speak } from '../services/speech/synthesis'
+import { getRecording } from '../services/storage/audioStore'
+import type { DraftField, PactContract, PactDraft } from '../types/pact'
+
+interface CheckScreenProps {
+  review: ReviewData
+  onEdit: (edit: FieldEdit) => void
+  onSettlementLater: (on: boolean) => void
+  onProceed: () => void
+  onDiscard: () => void
+}
+
+const DIFF_FIELDS: DraftField[] = ['trade', 'rate_amount', 'duration', 'settlement_day', 'perks', 'worker_name', 'employer_name']
+
+function show(field: DraftField, value: PactDraft | PactContract, language: Parameters<typeof formatRate>[2]): string {
+  if (field === 'rate_amount') return formatRate(value.rate_amount, value.rate_unit, language) ?? '—'
+  const v = value[field]
+  return Array.isArray(v) ? v.join(', ') || '—' : v === null || v === undefined || v === '' ? '—' : String(v)
+}
+
+/** Step 2a: hear what was understood and fix it. Agreeing happens on the next screen. */
+export function CheckScreen({ review, onEdit, onSettlementLater, onProceed, onDiscard }: CheckScreenProps) {
+  const language = useLanguage()
+  const { speechRate } = usePrefs()
+  const { draft, insights, engine, tier, settlementLater, capture, renewOf, source } = review
+  const [speaking, setSpeaking] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+
+  const readback = buildReadbackWithUnclear(draft, language, insights.unclear)
+  const latest = useRef(readback)
+  useEffect(() => {
+    latest.current = readback
+  })
+
+  const readAloud = useCallback(
+    async (rate: number) => {
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
+      setSpeaking(true)
+      await speak(latest.current, { lang: synthesisLang(language), rate, signal: controller.signal })
+      if (!controller.signal.aborted) setSpeaking(false)
+    },
+    [language],
+  )
+
+  useEffect(() => {
+    void readAloud(speechRate)
+    return () => {
+      abortRef.current?.abort()
+      cancelSpeech()
+    }
+  }, [readAloud, speechRate])
+
+  useEffect(() => {
+    let url: string | null = null
+    if (capture.recordingId) {
+      void getRecording(capture.recordingId).then((blob) => {
+        if (blob) {
+          url = URL.createObjectURL(blob)
+          setAudioUrl(url)
+        }
+      })
+    }
+    return () => {
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [capture.recordingId])
+
+  const missing = missingMandatory(draft)
+  const needsSettlement = !settlementDecided(draft, settlementLater)
+  const ready = readyToAgree(draft, settlementLater)
+  const blockers = [...missing.map((f) => fieldLabel(f, language)), ...(needsSettlement ? [fieldLabel('settlement_day', language)] : [])]
+  const namesMissing = isFieldMissing(draft, 'worker_name') || isFieldMissing(draft, 'employer_name')
+  const diffs = renewOf ? DIFF_FIELDS.filter((f) => show(f, renewOf.contract, language) !== show(f, draft, language)) : []
+
+  return (
+    <div className="flex flex-col gap-5 pb-40">
+      <Steps current={2} />
+      <ScreenHeading>
+        <Txt k="checkTitle" />
+      </ScreenHeading>
+      {source === 'demo' && (
+        <p className="text-base font-semibold">
+          <Txt k="practiceBanner" />
+        </p>
+      )}
+      <p className="text-lg">
+        <Txt k="checkHint" />
+      </p>
+
+      <section aria-labelledby="readback-heading" className="flex flex-col gap-3">
+        <h2 id="readback-heading" className="sr-only">
+          <Txt k="hear" />
+        </h2>
+        <p className="text-xl leading-relaxed font-semibold">{readback}</p>
+        {isSynthesisSupported() && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => void readAloud(speechRate)} disabled={speaking}>
+              <Txt k="hearAgain" />
+            </Button>
+            <Button variant="secondary" onClick={() => void readAloud(Math.max(0.6, speechRate - 0.3))} disabled={speaking}>
+              <Txt k="hearSlow" />
+            </Button>
+          </div>
+        )}
+      </section>
+
+      {renewOf && (
+        <section aria-labelledby="diff-heading">
+          <h2 id="diff-heading" className="text-lg font-bold">
+            <Txt k="renewDiff" vars={{ id: renewOf.id }} />
+          </h2>
+          <ul className="flex flex-col gap-1">
+            {diffs.length === 0 ? (
+              <li>—</li>
+            ) : (
+              diffs.map((f) => (
+                <li key={f} className="text-lg">
+                  {fieldLabel(f, language)}: {show(f, renewOf.contract, language)} → <strong>{show(f, draft, language)}</strong>
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
+      )}
+
+      <InsightsPanel engine={engine} tier={tier} insights={insights} />
+
+      <DraftPactCard draft={draft} onEdit={onEdit} />
+
+      {(needsSettlement || settlementLater) && (
+        <Button variant="secondary" block aria-pressed={settlementLater} onClick={() => onSettlementLater(!settlementLater)}>
+          {settlementLater ? '✓ ' : ''}
+          <Txt k="settlementLater" />
+        </Button>
+      )}
+
+      {namesMissing && (
+        <p role="note" className="text-base">
+          <Txt k="noNameWarning" />
+        </p>
+      )}
+
+      <details>
+        <summary className="min-h-12 cursor-pointer text-lg font-semibold">
+          <Txt k="fullConversation" />
+        </summary>
+        <p className="mt-3 text-base leading-relaxed whitespace-pre-wrap">{draft.raw_transcript || '—'}</p>
+        {audioUrl && (
+          <audio controls src={audioUrl} className="mt-3 w-full">
+            <track kind="captions" />
+          </audio>
+        )}
+      </details>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-lg flex-col gap-2 bg-slate-900 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {!ready && (
+          <p id="why-locked" className="text-base font-semibold">
+            <Txt k="whyLocked" vars={{ f: blockers.join(', ') }} />
+          </p>
+        )}
+        <Button size="lg" block disabled={!ready} aria-describedby={ready ? undefined : 'why-locked'} onClick={onProceed}>
+          <Txt k="allCorrect" />
+        </Button>
+        <Button variant="ghost" block onClick={() => setConfirmDiscard(true)}>
+          <Txt k="discard" />
+        </Button>
+      </div>
+
+      {confirmDiscard && (
+        <ConfirmDialog
+          title={t('discardTitle', language)}
+          body={t('discardBody', language)}
+          confirmLabel={t('discardYes', language)}
+          cancelLabel={t('discardNo', language)}
+          onConfirm={onDiscard}
+          onCancel={() => setConfirmDiscard(false)}
+        />
+      )}
+    </div>
+  )
+}
