@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { SUNNU_STATES, sunnuInner, type SunnuState } from './sunnuArt'
+import { useSunnuShared } from './sunnuStore'
 import ZubaanRig, { type Rig } from './zubaanRig'
 
 export type SunnuSlot = 'header' | 'hero' | 'corner'
@@ -64,56 +65,9 @@ export function Sunnu({ slot, state, readLevel = null, className = '' }: SunnuPr
   return <svg ref={svgRef} viewBox="0 0 400 400" aria-hidden focusable="false" className={`block overflow-visible ${SLOT_CLASS[slot]} ${className}`} />
 }
 
-/* ---- the one Sunnu per screen: screens say what he is doing, the slot shows it ---- */
-
-interface Shared {
-  state: SunnuState
-  readLevel: (() => number) | null
-  /** A hero screen draws him large itself, so the header slot stands down. */
-  hero: boolean
-}
-let shared: Shared = { state: 'idle', readLevel: null, hero: false }
-let concern = false
-const listeners = new Set<() => void>()
-function publish(next: Partial<Shared>) {
-  shared = { ...shared, ...next }
-  listeners.forEach((l) => l())
-}
-function subscribe(l: () => void) {
-  listeners.add(l)
-  return () => {
-    listeners.delete(l)
-  }
-}
-const snapshot = () => shared
-const concernSnapshot = () => concern
-
-/** A screen declares what Sunnu is doing while it is shown; leaving puts him back to idle. */
-export function useSunnuState(state: SunnuState, opts: { readLevel?: (() => number) | null; hero?: boolean } = {}) {
-  const { readLevel = null, hero = false } = opts
-  useLayoutEffect(() => {
-    publish({ state, readLevel, hero })
-  }, [state, readLevel, hero])
-  useLayoutEffect(
-    () => () => {
-      publish({ state: 'idle', readLevel: null, hero: false })
-    },
-    [],
-  )
-}
-
-/** The app raises this for errors and no-mic: whatever the screen says, he looks worried. */
-export function useSunnuConcern(on: boolean) {
-  useLayoutEffect(() => {
-    concern = on
-    listeners.forEach((l) => l())
-  }, [on])
-}
-
 /** Sunnu wired to the shared state: header slot in the app bar, hero slot inside a hero screen. */
 export function SunnuLive({ slot }: { slot: SunnuSlot }) {
-  const s = useSyncExternalStore(subscribe, snapshot)
-  const worried = useSyncExternalStore(subscribe, concernSnapshot)
+  const s = useSunnuShared()
   if (slot === 'header' && s.hero) return null
-  return <Sunnu slot={slot} state={worried ? 'concern' : s.state} readLevel={s.readLevel} />
+  return <Sunnu slot={slot} state={s.worried ? 'concern' : s.state} readLevel={s.readLevel} />
 }
