@@ -165,10 +165,10 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
         </Button>
       </div>
 
-      <article className="paper-page flex flex-col gap-5 bg-white p-5 text-[15px] leading-snug text-[#14163f] shadow-[0_0_0_2px_#cbc4b0]" aria-label={t('paperTitle', language)}>
-        <header className="flex items-start justify-between gap-4 border-b-[3px] border-[#2b2f7a] pb-3">
+      <article className="paper-page flex flex-col gap-5 bg-white p-5 text-[15px] leading-snug text-[#1e1712] shadow-[0_0_0_2px_#d2c4a6]" aria-label={t('paperTitle', language)}>
+        <header className="flex items-start justify-between gap-4 border-b-[3px] border-[#7a1f1a] pb-3">
           <div>
-            <p className="text-sm font-black tracking-[0.2em] text-[#2b2f7a]">ZUBAAN · ज़ुबान</p>
+            <p className="text-sm font-black tracking-[0.2em] text-[#7a1f1a]">ZUBAAN · ज़ुबान</p>
             <h1 className="text-2xl font-black">
               <Both k="paperTitle" />
             </h1>
@@ -187,13 +187,13 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
         {sample && <p className="border-2 border-[#b3261e] p-2 text-center font-black tracking-widest text-[#b3261e]">{t('sampleTag', language)}</p>}
 
         <section>
-          <h2 className="mb-2 border-b border-[#9ea1cf] text-lg font-black">
+          <h2 className="mb-2 border-b border-[#b8a98a] text-lg font-black">
             <Both k="paperTerms" />
           </h2>
           <table className="w-full border-collapse">
             <tbody>
               {terms.map(([field, value]) => (
-                <tr key={field} className="border-b border-dashed border-[#cbc4b0] align-top">
+                <tr key={field} className="border-b border-dashed border-[#d2c4a6] align-top">
                   <th scope="row" className="w-2/5 py-1 pr-3 text-left font-bold">
                     {fieldLabel(field, language)}
                     {language !== 'english' && <span className="block text-[0.8em] font-normal opacity-80">{fieldLabel(field, 'english')}</span>}
@@ -213,7 +213,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
         </section>
 
         <section>
-          <h2 className="mb-2 border-b border-[#9ea1cf] text-lg font-black">
+          <h2 className="mb-2 border-b border-[#b8a98a] text-lg font-black">
             <Both k="paperConsent" />
           </h2>
           <ul className="flex flex-col gap-1">
@@ -229,7 +229,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
         </section>
 
         <section>
-          <h2 className="mb-2 border-b border-[#9ea1cf] text-lg font-black">
+          <h2 className="mb-2 border-b border-[#b8a98a] text-lg font-black">
             <Both k="paperAccount" />
           </h2>
           {chain.length === 0 ? (
@@ -238,7 +238,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
             <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[14px]">
               <thead>
-                <tr className="border-b-2 border-[#2b2f7a] text-left">
+                <tr className="border-b-2 border-[#7a1f1a] text-left">
                   <th className="py-1 pr-2">#</th>
                   <th className="py-1 pr-2">{t('paperDate', language)}</th>
                   <th className="py-1 pr-2">{t('paperEntry', language)}</th>
@@ -247,7 +247,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
               </thead>
               <tbody>
                 {chain.map((row) => (
-                  <tr key={row.id} className={`border-b border-dashed border-[#cbc4b0] align-top ${h.voided.has(row.id) ? 'line-through opacity-60' : ''}`}>
+                  <tr key={row.id} className={`border-b border-dashed border-[#d2c4a6] align-top ${h.voided.has(row.id) ? 'line-through opacity-60' : ''}`}>
                     <td className="py-1 pr-2 font-mono">{row.seq}</td>
                     <td className="py-1 pr-2 whitespace-nowrap">{onDay(row.day, language)}</td>
                     <td className="py-1 pr-2" dir="auto">
@@ -260,7 +260,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
             </table>
             </div>
           )}
-          <div className="mt-3 flex flex-col gap-0.5 border-t-2 border-[#2b2f7a] pt-2">
+          <div className="mt-3 flex flex-col gap-0.5 border-t-2 border-[#7a1f1a] pt-2">
             <p>
               {unit === 'fixed_job'
                 ? t('earnedJobLine', language, { share: progressText(h, language) ?? '', amount: formatRupees(h.earned) })
@@ -275,7 +275,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
         </section>
 
         {h.balance > 0 && (
-          <section className="border-[3px] border-[#2b2f7a] p-3">
+          <section className="border-[3px] border-[#7a1f1a] p-3">
             <h2 className="text-lg font-black">
               <Both k="paperDispute" />
             </h2>
@@ -298,7 +298,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
         <section className="grid grid-cols-2 gap-6 pt-2" aria-label={t('paperSign', language)}>
           {(['worker', 'employer'] as const).map((p) => (
             <div key={p} className="flex flex-col gap-1">
-              <div className="h-14 border-b-2 border-[#2b2f7a]" aria-hidden />
+              <div className="h-14 border-b-2 border-[#7a1f1a]" aria-hidden />
               <p className="text-[13px] font-bold">
                 {label(p, language)}: {partyName(pact, p, language)}
               </p>
@@ -308,7 +308,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
         </section>
 
         <section className="text-[12px]">
-          <h2 className="mb-1 border-b border-[#9ea1cf] text-base font-black">
+          <h2 className="mb-1 border-b border-[#b8a98a] text-base font-black">
             <Both k="paperProof" />
           </h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -344,7 +344,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
         </section>
 
         <section className="text-[12px]">
-          <h2 className="mb-1 border-b border-[#9ea1cf] text-base font-black">
+          <h2 className="mb-1 border-b border-[#b8a98a] text-base font-black">
             <Both k="custodyTitle" />
           </h2>
           {custody.length === 0 ? (
@@ -372,7 +372,7 @@ export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPr
           )}
         </section>
 
-        <footer className="border-t border-[#9ea1cf] pt-2 text-[12px]">
+        <footer className="border-t border-[#b8a98a] pt-2 text-[12px]">
           <p dir="auto">{t('paperDisclaimer', language)}</p>
           {language !== 'english' && <p className="mt-1 opacity-80">{t('paperDisclaimer', 'english')}</p>}
           <p className="mt-1">{t('paperPrinted', language, { date: formatTimestamp(new Date().toISOString(), language) })}</p>

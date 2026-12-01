@@ -10,6 +10,7 @@ import { synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { loadLocale } from '../i18n/locales'
 import { t, type UiKey } from '../i18n/ui'
+import { SunnuLive, useSunnuState } from '../mascot/Sunnu'
 import { PENDING_TERM } from '../machine/pactMachine'
 import { renderCertificate, type CertificateOptions } from '../services/certificate/render'
 import { verifyPact, type VerifyResult } from '../services/certificate/seal'
@@ -69,6 +70,21 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
   const certificateUrl = useMemo(() => renderCertificate(pact, options).toDataURL('image/png'), [pact, options])
   const audioUrl = useMemo(() => (recording ? URL.createObjectURL(recording) : null), [recording])
   const { contract } = pact
+
+  // Sealed, once: Sunnu fills the top for a moment, then folds away and goes back to the bar.
+  const [phase, setPhase] = useState<'show' | 'collapse' | 'gone'>(fresh ? 'show' : 'gone')
+  useEffect(() => {
+    if (phase === 'gone') return
+    const timer = setTimeout(() => setPhase(phase === 'show' ? 'collapse' : 'gone'), phase === 'show' ? 2800 : 500)
+    return () => clearTimeout(timer)
+  }, [phase])
+  useSunnuState(phase === 'gone' ? 'idle' : 'sealed', { hero: phase !== 'gone' })
+  const celebration =
+    phase !== 'gone' ? (
+      <div aria-hidden className={`overflow-hidden transition-[max-height,opacity] duration-500 motion-reduce:transition-none ${phase === 'show' ? 'max-h-[40dvh]' : 'max-h-0 opacity-0'}`}>
+        <SunnuLive slot="hero" />
+      </div>
+    ) : null
 
   useEffect(() => {
     let cancelled = false
@@ -167,13 +183,14 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
     return (
       <div className="flex flex-col gap-5">
         <Steps current={3} />
+        {celebration}
         <ScreenHeading>
           <Txt k="practiceDoneTitle" />
         </ScreenHeading>
         <p className="text-lg">
           <Txt k="practiceDoneBody" />
         </p>
-        <img src={certificateUrl} alt="" className="w-full" />
+        <img src={certificateUrl} alt="" className="w-full rounded-xl border-2 border-slate-50" />
         <Button size="lg" block onClick={onStartReal}>
           <Txt k="startReal" />
         </Button>
@@ -193,8 +210,8 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
           {terms.map(([field, value]) => (
             <div key={field} className="flex flex-wrap items-center gap-2">
               <TermIcon field={field} trade={contract.trade} />
-              <dt className="inline font-semibold">{fieldLabel(field, language)}: </dt>
-              <dd className="inline">{value}</dd>
+              <dt className="inline font-semibold text-slate-400">{fieldLabel(field, language)}: </dt>
+              <dd className="inline font-extrabold">{value}</dd>
             </div>
           ))}
         </dl>
@@ -209,6 +226,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
   return (
     <div className="flex flex-col gap-6">
       {fresh && <Steps current={3} />}
+      {celebration}
       <ScreenHeading>
         {fresh ? <Txt k="doneTitle" /> : <Txt k="receiptTitle" vars={{ id: pact.id }} />}
         {fresh && <span className="block font-mono font-medium tracking-wide">#{pact.id}</span>}
@@ -227,11 +245,14 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
       )}
 
       {verify && (
-        <p role="status" className="text-lg font-semibold">
+        <p role="status" className={`text-lg font-extrabold ${verify === 'valid' ? 'text-emerald-700' : ''}`}>
           {verify === 'valid' ? '✓ ' : '⚠ '}
           <Txt k={VERIFY_KEYS[verify]} />
         </p>
       )}
+
+      {/* The ticket: the signed receipt, slid out of Sunnu. */}
+      {fresh && <img src={certificateUrl} alt="" className="ticket-out w-full rounded-xl border-2 border-slate-50 shadow-[0_4px_0_#1e1712]" />}
 
       {!fresh && termsSection}
 
@@ -258,7 +279,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
             }}
             aria-describedby="copy-phone-help"
             aria-invalid={phoneError}
-            className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-lg"
+            className="min-h-14 rounded-xl border-2 border-slate-50 bg-slate-950 px-4 text-lg"
           />
           <p id="copy-phone-help" className="text-base">
             {phoneError ? <Txt k="phoneInvalid" /> : <Txt k="phoneHelp" />}
@@ -340,7 +361,7 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
         </Button>
       </div>
 
-      <img src={certificateUrl} alt="" className="w-full" />
+      {!fresh && <img src={certificateUrl} alt="" className="w-full rounded-xl border-2 border-slate-50" />}
 
       {!!pact.history?.length && (
         <details>

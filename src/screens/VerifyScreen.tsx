@@ -9,6 +9,7 @@ import { canScanQr, checkReceipt, checkStatement, hasStatementCode, scanQrFromIm
 import { computeHisaab } from '../services/ledger/derive'
 import { balanceText, dayText, entryText } from '../services/ledger/words'
 import type { LedgerEntry, SealedPact } from '../types/pact'
+import { useSunnuState } from '../mascot/Sunnu'
 import type { PackCheck } from '../services/evidence/checkPack'
 
 /** Result of checking an evidence pack, one line per check, ✓ or ⚠. */
@@ -46,7 +47,7 @@ function PackResult({ r }: { r: PackCheck }) {
   const badAudio = r.audio.filter((a) => a.status === 'mismatch').map((a) => a.role)
   if (r.audio.length) lines.push([!badAudio.length, badAudio.length ? t('packAudioBad', language, { roles: badAudio.join(', ') }) : t('packAudioOk', language, { n: r.audio.filter((a) => a.status === 'match').length })])
   return (
-    <ul aria-label={t('packCheckLabel', language)} className="flex flex-col gap-2 rounded-md border-[3px] border-amber-400 p-3 text-base">
+    <ul aria-label={t('packCheckLabel', language)} className="flex flex-col gap-2 rounded-xl border-2 border-slate-50 p-3 text-base">
       {lines.map(([ok, line]) => (
         <li key={line} className={ok ? 'font-semibold' : 'font-bold text-rose-400'}>
           {ok ? '✓ ' : '⚠ '}
@@ -95,6 +96,9 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
     !!result &&
     result.status !== 'invalid' &&
     (statement ? statementTextWrong(text, statement) : !!messageMismatch(text, result.payload.contract.rate_amount))
+  // A receipt that checks out perks Sunnu up; one that was changed (or is not a receipt) makes him frown.
+  const receiptOk = !!result && result.status === 'intact' && result.signed === 'valid' && !textTampered
+  useSunnuState(!result ? 'idle' : receiptOk ? 'sealed' : 'concern')
   const verdictKey = (check: ReceiptCheck, input: string): UiKey =>
     check.status === 'intact' ? 'checkIntact' : check.status === 'altered' ? 'checkAltered' : /ZB[01H]1?\./.test(input) ? 'checkBroken' : 'checkInvalid'
 
@@ -157,7 +161,7 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
           rows={5}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="rounded-md border-[3px] border-amber-400 bg-slate-950 p-3 text-base"
+          className="rounded-xl border-2 border-slate-50 bg-slate-950 p-3 text-base"
         />
         <Button size="lg" block type="submit" disabled={!text.trim()}>
           <Txt k="check" />
@@ -320,7 +324,7 @@ function StatementResult({ statement, text }: { statement: Extract<StatementChec
   for (const r of statement.rows) if (r.amount) allowed.add(r.amount)
   const mismatch = statementMismatch(text, allowed)
   return (
-    <section aria-labelledby="stmt-heading" className="mt-3 flex flex-col gap-2 rounded-md border-[3px] border-amber-400 p-4">
+    <section aria-labelledby="stmt-heading" className="mt-3 flex flex-col gap-2 rounded-xl border-2 border-slate-50 p-4">
       <h3 id="stmt-heading" className="text-lg font-bold">
         <Txt k="stmtHeading" />
       </h3>
@@ -337,7 +341,7 @@ function StatementResult({ statement, text }: { statement: Extract<StatementChec
         </p>
       )}
       {mismatch && (
-        <p role="alert" className="rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-lg font-bold">
+        <p role="alert" className="rounded-xl border-2 border-rose-400 bg-rose-950 p-3 text-lg font-bold">
           {t('messageMismatch', language, { amount: mismatch })}
         </p>
       )}

@@ -7,6 +7,7 @@ import { usePrefs } from '../components/prefs'
 import { buildReadbackWithUnclear, fieldLabel, formatRate } from '../i18n/format'
 import { languageInfo, synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useSunnuState } from '../mascot/Sunnu'
 import { t } from '../i18n/ui'
 import { isFieldMissing, missingMandatory, readyToAgree, settlementDecided, type FieldEdit, type ReviewData } from '../machine/pactMachine'
 import { cancelSpeech, isSynthesisSupported, speak } from '../services/speech/synthesis'
@@ -81,6 +82,9 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
     }
   }, [capture.recordingId])
 
+  // Sunnu waits small beside the terms; he frowns while two amounts conflict.
+  useSunnuState(amountConflict ? 'concern' : 'attend')
+
   const missing = missingMandatory(draft)
   const needsSettlement = !settlementDecided(draft, settlementLater)
   const ready = readyToAgree(draft, settlementLater, amountConflict)
@@ -119,7 +123,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
         <h2 id="readback-heading" className="sr-only">
           <Txt k="hear" />
         </h2>
-        <p className="text-xl leading-relaxed font-semibold">{readback}</p>
+        <p className="rounded-r-xl border-l-[5px] border-amber-400 bg-slate-950 px-3 py-2 text-xl leading-relaxed font-bold">{readback}</p>
         {isSynthesisSupported() && partyLanguages.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {partyLanguages.map((lang) => (
@@ -225,7 +229,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
         )}
       </details>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-lg flex-col gap-2 bg-slate-900 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-lg flex-col gap-2 border-t-2 border-slate-50 bg-slate-900 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {!ready && (
           <p id="why-locked" className="text-base font-semibold">
             <Txt k="whyLocked" vars={{ f: blockers.join(', ') }} />

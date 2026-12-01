@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { SunnuLive, useSunnuState } from '../mascot/Sunnu'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { ScreenHeading, Steps, Txt } from '../components/ui'
@@ -52,6 +52,9 @@ export function ParsingScreen({ capture, settings, onParsed, onRelisten }: Parsi
     }
   }, [capture, settings])
 
+  // While the words are being understood Sunnu thinks, large; if nothing was found he looks worried.
+  useSunnuState(failed ? 'concern' : 'think', { hero: visible && !failed })
+
   if (!visible) return <Steps current={1} />
 
   if (failed) {
@@ -77,7 +80,7 @@ export function ParsingScreen({ capture, settings, onParsed, onRelisten }: Parsi
   return (
     <div className="flex flex-col items-center gap-6 text-center">
       <Steps current={1} />
-      <Loader2 className="size-16 animate-spin" aria-hidden />
+      <SunnuLive slot="hero" />
       <ScreenHeading>
         <Txt k="understandingTitle" />
       </ScreenHeading>

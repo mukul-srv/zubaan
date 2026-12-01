@@ -1,8 +1,7 @@
-import { Languages, Mic, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { BottomNav, type NavTab } from './components/BottomNav'
-import { Button } from './components/Button'
-import { LanguageToggle } from './components/LanguageToggle'
+import { TuningDialButton, TuningSheet } from './components/TuningDial'
 import { NoticeBanner } from './components/NoticeBanner'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { routeFromHash, stateForRoute, type DemoRoute } from './demoRoutes'
@@ -13,6 +12,7 @@ import { useSettings } from './hooks/useSettings'
 import { formatRate } from './i18n/format'
 import { languageInfo, synthesisLang } from './i18n/languages'
 import { LanguageContext } from './i18n/LanguageContext'
+import { SunnuLive, useSunnuConcern } from './mascot/Sunnu'
 import { loadLocale, localeReady } from './i18n/locales'
 import { t } from './i18n/ui'
 import {
@@ -148,6 +148,8 @@ export default function App() {
   })
 
   const { state, notice, demoMode } = machine
+  // Errors and a missing mic make Sunnu look worried, whatever screen he is on.
+  useSunnuConcern(notice?.tone === 'error')
   const language = settings.language
   const speechSupported = getSpeechEngine().isSupported()
 
@@ -691,48 +693,36 @@ export default function App() {
       <PrefsContext.Provider value={prefs}>
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-[#2b2f7a]"
+          className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-[#f6f0e4]"
         />
-        <div className="sheet mx-auto flex min-h-dvh w-[calc(100%-12px)] max-w-[460px] flex-col gap-5 px-4 pt-[max(2.25rem,calc(var(--safe-area-inset-top,env(safe-area-inset-top))+2.25rem))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
-          <header className="no-print flex flex-wrap items-center gap-2">
+        <div className={`sheet mx-auto flex min-h-dvh w-full max-w-[460px] flex-col gap-4 px-4 ${showNav ? '' : 'pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]'}`}>
+          {/* Sunnu lives in this bar on every screen (a hero screen draws him large and he steps out of the bar). */}
+          <header className="no-print sticky top-[var(--safe-area-inset-top,env(safe-area-inset-top))] z-20 -mx-4 flex items-center gap-2 border-b-2 border-slate-50 bg-slate-900 px-4 py-2">
             <button
               type="button"
               onClick={() => (inSession ? setBackConfirm(true) : goHome())}
               disabled={busy || gated}
-              className="flex min-h-12 shrink-0 grow items-center gap-3 text-left"
+              className="flex min-h-14 min-w-0 shrink grow items-center gap-2 text-left"
               aria-label={`Zubaan — ${t('home', language)}`}
             >
-              <span className="grid size-12 place-items-center rounded-md bg-amber-400 text-slate-900 shadow-[3px_3px_0_#14163f]">
-                <Mic className="size-7" strokeWidth={2.5} aria-hidden />
-              </span>
-              <span className="text-2xl font-black tracking-tight text-amber-400">Zubaan</span>
+              <SunnuLive slot="header" />
+              <span className="display text-3xl leading-none text-amber-400">Zubaan</span>
             </button>
             {!gated && (
               <>
-            <button
-              type="button"
-              onClick={() => setLanguageOpen(true)}
-              disabled={inSession}
-              className="flex min-h-12 items-center gap-2 rounded-md border-2 border-amber-400 px-3 text-slate-200 disabled:opacity-40"
-              aria-label={`${t('languageButton', language)}: ${languageInfo(language).native}`}
-            >
-              <Languages className="size-5" aria-hidden />
-              <span lang={languageInfo(language).bcp47} className="sr-only min-[380px]:not-sr-only">
-                {languageInfo(language).native}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              disabled={busy}
-              className="flex min-h-12 items-center gap-2 rounded-md border-2 border-amber-400 px-3 text-slate-200 disabled:opacity-40"
-            >
-              <Settings className="size-5" aria-hidden />
-              {/* Icon only on narrow phones, so the header stays one row. */}
-              <span className="sr-only min-[420px]:not-sr-only">
-                <Txt k="settings" />
-              </span>
-            </button>
+                <TuningDialButton onOpen={() => setLanguageOpen(true)} disabled={inSession} />
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  disabled={busy}
+                  className="flex min-h-12 items-center gap-2 rounded-xl border-2 border-slate-50 px-3 text-slate-50 disabled:opacity-40"
+                >
+                  <Settings className="size-5" aria-hidden />
+                  {/* Icon only on narrow phones, so the header stays one row. */}
+                  <span className="sr-only min-[420px]:not-sr-only">
+                    <Txt k="settings" />
+                  </span>
+                </button>
               </>
             )}
           </header>
@@ -781,12 +771,7 @@ export default function App() {
           </Suspense>
         )}
 
-        {languageOpen && (
-          <LanguageDialog
-            onPick={(l) => updateSettings({ language: l })}
-            onClose={() => setLanguageOpen(false)}
-          />
-        )}
+        {languageOpen && <TuningSheet onPick={(l) => updateSettings({ language: l })} onClose={() => setLanguageOpen(false)} />}
 
         {backConfirm && (
           <ConfirmDialog
@@ -803,30 +788,5 @@ export default function App() {
         )}
       </PrefsContext.Provider>
     </LanguageContext.Provider>
-  )
-}
-
-function LanguageDialog({ onPick, onClose }: { onPick: (language: SealedPact['language']) => void; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-  }, [])
-  return (
-    <LanguageContext.Consumer>
-      {(language) => (
-        <dialog ref={ref} onClose={onClose} aria-labelledby="language-title" className="m-auto w-full max-w-md bg-slate-900 p-0 text-slate-50 backdrop:bg-black/70">
-          <div className="flex flex-col gap-4 p-5">
-            <h2 id="language-title" className="text-xl font-bold">
-              <Txt k="chooseLanguage" />
-            </h2>
-            <LanguageToggle value={language} onChange={onPick} />
-            <Button variant="secondary" block onClick={onClose}>
-              <Txt k="close" />
-            </Button>
-          </div>
-        </dialog>
-      )}
-    </LanguageContext.Consumer>
   )
 }

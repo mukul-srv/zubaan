@@ -4,6 +4,7 @@ import { Button } from '../components/Button'
 import { usePrefs } from '../components/prefs'
 import { TradeIcon } from '../components/TermIcon'
 import { ScreenHeading, Txt } from '../components/ui'
+import { useSunnuState } from '../mascot/Sunnu'
 import { formatRupees } from '../i18n/format'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
@@ -37,14 +38,14 @@ interface HomeScreenProps {
   onRemoveSample: () => void
 }
 
-function Stat({ icon, label, value, sub }: { icon: ReactNode; label: string; value: string; sub?: string }) {
+function Stat({ icon, label, value, sub, big = false }: { icon: ReactNode; label: string; value: string; sub?: string; big?: boolean }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-md border-[3px] border-amber-400 bg-slate-900 p-3">
+    <div className={`flex min-w-0 flex-col gap-1 rounded-xl border-2 border-slate-50 bg-slate-950 p-3 ${big ? 'col-span-2 shadow-[0_4px_0_#1e1712]' : ''}`}>
       <span className="flex items-center gap-1.5 text-sm font-bold text-slate-400">
         {icon}
         {label}
       </span>
-      <span className="text-xl leading-tight font-black text-amber-400 [overflow-wrap:anywhere]">{value}</span>
+      <span className={`leading-tight text-slate-50 [overflow-wrap:anywhere] ${big ? 'figure text-[3.25rem] leading-none' : 'text-xl font-extrabold'}`}>{value}</span>
       {sub && <span className="text-sm [overflow-wrap:anywhere]">{sub}</span>}
     </div>
   )
@@ -57,7 +58,7 @@ function ActiveTile({ pact, hisaab, sample, onOpen }: { pact: SealedPact; hisaab
   const share = hisaab.rateUnit === 'fixed_job' ? hisaab.units : hisaab.plannedUnits ? hisaab.units / hisaab.plannedUnits : null
   const tone = hisaab.status === 'owed' ? 'bg-amber-400 text-slate-900' : 'border-2 border-amber-400 text-amber-400'
   return (
-    <button type="button" onClick={onOpen} className="raised flex w-full flex-col gap-3 rounded-md border-[3px] border-amber-400 bg-slate-900 p-4 text-left">
+    <button type="button" onClick={onOpen} className="flex w-full flex-col gap-3 rounded-xl border-2 border-slate-50 bg-slate-950 p-4 text-left shadow-[0_3px_0_#1e1712]">
       <span className="flex w-full items-start gap-3">
         <TradeIcon trade={pact.contract.trade} className="mt-0.5 size-9 shrink" />
         <span className="min-w-0 flex-1">
@@ -66,12 +67,12 @@ function ActiveTile({ pact, hisaab, sample, onOpen }: { pact: SealedPact; hisaab
           </span>
           <span className="block text-base">{pact.contract.trade}</span>
         </span>
-        {sample && <span className="shrink-0 rounded-sm border-2 border-rose-400 px-1.5 text-xs font-black tracking-wider text-rose-400">{t('sampleTag', language)}</span>}
+        {sample && <span className="shrink-0 rounded-xl border-2 border-rose-400 px-1.5 text-xs font-black tracking-wider text-rose-400">{t('sampleTag', language)}</span>}
         <ChevronRight className="size-6 shrink" aria-hidden />
       </span>
       {share !== null && (
-        <span className="block h-2.5 w-full overflow-hidden rounded-full border-2 border-amber-400" aria-hidden>
-          <span className="block h-full bg-amber-400" style={{ width: `${Math.min(100, share * 100)}%` }} />
+        <span className="block h-2.5 w-full overflow-hidden rounded-full border-2 border-slate-50 bg-slate-900" aria-hidden>
+          <span className="block h-full bg-slate-50" style={{ width: `${Math.min(100, share * 100)}%` }} />
         </span>
       )}
       <span className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -108,13 +109,14 @@ export function IdleScreen({
   const language = useLanguage()
   const { hideAmounts } = usePrefs()
   const micDisabled = micBlocked || !speechSupported
+  useSunnuState(micDisabled ? 'concern' : 'idle')
   const hasPacts = pacts.length > 0
   const money = (n: number) => (hideAmounts ? t('amountHidden', language) : formatRupees(n))
   const next = dashboard.nextPayment
 
   // How to bring it up: shown on both home layouts, closed by default so it costs nothing to people who know.
   const openerCard = (
-    <details className="w-full rounded-md border-2 border-amber-400 text-left">
+    <details className="w-full rounded-xl border-2 border-slate-50 bg-slate-950 text-left">
       <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-3 text-lg font-bold">
         <MessageCircle className="size-5 shrink-0" aria-hidden />
         <Txt k="openerTitle" />
@@ -144,12 +146,12 @@ export function IdleScreen({
       type="button"
       onClick={onRecord}
       disabled={!speechSupported}
-      className={`relative grid shrink-0 place-items-center rounded-full shadow-[6px_6px_0_#14163f] transition-transform active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_#14163f] focus-visible:ring-4 focus-visible:ring-slate-50 focus-visible:ring-offset-4 focus-visible:ring-offset-slate-900 ${
+      className={`relative grid shrink-0 place-items-center rounded-full border-2 border-slate-50 shadow-[0_5px_0_#1e1712] transition-transform active:translate-y-1 active:shadow-[0_1px_0_#1e1712] motion-reduce:active:translate-y-0 ${
         hasPacts ? 'size-20' : 'size-44'
-      } ${micDisabled ? 'bg-slate-700 text-slate-300' : `bg-amber-400 text-slate-900 outline-[3px] outline-dashed outline-slate-900 ${hasPacts ? '-outline-offset-[8px]' : '-outline-offset-[13px]'}`}`}
+      } ${micDisabled ? 'bg-slate-700 text-slate-400' : `bg-amber-400 text-slate-900 outline-[3px] outline-dashed outline-amber-500 ${hasPacts ? '-outline-offset-[8px]' : '-outline-offset-[13px]'}`}`}
       aria-label={micDisabled ? t('retryMic', language) : t('startTalking', language)}
     >
-      {!micDisabled && <span aria-hidden className="pulse-ring absolute inset-0 rounded-full border-4 border-amber-400" />}
+      {!micDisabled && <span aria-hidden className="pulse-ring absolute inset-0 rounded-full border-4 border-amber-500" />}
       {micDisabled ? <MicOff className={hasPacts ? 'size-9' : 'size-20'} strokeWidth={2.2} aria-hidden /> : <Mic className={hasPacts ? 'size-9' : 'size-20'} strokeWidth={2.2} aria-hidden />}
     </button>
   )
@@ -159,7 +161,7 @@ export function IdleScreen({
       <ScreenHeading>{hasPacts ? <Txt k="hisaabTitle" /> : <Txt k="homeTitle" />}</ScreenHeading>
 
       {resume && (
-        <section aria-labelledby="resume-heading" className="flex flex-col gap-3 rounded-md border-[3px] border-dashed border-amber-400 p-4">
+        <section aria-labelledby="resume-heading" className="flex flex-col gap-3 rounded-xl border-2 border-dashed border-slate-50 p-4">
           <h2 id="resume-heading" className="text-lg font-bold">
             <Txt k="resumeTitle" />
           </h2>
@@ -179,25 +181,24 @@ export function IdleScreen({
         <>
           <section aria-label={t('hisaabTitle', language)} className="grid grid-cols-2 gap-3">
             <Stat
+              big
               icon={<Wallet className="size-4" aria-hidden />}
               label={t('dashToPay', language)}
               value={money(dashboard.toPay)}
               sub={dashboard.ahead > 0 ? `${t('dashAhead', language)}: ${money(dashboard.ahead)}` : undefined}
             />
             <Stat icon={<Wrench className="size-4" aria-hidden />} label={t('dashDaysWeek', language)} value={t('dashDaysN', language, { n: formatUnits(dashboard.daysThisWeek) })} />
-            <div className="col-span-2">
-              <Stat
-                icon={<CalendarClock className="size-4" aria-hidden />}
-                label={t('dashNextPay', language)}
-                value={next ? t('dashNextPayLine', language, { date: dateText(next.date, language), name: partyName(next.pact, 'worker', language) }) : t('dashNone', language)}
-              />
-            </div>
+            <Stat
+              icon={<CalendarClock className="size-4" aria-hidden />}
+              label={t('dashNextPay', language)}
+              value={next ? t('dashNextPayLine', language, { date: dateText(next.date, language), name: partyName(next.pact, 'worker', language) }) : t('dashNone', language)}
+            />
           </section>
 
-          <section className="flex items-center gap-4 rounded-md bg-amber-200 p-4" aria-describedby="home-hint">
+          <section className="flex items-center gap-4 rounded-xl border-2 border-slate-50 bg-amber-200 p-4" aria-describedby="home-hint">
             {micButton}
             <div className="min-w-0">
-              <p className="text-xl font-black text-amber-400">{micDisabled ? <Txt k="retryMic" /> : <Txt k="newAgreementShort" />}</p>
+              <p className="display text-2xl text-amber-400">{micDisabled ? <Txt k="retryMic" /> : <Txt k="newAgreementShort" />}</p>
               <p id="home-hint" className="text-base" dir="auto">
                 <Txt k="homeHint" />
               </p>
@@ -226,14 +227,14 @@ export function IdleScreen({
       ) : (
         <section className="flex flex-col items-center gap-4 text-center" aria-describedby="home-hint">
           {micButton}
-          <p aria-hidden className="text-2xl font-extrabold text-amber-400">
+          <p aria-hidden className="display text-3xl text-amber-400">
             {micDisabled ? <Txt k="retryMic" block /> : <Txt k="startTalking" block />}
           </p>
           <p id="home-hint" dir="auto" className="max-w-sm text-lg">
             <Txt k="homeHint" />
           </p>
           {!speechSupported && (
-            <p role="note" className="max-w-sm rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-base font-bold">
+            <p role="note" className="max-w-sm rounded-xl border-2 border-rose-400 bg-rose-950 p-3 text-base font-bold">
               <Txt k="micUnsupportedTitle" />. <Txt k="micUnsupportedBody" />
             </p>
           )}
@@ -242,7 +243,7 @@ export function IdleScreen({
       )}
 
       {!hasPacts && (
-        <section className="flex flex-col gap-2 rounded-md border-[3px] border-dashed border-amber-400 p-4">
+        <section className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-slate-50 p-4">
           <Button variant="secondary" block onClick={onSample} icon={<Sparkles className="size-5" aria-hidden />}>
             <Txt k="sampleTry" />
           </Button>

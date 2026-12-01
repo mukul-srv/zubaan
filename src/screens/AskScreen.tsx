@@ -96,7 +96,7 @@ export function AskScreen({ pacts, ledger, replaced, onOpenHisaab, onSample }: A
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t('askPlaceholder', language)}
-          className="min-h-12 min-w-0 flex-1 rounded-md border-[3px] border-amber-400 bg-slate-950 px-3 text-base"
+          className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-slate-50 bg-slate-950 px-3 text-base"
           dir="auto"
         />
         <Button type="submit" disabled={!text.trim()} aria-label={t('askTitle', language)} icon={<Send className="size-5" aria-hidden />} />
@@ -123,10 +123,10 @@ export function AskScreen({ pacts, ledger, replaced, onOpenHisaab, onSample }: A
           const pact = turn.a.pactId ? pacts.find((p) => p.id === turn.a.pactId) : null
           return (
             <li key={`${turns.length - i}`} className="flex flex-col gap-2">
-              <p className="self-end rounded-md bg-amber-200 px-3 py-2 text-base font-bold" dir="auto">
+              <p className="self-end rounded-xl bg-amber-200 px-3 py-2 text-base font-bold" dir="auto">
                 {turn.q}
               </p>
-              <div className="raised self-start rounded-md border-[3px] border-amber-400 bg-slate-900 p-3">
+              <div className="raised self-start rounded-xl border-2 border-slate-50 bg-slate-900 p-3">
                 <p className="text-lg" dir="auto">
                   {turn.a.text}
                 </p>

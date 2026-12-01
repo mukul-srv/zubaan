@@ -5,6 +5,7 @@ import { usePrefs } from '../components/prefs'
 import { TermIcon } from '../components/TermIcon'
 import { ConfirmDialog, ScreenHeading, SpeakButton, Steps, Txt } from '../components/ui'
 import { useVoiceTurn } from '../hooks/useVoiceTurn'
+import { useSunnuState } from '../mascot/Sunnu'
 import { buildReadback, fieldLabel, formatRate, formatTimestamp } from '../i18n/format'
 import { label } from '../i18n/labels'
 import { languageInfo, synthesisLang } from '../i18n/languages'
@@ -166,6 +167,8 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
   }, [problem])
 
   const done = (['worker', 'employer'] as const).filter((p) => consent[p]).length
+  // Sunnu leans toward whoever's turn it is, and frowns when a yes did not count.
+  useSunnuState(problem ? 'concern' : party === 'worker' ? 'ask-a' : party === 'employer' ? 'ask-b' : 'attend')
   const turnLang = party ? langOf(party) : language
 
   return (
@@ -188,10 +191,10 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
         {(['worker', 'employer'] as const).map((p) => {
           const record = consent[p]
           return (
-            <li key={p} className="flex flex-col gap-1">
+            <li key={p} className={`flex flex-col gap-1 rounded-xl border-2 bg-slate-950 p-3 ${record ? 'border-emerald-700' : 'border-slate-50'}`}>
               {record ? (
                 <>
-                  <span className="text-lg font-semibold">
+                  <span className="text-lg font-extrabold text-emerald-700">
                     {t('agreedBy', language, { party: `${label(p, language)} (${nameOf(p)})` })} · {formatTimestamp(record.at, language).split(', ').pop()}
                   </span>
                   <span className="text-base">
@@ -239,8 +242,8 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
               ).map(([field, value]) => (
                 <div key={field} className="flex flex-wrap items-center gap-2">
                   <TermIcon field={field} trade={draft.trade} />
-                  <dt className="inline font-semibold">{fieldLabel(field, turnLang)}: </dt>
-                  <dd className="inline min-w-0">{value}</dd>
+                  <dt className="inline font-semibold text-slate-400">{fieldLabel(field, turnLang)}: </dt>
+                  <dd className="inline min-w-0 font-extrabold">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -273,7 +276,7 @@ export function AgreeScreen({ review, consent, onConsent, onRevoke, onBackToChec
             ) : (
               <>
               {problem && (
-                <p ref={problemRef} role="alert" className="scroll-mt-24 rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-lg font-bold">
+                <p ref={problemRef} role="alert" className="scroll-mt-24 rounded-xl border-2 border-rose-400 bg-rose-950 p-3 text-lg font-bold">
                   {problem.kind === 'mismatch' && <Txt k="voiceMismatch" vars={{ party: label(problem.party, turnLang) }} />}
                   {problem.kind === 'tooShort' && <Txt k="voiceTooShort" />}
                   {problem.kind === 'nothing' && <Txt k="heardNothing" />}

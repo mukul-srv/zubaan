@@ -4,6 +4,7 @@ import { LanguageToggle } from '../components/LanguageToggle'
 import { ScreenHeading, SpeakButton, Txt } from '../components/ui'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
+import { useSunnuState } from '../mascot/Sunnu'
 import type { Language } from '../types/pact'
 
 interface WelcomeScreenProps {
@@ -28,6 +29,7 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
   useEffect(() => {
     if (step > 1) stepHeading.current?.focus()
   }, [step])
+  useSunnuState('attend')
   const how = [t('how1', language), t('how2', language), t('how3', language)]
 
   return (

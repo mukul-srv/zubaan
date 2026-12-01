@@ -70,7 +70,7 @@ export function LockScreen({ pinHash, onUnlock }: { pinHash: string; onUnlock: (
           setPin(e.target.value.replace(/\D/g, ''))
           setWrong(false)
         }}
-        className="min-h-14 rounded-md border-[3px] border-amber-400 bg-slate-950 px-4 text-2xl"
+        className="min-h-14 rounded-xl border-2 border-slate-50 bg-slate-950 px-4 text-2xl"
       />
       {wrong && (
         <p id="pin-error" role="alert" className="text-lg">

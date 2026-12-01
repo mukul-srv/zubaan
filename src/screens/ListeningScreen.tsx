@@ -1,13 +1,13 @@
-import { CheckCircle2, Mic, MicOff, RotateCcw } from 'lucide-react'
+import { CheckCircle2, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { ListeningPill } from '../components/ListeningPill'
 import { ConfirmDialog, ScreenHeading, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
-import { Waveform } from '../components/Waveform'
 import { useLiveCapture } from '../hooks/useLiveCapture'
 import { useSessionKeepAlive } from '../hooks/useSessionKeepAlive'
 import { label } from '../i18n/labels'
+import { SunnuLive, useSunnuState } from '../mascot/Sunnu'
 import { t } from '../i18n/ui'
 import type { MicFailure } from '../machine/pactMachine'
 import type { CaptureResult, CaptureSource, Language } from '../types/pact'
@@ -60,6 +60,9 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
     onConversationEnd: () => void complete(),
   })
 
+  // Sunnu fills the top of the screen and his grille follows the real mic (never the practice words).
+  useSunnuState(live.silenced ? 'concern' : 'listen', { readLevel: isDemo ? null : live.readLevel, hero: true })
+
   useSessionKeepAlive(!isDemo && !finishing, { title: t('keepaliveTitle', language), body: t('keepaliveBody', language) })
 
   useEffect(() => {
@@ -106,9 +109,7 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
     <div className="flex flex-col gap-5 pb-36">
       <Steps current={1} />
       <section className="flex flex-col items-center gap-4 text-center">
-        <span className="grid size-24 place-items-center rounded-full bg-amber-400 text-slate-900" aria-hidden>
-          {live.silenced ? <MicOff className="size-11" /> : <Mic className="size-11" />}
-        </span>
+        <SunnuLive slot="hero" />
         <ScreenHeading>{live.silenced ? label('noSpeech', language) : <Txt k="listeningTitle" />}</ScreenHeading>
         <p className="max-w-sm text-lg">{renewing ? <Txt k="renewHint" /> : label('handsFree', language)}</p>
         {!renewing && (
@@ -116,9 +117,6 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
             <Txt k="sayTermsExample" />
           </p>
         )}
-        <div className="w-full px-4 py-2">
-          <Waveform readLevel={live.readLevel} active={active} bars={40} className="h-20 w-full" />
-        </div>
       </section>
 
       {noisy && !live.silenced && (

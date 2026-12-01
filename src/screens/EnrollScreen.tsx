@@ -4,6 +4,7 @@ import { Button } from '../components/Button'
 import { usePrefs } from '../components/prefs'
 import { ConfirmDialog, ScreenHeading, Steps, Txt } from '../components/ui'
 import { useVoiceTurn, type TurnResult } from '../hooks/useVoiceTurn'
+import { useSunnuState } from '../mascot/Sunnu'
 import { label } from '../i18n/labels'
 import { LANGUAGE_INFO, languageInfo, synthesisLang } from '../i18n/languages'
 import { LanguageContext, useLanguage } from '../i18n/LanguageContext'
@@ -49,6 +50,8 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
   const turnHeading = useRef<HTMLHeadingElement>(null)
 
   const current: Party | null = !results.worker ? 'worker' : !results.employer ? 'employer' : null
+  // Sunnu leans toward whoever is being asked (no level here: the voice check keeps its own mic).
+  useSunnuState(!current ? 'attend' : turn.listening ? (current === 'worker' ? 'ask-a' : 'ask-b') : 'attend')
 
   const listenFor = useCallback(
     async (party: Party, lang: Language) => {
@@ -184,7 +187,7 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
             <h2 id="turn-heading" ref={turnHeading} tabIndex={-1} className="text-xl font-bold outline-none">
               <Txt k="enrollTurn" vars={{ party: label(current, turnLang) }} />
             </h2>
-            <p className="rounded-md border-[3px] border-amber-400 bg-amber-200 p-4 text-xl font-bold" dir="auto">
+            <p className="rounded-xl border-2 border-slate-50 bg-amber-200 p-4 text-xl font-bold" dir="auto">
               <Txt k="enrollSay" />
             </p>
             <p role="status" className="text-lg">
@@ -196,7 +199,7 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
               </Button>
             )}
             {feedback && !(bothDone && distinct !== false) && (
-              <p role="alert" className="rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-lg font-bold">
+              <p role="alert" className="rounded-xl border-2 border-rose-400 bg-rose-950 p-3 text-lg font-bold">
                 {feedback.kind === 'refused' && <Txt k="enrollRefused" />}
                 {feedback.kind === 'nothing' && <Txt k="heardNothing" />}
                 {feedback.kind === 'noYes' && <Txt k="heardNoYes" vars={{ heard: feedback.heard }} />}
@@ -209,7 +212,7 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
               <select
                 value={turnLang}
                 onChange={(e) => setLangs((l) => ({ ...l, [current]: e.target.value as Language }))}
-                className="min-h-12 rounded-md border-[3px] border-amber-400 bg-slate-950 px-3 text-lg"
+                className="min-h-12 rounded-xl border-2 border-slate-50 bg-slate-950 px-3 text-lg"
               >
                 {LANGUAGE_INFO.map((info) => (
                   <option key={info.id} value={info.id} lang={info.bcp47}>

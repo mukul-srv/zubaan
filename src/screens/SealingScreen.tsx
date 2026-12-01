@@ -4,6 +4,7 @@ import { ScreenHeading, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
+import { useSunnuState } from '../mascot/Sunnu'
 
 /** The last moment to stop: a short countdown with a clear "Wait, undo" before the agreement is saved. */
 export function SealingScreen({ sealAt, saving, practice, onUndo }: { sealAt: number; saving: boolean; practice: boolean; onUndo: () => void }) {
@@ -18,6 +19,7 @@ export function SealingScreen({ sealAt, saving, practice, onUndo }: { sealAt: nu
     const timer = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(timer)
   }, [announce, language])
+  useSunnuState('think')
   const seconds = Math.max(0, Math.ceil((sealAt - now) / 1000))
   return (
     <div className="flex flex-col items-center gap-6 text-center">

@@ -5,19 +5,19 @@ import type { ConsentRecord, SealedPact } from '../../types/pact'
 
 const WIDTH = 1080
 const PAD = 72
-const FONT = '"Noto Sans", "Noto Sans Devanagari", "Nirmala UI", Mangal, system-ui, sans-serif'
+const FONT = '"Anek Latin", "Anek Devanagari", "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", Mangal, system-ui, sans-serif'
 const MONO = '"JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace'
 
 const COLORS = {
-  night: '#2b2f7a',
-  slate: '#3f4388',
-  paper: '#f4f1e8',
-  ink: '#1b1e55',
-  muted: '#3f4388',
-  amber: '#cfd0ee',
-  amberDeep: '#2b2f7a',
-  green: '#15803d',
-  rule: 'rgba(180, 83, 9, 0.25)',
+  night: '#7a1f1a',
+  slate: '#54483e',
+  paper: '#f6f0e4',
+  ink: '#1e1712',
+  muted: '#54483e',
+  amber: '#f6f0e4',
+  amberDeep: '#7a1f1a',
+  green: '#176b3a',
+  rule: 'rgba(138, 100, 32, 0.35)',
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {

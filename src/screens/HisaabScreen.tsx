@@ -10,6 +10,7 @@ import { formatRate, formatRupees } from '../i18n/format'
 import { label } from '../i18n/labels'
 import { synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useSunnuState } from '../mascot/Sunnu'
 import { t } from '../i18n/ui'
 import { buildEntry, verifyChain, type ChainCheck, type NewEntry } from '../services/ledger/chain'
 import { addDays, computeHisaab, dayKey, nextPaymentDate } from '../services/ledger/derive'
@@ -231,6 +232,9 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
     ])
   }
 
+  // Money due: Sunnu keeps an anxious eye on the account from the bar.
+  useSunnuState(h.status === 'owed' ? 'concern' : 'idle')
+
   const rows = [...chain].reverse()
 
   return (
@@ -245,13 +249,13 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
           <p className="text-base">
             {pact.contract.trade} · {hideAmounts ? t('amountHidden', language) : formatRate(pact.contract.rate_amount, unit, pact.language)} · #{pact.id}
           </p>
-          {sample && <span className="mt-1 inline-block rounded-sm border-2 border-rose-400 px-2 text-sm font-black tracking-wider text-rose-400">{t('sampleTag', language)}</span>}
+          {sample && <span className="mt-1 inline-block rounded-md border-2 border-rose-400 px-2 text-sm font-black tracking-wider text-rose-400">{t('sampleTag', language)}</span>}
         </div>
       </div>
 
       {/* Where the account stands */}
-      <section aria-labelledby="balance-heading" className="raised rounded-md border-[3px] border-amber-400 bg-slate-900 p-5">
-        <h2 id="balance-heading" className="text-3xl leading-tight font-black text-amber-400">
+      <section aria-labelledby="balance-heading" className="raised rounded-xl border-2 border-slate-50 bg-slate-900 p-5">
+        <h2 id="balance-heading" className="display text-[2.25rem] leading-[1.05] text-slate-50">
           {hideAmounts && h.status !== 'not-started' && h.status !== 'settled' ? t('amountHidden', language) : balanceText(h, pact, language)}
         </h2>
         <p className="mt-1 text-base">
@@ -284,8 +288,8 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
         )}
         {h.plannedUnits !== null && unit !== 'fixed_job' && (
           <div className="mt-4">
-            <div className="h-3 overflow-hidden rounded-full border-2 border-amber-400" aria-hidden>
-              <div className="h-full bg-amber-400 transition-[width] duration-500" style={{ width: `${Math.min(100, (h.units / h.plannedUnits) * 100)}%` }} />
+            <div className="h-3 overflow-hidden rounded-full border-2 border-slate-50 bg-slate-950" aria-hidden>
+              <div className="h-full bg-slate-50 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.min(100, (h.units / h.plannedUnits) * 100)}%` }} />
             </div>
             <p className="mt-1 text-base font-bold">{progressText(h, language)}</p>
           </div>
@@ -327,14 +331,14 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
       )}
 
       {notice && (
-        <p role="status" className="rounded-md border-2 border-amber-400 bg-amber-200 p-3 text-base font-bold" dir="auto">
+        <p role="status" className="rounded-xl border-2 border-amber-400 bg-amber-200 p-3 text-base font-bold" dir="auto">
           {notice}
         </p>
       )}
 
       {/* The party it counts against confirms */}
       {current && (
-        <section aria-labelledby="confirm-heading" className="raised flex flex-col gap-3 rounded-md border-[3px] border-amber-400 bg-amber-200 p-5">
+        <section aria-labelledby="confirm-heading" className="raised flex flex-col gap-3 rounded-xl border-2 border-slate-50 bg-amber-200 p-5">
           <h2 id="confirm-heading" className="text-xl font-black">
             {t('confirmRowTitle', language, { party: partyName(pact, current.party, language) })}
           </h2>
@@ -343,7 +347,7 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
           </p>
           <p className="text-base">{dayText(current.row.day, language)}</p>
           {current.duplicate && (
-            <p role="alert" className="rounded-md border-[3px] border-rose-400 bg-rose-950 p-3 text-base font-bold">
+            <p role="alert" className="rounded-xl border-2 border-rose-400 bg-rose-950 p-3 text-base font-bold">
               {t('dupDay', language, { day: dayText(current.row.day, language) })}
             </p>
           )}
@@ -416,7 +420,7 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
             {rows.map((row) => {
               const voided = h.voided.has(row.id)
               return (
-                <li key={row.id} className={`flex items-start gap-3 rounded-md border-2 border-slate-600 bg-slate-900 p-3 ${voided ? 'opacity-60' : ''}`}>
+                <li key={row.id} className={`flex items-start gap-3 rounded-xl border-2 border-slate-50 bg-slate-950 p-3 ${voided ? 'opacity-60' : ''}`}>
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-200 text-amber-400" aria-hidden>
                     {row.kind === 'payment' ? <IndianRupee className="size-5" /> : row.kind === 'void' ? <Undo2 className="size-5" /> : <CalendarCheck className="size-5" />}
                   </span>
@@ -434,7 +438,7 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
                       type="button"
                       aria-label={t('markWrongRow', language, { what: `${entryText(row, chain, unit, language)}, ${dayText(row.day, language)}` })}
                       onClick={() => setVoidTarget(row)}
-                      className="min-h-10 max-w-[40%] rounded-md px-2 text-right text-sm font-bold text-rose-400 underline underline-offset-4">
+                      className="min-h-10 max-w-[40%] rounded-xl px-2 text-right text-sm font-bold text-rose-400 underline underline-offset-4">
                       <Txt k="markWrong" />
                     </button>
                   )}
@@ -447,7 +451,7 @@ export function HisaabScreen({ pact, chain, sample, onAppend, onOpenReceipt, onP
 
       <nav className="flex flex-col gap-2" aria-label={t('hisaabTitle', language)}>
         {sharing ? (
-          <div className="flex flex-col gap-2 rounded-md border-[3px] border-amber-400 p-3" role="group" aria-label={t('shareStatement', language)}>
+          <div className="flex flex-col gap-2 rounded-xl border-2 border-slate-50 p-3" role="group" aria-label={t('shareStatement', language)}>
             <p className="font-bold">
               <Txt k="shareStatement" />
             </p>
@@ -550,7 +554,7 @@ function PaymentDialog({
         e.preventDefault()
         onCancel()
       }}
-      className="m-auto w-full max-w-md border-[3px] border-amber-400 bg-slate-900 p-0 text-slate-50 shadow-[6px_6px_0_#14163f] backdrop:bg-black/70"
+      className="m-auto w-full max-w-md border-2 border-slate-50 bg-slate-900 p-0 text-slate-50 shadow-[0_6px_0_#1e1712] backdrop:bg-black/70"
     >
       <form
         className="flex flex-col gap-4 p-5"
@@ -564,7 +568,7 @@ function PaymentDialog({
         </h2>
         <label className="flex flex-col gap-1 font-bold">
           <Txt k="amountLabel" />
-          <span className="flex items-center gap-2 rounded-md border-[3px] border-amber-400 px-3 focus-within:outline-4 focus-within:outline-offset-2 focus-within:outline-slate-50">
+          <span className="flex items-center gap-2 rounded-xl border-2 border-slate-50 px-3 focus-within:outline-4 focus-within:outline-offset-2 focus-within:outline-slate-50">
             <span className="text-2xl" aria-hidden>
               ₹
             </span>
@@ -588,7 +592,7 @@ function PaymentDialog({
         </label>
         <label className="flex flex-col gap-1 font-bold">
           <Txt k="whichDay" />
-          <select value={day} onChange={(e) => setDay(e.target.value)} className="min-h-12 rounded-md border-[3px] border-amber-400 bg-slate-900 px-3">
+          <select value={day} onChange={(e) => setDay(e.target.value)} className="min-h-12 rounded-xl border-2 border-slate-50 bg-slate-900 px-3">
             {days.map((d) => (
               <option key={d} value={d}>
                 {dayText(d, language)}
