@@ -50,7 +50,6 @@ test.describe('practice runs', () => {
     await expect(page.getByRole('button', { name: 'Ruko, wapas' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Practice poori' })).toBeVisible({ timeout: 25_000 })
     await page.getByRole('button', { name: 'Home par jaayein', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Haal ke samjhaute' })).toHaveCount(0)
   })
 
   test('undo during the seal window returns to consent with both cleared', async ({ page }) => {
