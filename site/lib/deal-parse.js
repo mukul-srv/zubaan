@@ -276,5 +276,4 @@
 
   var DealParse = { parse: parse, _canon: canon, _translit: translit, _tokenize: tokenize };
   root.DealParse = DealParse;
-  if (typeof module !== 'undefined' && module.exports) module.exports = DealParse;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

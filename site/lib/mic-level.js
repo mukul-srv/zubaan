@@ -64,5 +64,4 @@
     }
   };
   root.MicLevel = MicLevel;
-  if (typeof module !== 'undefined' && module.exports) module.exports = MicLevel;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

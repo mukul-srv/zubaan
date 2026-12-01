@@ -64,5 +64,4 @@
     cancel: function () { if (synth) synth.cancel(); }
   };
   root.Speech = Speech;
-  if (typeof module !== 'undefined' && module.exports) module.exports = Speech;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
