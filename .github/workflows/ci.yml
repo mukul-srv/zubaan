@@ -41,7 +41,8 @@ jobs:
       - run: npm run build
       - name: First-load JavaScript size
         run: |
-          main=$(ls dist/assets/index-*.js)
+          # the app's entry chunk, read from the built app page (the landing has its own entry)
+          main="dist$(grep -o 'src="/assets/[^"]*\.js"' dist/index.html | head -1 | sed 's/^src="//; s/"$//')"
           echo "main bundle gzip: $(gzip -9 -c "$main" | wc -c) bytes" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Test seams are not in the real build
         run: "! grep -rl '__ZUBAAN_TEST_VOICE__' dist"
