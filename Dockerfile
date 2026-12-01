@@ -26,6 +26,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
 COPY public ./public
 COPY src ./src
+COPY site ./site
 
 # Optional build-time settings. VITE_* values end up in the public JavaScript: never put a real key here
 # for a public deployment (keys can be entered in the app's Settings instead).
