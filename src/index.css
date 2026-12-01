@@ -1,67 +1,105 @@
 @import 'tailwindcss';
 
+/* Anek: one variable file per script, self-hosted (SIL OFL, see public/fonts/OFL.txt). The Devanagari file is large,
+   so it is only fetched when a Devanagari letter is on screen. Other scripts fall through to the phone's Noto. */
+@font-face {
+  font-family: 'Anek Latin';
+  src: url('/fonts/AnekLatin-VF.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Anek Devanagari';
+  src: url('/fonts/AnekDevanagari-VF.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+25CC, U+A8E0-A8FF;
+}
+
 @theme {
-  --font-sans: 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Anek Latin', 'Anek Devanagari', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu',
+    'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Naskh Arabic', system-ui,
+    -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Noto Sans Mono', 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  /* "Duplicate Book": an off-white receipt-pad sheet on a carbon-blue desk.
-     The slate scale is flipped on purpose: slate-900 is the paper, slate-50 the carbon ink. */
-  --color-slate-950: #f4f1e8;
-  --color-slate-900: #f4f1e8;
-  --color-slate-800: #e6e1d0;
-  --color-slate-700: #cbc4b0;
-  --color-slate-600: #9ea1cf;
-  --color-slate-500: #6d70b0;
-  --color-slate-400: #3f4388;
-  --color-slate-300: #3f4388;
-  --color-slate-200: #1b1e55;
-  --color-slate-100: #1b1e55;
-  --color-slate-50: #1b1e55;
+  /* "Sunnu": warm ivory paper, ink type, an oxblood radio. The old colour names are remapped on purpose so the
+     screens keep their class names:
+       slate-900 / 950  = the ivory ground / the paper of a field      slate-800 / 700 = panel / line
+       slate-400..50    = soft ink .. ink (text)
+       amber-*          = oxblood (the one action colour, text-safe on ivory at 9:1), brass for fine detail
+       emerald-*        = signal green: live, listening, sealed, on record
+       rose-*           = a plain error red; sky-* = quiet information in brass and ink.
+     Text pairs: ink on ivory 16:1, soft ink 7.7:1, oxblood 9:1, text-safe green 6.4:1, red 7:1. */
+  --color-slate-950: #fbf7ec;
+  --color-slate-900: #f6f0e4;
+  --color-slate-800: #efe6d2;
+  --color-slate-700: #d2c4a6;
+  --color-slate-600: #a8996f;
+  --color-slate-500: #6a5c4d;
+  --color-slate-400: #54483e;
+  --color-slate-300: #54483e;
+  --color-slate-200: #1e1712;
+  --color-slate-100: #1e1712;
+  --color-slate-50: #1e1712;
 
-  /* amber = carbon blue (the one ink). */
-  --color-amber-950: #e6e1d0;
-  --color-amber-900: #1b1e55;
-  --color-amber-800: #2b2f7a;
-  --color-amber-700: #2b2f7a;
-  --color-amber-600: #2b2f7a;
-  --color-amber-500: #14163f;
-  --color-amber-400: #2b2f7a;
-  --color-amber-300: #3f4388;
-  --color-amber-200: #dcdaf0;
-  --color-amber-100: #e6e1d0;
-  --color-amber-50: #1b1e55;
+  --color-amber-950: #f1e4d2;
+  --color-amber-900: #5a1814;
+  --color-amber-800: #5e4310;
+  --color-amber-700: #6e4f18;
+  --color-amber-600: #8a6420;
+  --color-amber-500: #b8893b;
+  --color-amber-400: #7a1f1a;
+  --color-amber-300: #94312a;
+  --color-amber-200: #efe6d2;
+  --color-amber-100: #fbf7ec;
+  --color-amber-50: #1e1712;
 
-  --color-stone-900: #1b1e55;
-  --color-stone-800: #2b2f7a;
-  --color-stone-500: #3f4388;
-  --color-stone-400: #2b2f7a;
-  --color-stone-300: #9ea1cf;
+  --color-stone-900: #1e1712;
+  --color-stone-800: #3a2e26;
+  --color-stone-500: #54483e;
+  --color-stone-400: #8a7b66;
+  --color-stone-300: #cdbd9d;
 
-  --color-sky-950: #e6e1d0;
-  --color-sky-400: #2b2f7a;
-  --color-sky-300: #2b2f7a;
-  --color-sky-200: #1b1e55;
-  --color-sky-100: #1b1e55;
-  --color-sky-50: #1b1e55;
+  --color-sky-950: #efe6d2;
+  --color-sky-400: #8a6420;
+  --color-sky-300: #6e4f18;
+  --color-sky-200: #1e1712;
+  --color-sky-100: #1e1712;
+  --color-sky-50: #1e1712;
 
-  --color-rose-950: #f6e1df;
-  --color-rose-700: #b3261e;
-  --color-rose-500: #d93a30;
-  --color-rose-400: #b3261e;
-  --color-rose-300: #b3261e;
-  --color-rose-50: #5a1010;
+  --color-rose-950: #f7e3de;
+  --color-rose-700: #a32018;
+  --color-rose-500: #b3261e;
+  --color-rose-400: #a32018;
+  --color-rose-300: #a32018;
+  --color-rose-50: #4a0f0b;
 
-  --color-emerald-900: #1b1e55;
-  --color-emerald-700: #2b2f7a;
-  --color-emerald-600: #14163f;
-  --color-emerald-500: #2b2f7a;
-  --color-emerald-400: #2b2f7a;
-  --color-emerald-100: #e6e1d0;
+  --color-emerald-900: #0f4a28;
+  --color-emerald-700: #176b3a;
+  --color-emerald-600: #176b3a;
+  --color-emerald-500: #1f8a4c;
+  --color-emerald-400: #1f8a4c;
+  --color-emerald-100: #ddebd9;
+}
+
+:root {
+  --ivory: #f6f0e4;
+  --ink: #1e1712;
+  --ox: #7a1f1a;
+  --brass: #b8893b;
+  --green: #1f8a4c;
+  --green-t: #176b3a;
 }
 
 html {
   font-size: 16px;
-  background: #2b2f7a;
+  font-stretch: 100%;
+  background: #e9dfc8;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -70,8 +108,21 @@ body {
   /* Long Indian-language words and 200% text sizes wrap instead of making the page scroll sideways.
      "anywhere" (unlike break-word) also lowers each element's minimum width, so rows can shrink. */
   overflow-wrap: anywhere;
-  background: #2b2f7a;
+  background: #e9dfc8;
   min-height: 100dvh;
+}
+
+/* A faint static grain over the paper, like a radio between stations. Never catches a tap; gone in print. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+  background-size: 180px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .5 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
 }
 
 @layer base {
@@ -84,7 +135,12 @@ body {
 
   input,
   select {
-    accent-color: #2b2f7a;
+    accent-color: #7a1f1a;
+  }
+
+  :focus-visible {
+    outline: 3px solid #176b3a;
+    outline-offset: 3px;
   }
 }
 
@@ -93,47 +149,60 @@ main :where(*) {
   min-width: 0;
 }
 
-/* The app column is the top sheet of the pad: paper, a hard shadow, and a row of punched holes. */
+/* Display type: the condensed heavy cut of Anek, for titles and money. */
+.display {
+  font-weight: 800;
+  font-stretch: 78%;
+  letter-spacing: -0.005em;
+}
+
+.figure {
+  font-weight: 800;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+/* The app column: ivory paper with the grain above it; on a wide screen a hairline frame on the desk. */
 .sheet {
   position: relative;
-  background-color: #f4f1e8;
-  box-shadow: 6px 6px 0 #14163f;
+  background-color: #f6f0e4;
 }
 
-.sheet::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 26px;
-  background:
-    radial-gradient(circle at 12px 10px, #2b2f7a 4.5px, transparent 5px) 0 0 / 24px 20px repeat-x,
-    linear-gradient(#9ea1cf, #9ea1cf) 0 24px / 100% 2px no-repeat;
-  pointer-events: none;
+@media (min-width: 480px) {
+  .sheet {
+    border-inline: 2px solid #1e1712;
+    box-shadow: 0 0 0 4px #b8893b, 0 24px 60px rgb(30 23 18 / 0.18);
+  }
 }
 
-/* Hard offset shadow for raised controls; they press into it. */
-.raised {
-  box-shadow: 4px 4px 0 #14163f;
+/* Raised controls press into a hard ink edge (the M1 button). In a layer, so a disabled state can still override it. */
+@layer components {
+  .raised {
+    border: 2px solid #1e1712;
+    box-shadow: 0 4px 0 #1e1712;
+  }
+
+  .raised:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #1e1712;
+  }
 }
 
-.raised:active:not(:disabled) {
-  transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 #14163f;
-}
-
+/* A page of the agreement book: ivory with a ruled line, an ink edge. */
 .paper {
-  background-color: #f4f1e8;
-  background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(158 161 207 / 0.55) 31px 32px);
-  border: 3px solid #2b2f7a;
+  background-color: #fbf7ec;
+  background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(210 196 166 / 0.6) 31px 32px);
+  border: 2px solid #1e1712;
 }
 
 @keyframes pulse-ring {
   0% { transform: scale(1); opacity: 0.6; }
-  100% { transform: scale(1.6); opacity: 0; }
+  100% { transform: scale(1.35); opacity: 0; }
 }
 
 .pulse-ring {
-  animation: pulse-ring 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  animation: pulse-ring 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
 
 @keyframes stamp-in {
@@ -146,9 +215,20 @@ main :where(*) {
   animation: stamp-in 0.5s ease-out both;
 }
 
+/* The ticket that comes out of Sunnu on the receipt: it slides down once and stays. */
+@keyframes ticket-out {
+  0% { transform: translateY(-28px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.ticket-out {
+  animation: ticket-out 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pulse-ring,
-  .stamp-in {
+  .stamp-in,
+  .ticket-out {
     animation: none;
   }
 
@@ -157,7 +237,7 @@ main :where(*) {
   }
 }
 
-/* Printing the agreement paper: only the page, on white, no pad decoration. */
+/* Printing the agreement paper: only the page, on white, plain and legible, no decoration. */
 @media print {
   @page {
     size: A4;
@@ -169,13 +249,17 @@ main :where(*) {
     background: #fff !important;
   }
 
-  .no-print,
-  .sheet::before {
+  body::after {
+    display: none !important;
+  }
+
+  .no-print {
     display: none !important;
   }
 
   .sheet {
     box-shadow: none !important;
+    border: 0 !important;
     width: 100% !important;
     max-width: none !important;
     padding: 0 !important;
