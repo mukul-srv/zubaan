@@ -28,7 +28,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   resumeTitle: 'শেষ না হওয়া চুক্তি',
   resumeContinue: 'চালিয়ে যান',
   discard: 'মুছে ফেলুন',
-  recent: 'সাম্প্রতিক চুক্তি',
   allAgreements: 'সব চুক্তি ({n})',
   practice: 'প্র্যাকটিস করে দেখুন',
   checkReceipt: 'রসিদ যাচাই করুন',
@@ -55,7 +54,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   tryAgain: 'আবার বলুন',
   listeningForYou: 'শুনছে…',
   heard: 'শোনা গেল',
-  voiceNoMatchCheck: 'এই ফোনে গলা চেনা যায় না; শুধু মুখে বলা "হ্যাঁ" রেকর্ড হবে।',
   startRecording: 'এবার কথা শুরু করুন',
 
   // Listening
@@ -504,7 +502,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   ansLast: '{worker}-এর শেষ এন্ট্রি: {row}, {day}।',
   ansNoRows: '{worker}-এর হিসাবে এখনও কোনো এন্ট্রি নেই।',
   askSourceRules: 'এই ফোনের হিসাব (নিয়ম দিয়ে বোঝা)',
-  askSourceAi: 'এই ফোনের হিসাব ({engine} প্রশ্নটা বুঝেছে)',
   askOpen: 'হিসাব খুলুন',
   statusTitle: 'এই ফোনে কী কী চলে',
   statusSpeech: 'শোনা (কথা থেকে লেখা)',
@@ -588,9 +585,7 @@ export const labels: Partial<Record<LabelKey, string>> = {
   perks: 'বাড়তি সুবিধা',
   settlement: 'টাকা কবে পাবেন',
   addPerk: 'বাড়তি কিছু যোগ করুন',
-  confirmed: 'চুক্তি সেভ হয়েছে',
   consent: 'দুজনেরই হ্যাঁ',
-  basicExtraction: 'সহজ নিয়মে ভরা',
 }
 
 /** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */

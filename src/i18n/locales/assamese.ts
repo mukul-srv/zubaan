@@ -28,7 +28,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   resumeTitle: 'আধৰুৱা চুক্তি',
   resumeContinue: 'চলাই যাওক',
   discard: 'মচি পেলাওক',
-  recent: 'শেহতীয়া চুক্তি',
   allAgreements: 'সকলো চুক্তি ({n})',
   practice: 'অভ্যাস কৰি চাওক',
   checkReceipt: 'ৰচিদ পৰীক্ষা কৰক',
@@ -55,7 +54,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   tryAgain: 'আকৌ কওক',
   listeningForYou: 'শুনি আছে…',
   heard: 'শুনা গ’ল',
-  voiceNoMatchCheck: 'এই ফোনত মাত চিনিব নোৱাৰি; কেৱল মুখেৰে কোৱা "হয়" ৰেকৰ্ড হ’ব।',
   startRecording: 'এতিয়া কথা আৰম্ভ কৰক',
 
   // Listening
@@ -504,7 +502,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   ansLast: '{worker}ৰ শেষ এণ্ট্ৰি: {row}, {day}।',
   ansNoRows: '{worker}ৰ হিচাপত এতিয়াও কোনো এণ্ট্ৰি নাই।',
   askSourceRules: 'এই ফোনৰ হিচাপ (নিয়মেৰে বুজা)',
-  askSourceAi: 'এই ফোনৰ হিচাপ ({engine}-এ প্ৰশ্নটো বুজিলে)',
   askOpen: 'হিচাপ খোলক',
   statusTitle: 'এই ফোনত কি কি চলে',
   statusSpeech: 'শুনা (কথাৰ পৰা লিখনি)',
@@ -588,9 +585,7 @@ export const labels: Partial<Record<LabelKey, string>> = {
   perks: 'বাঢ়তি সুবিধা',
   settlement: 'টকা কেতিয়া পাব',
   addPerk: 'বাঢ়তি কিবা যোগ কৰক',
-  confirmed: 'চুক্তি ছেভ হ’ল',
   consent: 'দুয়োজনৰে হয়',
-  basicExtraction: 'সহজ নিয়মেৰে ভৰোৱা',
 }
 
 /** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */

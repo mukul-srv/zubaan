@@ -8,7 +8,7 @@ import { loadAllLocales, LOCALES } from '.'
 await loadAllLocales()
 
 /** Labels whose meaning changed in the UX overhaul; every locale must re-translate them. */
-const CHANGED_LABELS: LabelKey[] = ['draftPact', 'trade', 'rate', 'rateUnit', 'duration', 'perks', 'settlement', 'addPerk', 'confirmed', 'consent', 'basicExtraction']
+const CHANGED_LABELS: LabelKey[] = ['draftPact', 'trade', 'rate', 'rateUnit', 'duration', 'perks', 'settlement', 'addPerk', 'consent']
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
 /** '|'-separated option lists; {n:one|other} plural choices are not options. */

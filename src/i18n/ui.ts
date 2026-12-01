@@ -49,7 +49,6 @@ const T = {
   resumeTitle: { hinglish: 'Adhoora samjhauta', hindi: 'अधूरा समझौता', english: 'Unfinished agreement' },
   resumeContinue: { hinglish: 'Jaari rakhein', hindi: 'जारी रखें', english: 'Continue' },
   discard: { hinglish: 'Mitaa dein', hindi: 'मिटा दें', english: 'Discard' },
-  recent: { hinglish: 'Haal ke samjhaute', hindi: 'हाल के समझौते', english: 'Recent agreements' },
   allAgreements: { hinglish: 'Saare samjhaute ({n})', hindi: 'सारे समझौते ({n})', english: 'All agreements ({n})' },
   practice: { hinglish: 'Practice karein', hindi: 'अभ्यास करें', english: 'Try a practice run' },
   checkReceipt: { hinglish: 'Raseed jaanchein', hindi: 'रसीद जाँचें', english: 'Check a receipt' },
@@ -104,11 +103,6 @@ const T = {
   tryAgain: { hinglish: 'Dobara boliye', hindi: 'दोबारा बोलिए', english: 'Say it again' },
   listeningForYou: { hinglish: 'Sun raha hai…', hindi: 'सुन रहा है…', english: 'Listening…' },
   heard: { hinglish: 'Suna', hindi: 'सुना', english: 'Heard' },
-  voiceNoMatchCheck: {
-    hinglish: 'Is phone par awaaz ki pehchaan nahi ho sakti; sirf bola gaya "Haan" record hoga.',
-    hindi: 'इस फ़ोन पर आवाज़ की पहचान नहीं हो सकती; सिर्फ़ बोला गया "हाँ" रिकॉर्ड होगा।',
-    english: 'Voice matching is not available on this phone; only the spoken "yes" is recorded.',
-  },
   startRecording: { hinglish: 'Ab baat shuru karein', hindi: 'अब बात शुरू करें', english: 'Now start talking' },
 
   // Listening

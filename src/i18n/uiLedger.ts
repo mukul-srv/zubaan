@@ -354,7 +354,6 @@ export const LEDGER_T = {
   ansLast: { hinglish: '{worker} ki aakhri entry: {row}, {day}.', hindi: '{worker} की आख़िरी एंट्री: {row}, {day}।', english: "{worker}'s last entry: {row}, {day}." },
   ansNoRows: { hinglish: '{worker} ke hisaab mein abhi koi entry nahi.', hindi: '{worker} के हिसाब में अभी कोई एंट्री नहीं।', english: "There are no entries in {worker}'s account yet." },
   askSourceRules: { hinglish: 'is phone ka hisaab (niyam se samjha)', hindi: 'इस फ़ोन का हिसाब (नियम से समझा)', english: 'accounts on this phone (understood by rules)' },
-  askSourceAi: { hinglish: 'is phone ka hisaab ({engine} ne sawaal samjha)', hindi: 'इस फ़ोन का हिसाब ({engine} ने सवाल समझा)', english: 'accounts on this phone (question understood by {engine})' },
   askOpen: { hinglish: 'Hisaab kholein', hindi: 'हिसाब खोलें', english: 'Open account' },
 
   // Phone check (status)

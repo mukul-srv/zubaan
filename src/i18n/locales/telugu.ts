@@ -28,7 +28,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   resumeTitle: 'పూర్తి కాని ఒప్పందం',
   resumeContinue: 'కొనసాగించండి',
   discard: 'తీసేయండి',
-  recent: 'ఇటీవలి ఒప్పందాలు',
   allAgreements: 'అన్ని ఒప్పందాలు ({n})',
   practice: 'ప్రాక్టీస్ చేసి చూడండి',
   checkReceipt: 'రసీదు సరిచూడండి',
@@ -53,7 +52,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   tryAgain: 'మళ్ళీ చెప్పండి',
   listeningForYou: 'వింటోంది…',
   heard: 'వినిపించింది',
-  voiceNoMatchCheck: 'ఈ ఫోన్‌లో గొంతు పోల్చడం కుదరదు; చెప్పిన "అవును" మాత్రమే రికార్డ్ అవుతుంది.',
   startRecording: 'ఇప్పుడు మాట్లాడటం మొదలుపెట్టండి',
 
   // Listening / understanding
@@ -490,7 +488,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   ansLast: '{worker} చివరి ఎంట్రీ: {row}, {day}.',
   ansNoRows: '{worker} లెక్కలో ఇంకా ఏ ఎంట్రీ లేదు.',
   askSourceRules: 'ఈ ఫోన్‌లోని లెక్క (నియమాలతో అర్థం చేసుకున్నది)',
-  askSourceAi: 'ఈ ఫోన్‌లోని లెక్క ({engine} ప్రశ్నను అర్థం చేసుకుంది)',
   askOpen: 'లెక్క తెరవండి',
   statusTitle: 'ఈ ఫోన్‌లో ఏమేమి పని చేస్తుంది',
   statusSpeech: 'వినడం (మాట నుండి రాత)',
@@ -574,9 +571,7 @@ export const labels: Partial<Record<LabelKey, string>> = {
   perks: 'కూలీతో పాటు ఇచ్చేవి',
   settlement: 'డబ్బు ఎప్పుడు వస్తుంది',
   addPerk: 'ఇంకోటి కలపండి',
-  confirmed: 'ఒప్పందం సేవ్ అయింది',
   consent: 'ఇద్దరూ అవును',
-  basicExtraction: 'సాధారణ నియమాలతో నింపబడింది',
 }
 
 /** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */

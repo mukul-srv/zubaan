@@ -28,7 +28,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   resumeTitle: 'ادھورا سمجھوتا',
   resumeContinue: 'جاری رکھیں',
   discard: 'مٹا دیں',
-  recent: 'حال کے سمجھوتے',
   allAgreements: 'سارے سمجھوتے ({n})',
   practice: 'مشق کریں',
   checkReceipt: 'رسید جانچیں',
@@ -55,7 +54,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   tryAgain: 'دوبارہ بولیے',
   listeningForYou: 'سن رہا ہے…',
   heard: 'سنا',
-  voiceNoMatchCheck: 'اس فون پر آواز کی پہچان نہیں ہو سکتی؛ صرف بولا گیا "ہاں" ریکارڈ ہوگا۔',
   startRecording: 'اب بات شروع کریں',
 
   // Listening
@@ -504,7 +502,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   ansLast: '{worker} کی آخری انٹری: {row}، {day}۔',
   ansNoRows: '{worker} کے حساب میں ابھی کوئی انٹری نہیں۔',
   askSourceRules: 'اس فون کا حساب (اصولوں سے سمجھا)',
-  askSourceAi: 'اس فون کا حساب ({engine} نے سوال سمجھا)',
   askOpen: 'حساب کھولیں',
   statusTitle: 'اس فون پر کیا چلتا ہے',
   statusSpeech: 'سننا (آواز سے لفظ)',
@@ -588,9 +585,7 @@ export const labels: Partial<Record<LabelKey, string>> = {
   perks: 'ساتھ میں کیا ملے گا',
   settlement: 'پیسے کب ملیں گے',
   addPerk: 'اور جوڑیں',
-  confirmed: 'سمجھوتا پکا',
   consent: 'دونوں کی ہاں',
-  basicExtraction: 'سیدھے اصولوں سے بھرا',
 }
 
 /** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */
