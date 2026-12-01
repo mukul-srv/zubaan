@@ -31,8 +31,8 @@ Open **http://localhost:3000**. It needs no `.env`, keys or accounts. The first 
 
 ```bash
 npm install && npm run dev      # http://localhost:3000
-npm test                        # 168 unit tests
-npm run test:e2e                # 32 browser tests (Playwright, emulated Pixel 7)
+npm test                        # 204 unit tests
+npm run test:e2e                # 33 browser tests (Playwright, emulated Pixel 7)
 npm run eval                    # parser accuracy on the labelled and holdout sets
 ```
 
@@ -161,7 +161,7 @@ A read-only helper on the **Ask** tab, by voice or text: *"Ramesh ka kitna baaki
 | Rule parser, **unseen holdout** (40 conversations written blind, never used for tuning) | **75.3%** of fields, wage correct **92.5%**, 2 wrong wages (the parser before the fixes: 70.6%, 5) | [`docs/eval/holdout-results.md`](docs/eval/holdout-results.md) |
 | Weakest field on unseen data | names, 47.5%: why the on-device AI comes first and missing names only warn | same |
 | Voice match (synthesised speech, 5 phrases × 3 speeds, clean and at 15 dB SNR) | 72/72 genuine attempts accepted, 0/144 impostor attempts accepted (**not human data**; field kit included) | `src/services/voice/tts-eval.test.ts`, [`FIELD_TEST_PROTOCOL.md`](docs/ux/FIELD_TEST_PROTOCOL.md) |
-| Tests | 168 unit (parser, state machine, ledger, chain tampering, statements, Ask, locales) + 32 browser tests | `npm test`, `npm run test:e2e`; CI on every push |
+| Tests | 204 unit (parser, state machine, ledger, chain tampering, statements, Ask, locales) + 33 browser tests | `npm test`, `npm run test:e2e`; CI on every push |
 | First-load JavaScript | **195 KB gzip** (was 327 KB): each language is its own ~10 KB file, rarely used screens load on demand | CI job summary |
 | Docker | cold build ~76 s, healthy ~3 s after `up`, 84 MB image, non-root, read-only | CI job summary |
 
@@ -295,6 +295,7 @@ Recordings, transcripts, agreements and accounts stay on the device (localStorag
 
 ## More
 
+- [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE.md): the complete guide: every feature and how it works, testing, building the APK and iOS app
 - [`docs/SECURITY.md`](docs/SECURITY.md): threat model, chain of custody, evidence pack, ethical rules, what is not protected
 - [`docs/research/NATURAL_ADOPTION.md`](docs/research/NATURAL_ADOPTION.md): making it feel natural between a worker and a thekedaar (research and design)
 - [`docs/eval/`](docs/eval): parser accuracy reports (labelled and holdout) with every failure listed
