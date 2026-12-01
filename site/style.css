@@ -39,7 +39,6 @@ html.is-loading{overflow:hidden}
 /* ---------- top bar ---------- */
 .top{position:fixed;left:0;right:0;top:0;z-index:40;height:60px;display:flex;align-items:center;gap:20px;padding:0 var(--pad);background:linear-gradient(var(--ivory) 70%,rgba(246,240,228,0))}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-height:44px}
-.brand-lamp{width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(31,138,76,.22)}
 .brand-dev{font:800 24px/1 var(--f);font-stretch:75%;color:var(--ox)}
 .brand-lat{font:800 20px/1 var(--f);font-stretch:75%;letter-spacing:.02em}
 .top-note{display:none;flex:1;display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--soft);letter-spacing:.04em}
