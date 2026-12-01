@@ -657,7 +657,16 @@ export default function App() {
             onBackToCheck={() => dispatch({ type: 'BACK_TO_CHECK' })}
             onDiscard={discardSession}
             onMicFailure={(kind) =>
-              dispatch({ type: 'NOTIFY', notice: { tone: 'warning', title: t('voiceUnavailable', language), body: kind } })
+              dispatch({
+                type: 'NOTIFY',
+                notice: {
+                  tone: 'warning',
+                  title: t('voiceUnavailable', language),
+                  body: '',
+                  titleKey: 'voiceUnavailable',
+                  bodyKey: kind === 'denied' ? 'micBlockedBody' : kind === 'unsupported' ? 'micUnsupportedBody' : 'micErrorBody',
+                },
+              })
             }
           />
         )
