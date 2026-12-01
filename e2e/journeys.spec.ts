@@ -156,3 +156,22 @@ test('a microphone failure while agreeing explains itself in the app language, n
   await expect(banner).toContainText(/Please try again\.|Allow the microphone|Chrome/)
   await expect(banner).not.toContainText(/\b(error|denied|unsupported)\b/)
 })
+
+test('receipt "Another app": closing the share sheet is quiet, a real failure says try again', async ({ page }) => {
+  await seedSettings(page, { language: 'english' })
+  await page.addInitScript(() => {
+    let calls = 0
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: () => Promise.reject(calls++ === 0 ? new DOMException('Share canceled', 'AbortError') : new Error('Share failed internally')),
+    })
+  })
+  await page.goto('/#/receipt')
+  const another = page.getByRole('button', { name: 'Another app' })
+  await another.click()
+  await expect(another).toBeEnabled()
+  await expect(page.getByText('Share canceled')).toHaveCount(0)
+  await another.click()
+  await expect(page.getByText('Please try again.')).toBeVisible()
+  await expect(page.getByText('Share failed internally')).toHaveCount(0)
+})
