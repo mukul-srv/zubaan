@@ -36,8 +36,8 @@
       rec.onerror = function (e) { var c = CODES[e.error] || 'error'; if (c !== 'aborted') err(c, e.message || e.error, c !== 'no-speech'); };
       rec.onend = function () { if (ended) return; ended = true; cleanup(); if (o.onEnd) o.onEnd(); };
       function go() { try { rec.start(); } catch (e) { err('error', e.message); } }
-      ctl.stop = function () { try { rec.stop(); } catch (e) { } };
-      ctl.abort = function () { ended = true; try { rec.abort(); } catch (e) { } cleanup(); };
+      ctl.stop = function () { try { rec.stop(); } catch { } };
+      ctl.abort = function () { ended = true; try { rec.abort(); } catch { } cleanup(); };
       if (useLevel) {
         offLevel = root.MicLevel.onLevel(o.onLevel);
         root.MicLevel.start().then(go, function (e) {
@@ -58,7 +58,7 @@
           var v = pickVoice(u.lang); if (v) u.voice = v;
           u.rate = 0.95; u.onend = function () { res(true); }; u.onerror = function () { res(false); };
           synth.speak(u);
-        } catch (e) { res(false); }
+        } catch { res(false); }
       });
     },
     cancel: function () { if (synth) synth.cancel(); }

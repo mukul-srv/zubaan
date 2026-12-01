@@ -77,7 +77,7 @@
   function mkPart(el, name) {
     var o = el.getAttribute('data-origin'), ox = 0, oy = 0;
     if (o) { var a = o.trim().split(/[\s,]+/); ox = +a[0]; oy = +a[1]; }
-    else { try { var b = el.getBBox(); ox = b.x + b.width / 2; oy = b.y + b.height / 2; } catch (e) { } }
+    else { try { var b = el.getBBox(); ox = b.x + b.width / 2; oy = b.y + b.height / 2; } catch { } }
     var def = DV.slice();
     var op = el.getAttribute('opacity'); if (op != null && op !== '') def[6] = +op;
     return {
@@ -324,7 +324,7 @@
       // boop spring (substepped below with parts)
     }
     // springs
-    var n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n, moving = false, k, c, pv, pp2;
+    var n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n, moving = false, k, c, pv;
     if (red) { for (i = 0; i < s.parts.length; i++) { p = s.parts[i]; for (j = 0; j < 7; j++) { p.p[j] = p.t[j]; p.v[j] = 0; } if (p.dd) { p.dd.m = 1; p.dd.cur = p.dd.to.slice(); } } }
     else {
       for (var z = 0; z < n; z++) {
@@ -403,13 +403,13 @@
       if (o !== p.lo) { p.lo = o; el.setAttribute('opacity', o / 1000); }
     }
     if (p.dd) {
-      var d = p.dd, n = d.cur, i, ch = false;
+      var d = p.dd, n = d.cur, i;
       if (d.m !== 1 || p.dm !== 1 || d.from !== d.to) {
         for (i = 0; i < n.length; i++) n[i] = d.from[i] + (d.to[i] - d.from[i]) * d.m;
       }
       p.dm = d.m;
       var out = n;
-      if (p.ldA) { out = n.slice(); for (i = 0; i < out.length; i++) out[i] += (p.ldB[i] - p.ldA[i]) * this.lv; p.ldA = null; ch = true; }
+      if (p.ldA) { out = n.slice(); for (i = 0; i < out.length; i++) out[i] += (p.ldB[i] - p.ldA[i]) * this.lv; p.ldA = null; }
       var str = joinD(d.tpl, out);
       if (str !== p.ld) { p.ld = str; el.setAttribute('d', str); }
     }

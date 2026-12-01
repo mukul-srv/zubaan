@@ -5,7 +5,7 @@
   var floor = 0.004, level = 0, calib = 0, lastT = 0;
 
   function fail(code, msg, err) { var e = new Error(msg || code); e.code = code; if (err) e.cause = err; return e; }
-  function emit(v) { for (var i = 0; i < subs.length; i++) { try { subs[i](v); } catch (e) { } } }
+  function emit(v) { for (var i = 0; i < subs.length; i++) { try { subs[i](v); } catch { } } }
 
   function sample() {
     if (!an) return;
@@ -59,7 +59,7 @@
     stop: function () {
       if (timer) clearInterval(timer); timer = 0;
       if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
-      if (ctx && ctx.close) { try { ctx.close(); } catch (e) { } } ctx = null; an = null; buf = null; startP = null;
+      if (ctx && ctx.close) { try { ctx.close(); } catch { } } ctx = null; an = null; buf = null; startP = null;
       if (level !== 0) { level = 0; emit(0); }
     }
   };

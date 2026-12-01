@@ -138,10 +138,10 @@
       stBtns.forEach(function (b, k) { var d = Math.abs(needleX(k) - x); if (d < bd) { bd = d; best = k; } });
       return { x: x, i: best };
     }
-    needle.addEventListener('pointerdown', function (e) { drag = true; needle.setPointerCapture(e.pointerId); gsap && gsap.killTweensOf(needle); e.preventDefault(); });
+    needle.addEventListener('pointerdown', function (e) { drag = true; needle.setPointerCapture(e.pointerId); if (gsap) gsap.killTweensOf(needle); e.preventDefault(); });
     needle.addEventListener('pointermove', function (e) {
       if (!drag) return; var n = nearest(e.clientX);
-      gsap ? gsap.set(needle, { x: n.x }) : (needle.style.transform = 'translateX(' + n.x + 'px)');
+      if (gsap) gsap.set(needle, { x: n.x }); else needle.style.transform = 'translateX(' + n.x + 'px)';
       if (n.i !== last) { last = n.i; stBtns.forEach(function (b, k) { b.style.background = k === n.i ? 'rgba(255,255,255,.55)' : ''; }); }
     });
     function end(e) { if (!drag) return; drag = false; var n = nearest(e.clientX); stBtns.forEach(function (b) { b.style.background = ''; }); tuneTo(n.i, { force: true }); placeNeedle(n.i); }
@@ -216,7 +216,6 @@
     gsap.ticker.add(function (t) { lenis.raf(t * 1000); });
     gsap.ticker.lagSmoothing(0);
   }
-  var tickerOn = false;
   root.addEventListener('scroll', function () { progUpdate(); if (Z.app) Z.app.updateLeader(); }, { passive: true });
   if (haveGsap) {
     var mm = gsap.matchMedia();
@@ -234,13 +233,13 @@
   }
 
   /* ---------- hero: the sample conversation ---------- */
-  var caps = $$('#caps .cap'), seqT = 0, seqI = 0;
+  var caps = $$('#caps .cap'), seqI = 0;
   var SEQ = [[0, 'ask-a', 2800], [1, 'ask-b', 3000], [2, 'ask-a', 2400], [-1, 'think', 1300], [-1, 'idle', 2800]];
   function runSeq() {
     var s = SEQ[seqI % SEQ.length]; seqI++;
     caps.forEach(function (c, k) { c.classList.toggle('is-now', k === s[0]); });
     heroSet(s[1]);
-    seqT = setTimeout(runSeq, s[2]);
+    setTimeout(runSeq, s[2]);
   }
   if (reduce) { caps.forEach(function (c) { c.classList.remove('is-now'); }); heroSet('attend'); }
 

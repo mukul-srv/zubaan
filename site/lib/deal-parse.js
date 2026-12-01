@@ -122,7 +122,6 @@
   // ---- number expressions ---------------------------------------------------
   function numbers(tk) {
     var res = [], i = 0, n = tk.length;
-    function isNumTok(t, prevDigit) { return t.num != null || NUMW[t.w] != null || MULTC[t.w] != null || HALF[t.w] || QTR[t.w] || PAUNE[t.w] || DEDH[t.w] || DHAI[t.w]; }
     while (i < n) {
       var t = tk[i];
       var starts = t.num != null || NUMW[t.w] != null || MULTC[t.w] != null || DEDH[t.w] || DHAI[t.w] || HALF[t.w] || QTR[t.w] || PAUNE[t.w] ||
@@ -190,7 +189,6 @@
       if (v >= 50 || rs) { nm.kind = 'money'; money.push(nm); }
     });
     // advance vs rate
-    var rateN = null;
     money.forEach(function (nm) {
       var n1 = after(tk, nm.e, 1), n2 = after(tk, nm.e, 2), p1 = before(tk, nm.s, 1);
       var adv = (n1 && ADV[n1.w] && n1.w !== canon('pehle')) || (n2 && n1 && RS[n1.w] && ADV[n2.w] && n2.w !== canon('pehle')) || (p1 && ADV[p1.w] && p1.w !== canon('pehle')) ||
@@ -204,7 +202,6 @@
       if (perDayMarkFor >= 0 && ix > perDayMarkFor && nm.s - nums[perDayMarkFor].e <= 4) return 'day';
       for (var d = 1; d <= 4; d++) {
         var a = after(tk, nm.e, d), b = before(tk, nm.s, d);
-        var i;
         if (a && !(a.num != null)) {
           if (DAYW[a.w] || (d <= 3 && /^(din|day)$/.test(a.w) && (d === 1 || RS[tk[nm.e + 1].w] || PER[tk[nm.e + d - 1].w]))) return 'day';
           if (MONTHW[a.w]) return 'month';
@@ -227,9 +224,8 @@
     else if (unit === 'total') out.total = out.rate;
 
     // work
-    var wi = -1;
     for (var i = 0; i < tk.length && !out.work; i++) {
-      for (var t = 0; t < TRADES.length; t++) if (TRADES[t].w[tk[i].w]) { out.work = TRADES[t].label; out.workKey = TRADES[t].key; wi = i; break; }
+      for (var t = 0; t < TRADES.length; t++) if (TRADES[t].w[tk[i].w]) { out.work = TRADES[t].label; out.workKey = TRADES[t].key; break; }
     }
     if (!out.work) {
       for (var k = 0; k < tk.length; k++) {

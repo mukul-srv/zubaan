@@ -42,7 +42,7 @@
     var mqM = root.matchMedia('(max-width:760px)');
     var mqPin = root.matchMedia('(min-width:981px) and (prefers-reduced-motion: no-preference)');
     var APP = frame.getAttribute('data-app') || '/app';
-    var cur = null, inView = false, loaded = false, started = false, noFrame = false, gateTimer = 0;
+    var cur = null, loaded = false, started = false, noFrame = false, gateTimer = 0;
 
     /* reduced data or a save-data connection: keep the still pictures, no live app */
     var conn = root.navigator && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
@@ -52,7 +52,7 @@
     function sendRoute(name) {
       if (!started || !loaded) return;
       try { var w = frame.contentWindow; if (w && w.location.hash !== hashFor(name)) w.location.hash = hashFor(name); }
-      catch (e) { frame.src = APP + hashFor(name); }
+      catch { frame.src = APP + hashFor(name); }
     }
     function start() {
       if (started || noFrame || lowData) return;
@@ -72,11 +72,11 @@
 
     /* the phone is a pinned, scroll-driven demo on large screens: the app only takes the wheel/touch once it is clicked */
     function gateOn() { if (!idle) return; var on = mqPin.matches; idle.hidden = !on || lowData; if (hint) hint.hidden = !on || lowData; frame.classList.toggle('is-gated', on && !lowData); }
-    function gateOff() { if (!idle) return; idle.hidden = true; if (hint) hint.hidden = true; frame.classList.remove('is-gated'); try { frame.contentWindow.focus(); } catch (e) { /* cross-origin never happens here */ } }
+    function gateOff() { if (!idle) return; idle.hidden = true; if (hint) hint.hidden = true; frame.classList.remove('is-gated'); try { frame.contentWindow.focus(); } catch { /* cross-origin never happens here */ } }
     if (idle) {
       idle.addEventListener('click', gateOff);
       phone.addEventListener('pointerleave', function () { clearTimeout(gateTimer); gateTimer = setTimeout(gateOn, 250); });
-      mqPin.addEventListener && mqPin.addEventListener('change', gateOn);
+      if (mqPin.addEventListener) mqPin.addEventListener('change', gateOn);
     }
     gateOn();
 
@@ -142,7 +142,7 @@
     return {
       go: go, setHi: function () { }, order: ORDER, count: ORDER.length, fit: fit, updateLeader: function () { },
       current: function () { return cur; },
-      setInView: function (v) { inView = v; if (v) start(); },
+      setInView: function (v) { if (v) start(); },
       progress: function (p) {
         var n = ORDER.length, pos = Math.min(n - 0.001, Math.max(0, p * n)), i = Math.floor(pos);
         go(ORDER[i], { fromScroll: true, frac: 0 });
