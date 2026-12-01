@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { setCloudVoiceEnabled } from './cloudVoice'
 import { cancelSpeech, setSynthesisAdapter, speak } from './synthesis'
+
+// The queue is about the device voice; never reach for the hosted voice (CI builds set a public address).
+setCloudVoiceEnabled(false)
 
 /** A fake voice that takes 30 ms per sentence and records what it said and what was cut off. */
 function fakeVoice() {

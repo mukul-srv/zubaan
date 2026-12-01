@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SealedPact } from '../../types/pact'
 import { sealPact } from '../certificate/seal'
 import { checkReceipt, decodeReceipt, encodeReceipt, receiptLink, receiptQrDataUrl, shortCode } from './code'
@@ -103,6 +103,21 @@ describe('receipt code', () => {
   })
 
   it('gives no tap-to-verify link when the app has no public address', () => {
-    expect(receiptLink('ZB1.abc')).toBeNull()
+    // CI builds set VITE_PUBLIC_URL for the hosted copy; this case is a self-hosted build without one.
+    vi.stubEnv('VITE_PUBLIC_URL', '')
+    try {
+      expect(receiptLink('ZB1.abc')).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('links to the configured public address', () => {
+    vi.stubEnv('VITE_PUBLIC_URL', 'https://example.org/app/')
+    try {
+      expect(receiptLink('ZB1.abc')).toMatch(/^https:\/\/example\.org\/app\/#verify=ZB1\.abc/)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
