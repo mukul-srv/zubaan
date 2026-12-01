@@ -396,11 +396,16 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
         <p className="my-2 text-base">
           <Txt k="deleteWarn" />
         </p>
+        {!practice && !meta?.copySentAt && (
+          <p role="note" className="my-2 text-base font-bold text-rose-400">
+            <Txt k="deleteNoCopy" />
+          </p>
+        )}
         <HoldButton
           label={t('holdToDelete', language)}
           onHold={onDelete}
           confirmTitle={t('deleteAgreement', language)}
-          confirmBody={t('deleteWarn', language)}
+          confirmBody={!practice && !meta?.copySentAt ? `${t('deleteWarn', language)} ${t('deleteNoCopy', language)}` : t('deleteWarn', language)}
           confirmLabel={t('deleteConfirm', language)}
           cancelLabel={t('discardNo', language)}
         />

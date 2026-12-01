@@ -41,9 +41,9 @@ const T = {
   homeTitle: { hinglish: 'Naya samjhauta', hindi: 'नया समझौता', english: 'New agreement' },
   startTalking: { hinglish: 'Baat shuru karein', hindi: 'बात शुरू करें', english: 'Start talking' },
   homeHint: {
-    hinglish: 'Phone karigar aur malik ke beech rakhein aur aaram se kaam, paisa, din aur paisa kab milega par baat karein.',
-    hindi: 'फ़ोन कारीगर और मालिक के बीच रखें और आराम से काम, पैसा, दिन और पैसा कब मिलेगा पर बात करें।',
-    english: 'Put the phone between the worker and the employer and talk about the work, pay, days and payment day.',
+    hinglish: 'Phone beech mein rakhkar baat karein — ya baat pakki ho chuki ho to bas shartein ek baar bol dijiye.',
+    hindi: 'फ़ोन बीच में रखकर बात करें — या बात पक्की हो चुकी हो तो बस शर्तें एक बार बोल दीजिए।',
+    english: 'Talk with the phone between you — or, if you have already agreed, just say the terms once.',
   },
   retryMic: { hinglish: 'Mic dobara try karein', hindi: 'माइक दोबारा चालू करें', english: 'Try mic again' },
   resumeTitle: { hinglish: 'Adhoora samjhauta', hindi: 'अधूरा समझौता', english: 'Unfinished agreement' },
@@ -67,22 +67,27 @@ const T = {
   discardNo: { hinglish: 'Nahi, rakhein', hindi: 'नहीं, रखें', english: 'No, keep it' },
 
   // Enrol (recording consent by voice)
-  enrollTitle: { hinglish: 'Recording ki anumati', hindi: 'रिकॉर्डिंग की अनुमति', english: 'Permission to record' },
+  enrollTitle: { hinglish: 'Pehle naam aur haan', hindi: 'पहले नाम और हाँ', english: 'First, names and a yes' },
   enrollIntro: {
-    hinglish: 'Yeh baatcheet sirf samjhauta banane ke liye record hogi. Recording is phone par save hogi. Dono apni awaaz mein haan kahein.',
-    hindi: 'यह बातचीत सिर्फ़ समझौता बनाने के लिए रिकॉर्ड होगी। रिकॉर्डिंग इस फ़ोन पर सेव होगी। दोनों अपनी आवाज़ में हाँ कहें।',
-    english: 'This conversation will be recorded only to make the agreement. The recording is saved on this phone. Each person says yes in their own voice.',
+    hinglish: 'Zubaan yeh baat record karega taaki baad mein koi bhool ya jhagda na ho. Recording sirf isi phone par rahegi aur dono ko copy milegi. "Nahi" kehne par kuch record nahi hoga.',
+    hindi: 'ज़ुबान यह बात रिकॉर्ड करेगा ताकि बाद में कोई भूल या झगड़ा न हो। रिकॉर्डिंग सिर्फ़ इसी फ़ोन पर रहेगी और दोनों को कॉपी मिलेगी। "नहीं" कहने पर कुछ रिकॉर्ड नहीं होगा।',
+    english: 'Zubaan will record this so nothing is forgotten or disputed later. The recording stays on this phone only, and both of you get a copy. Say "no" and nothing is recorded.',
+  },
+  enrollOpener: {
+    hinglish: 'Namaste. Main Zubaan hoon. Aap dono ki baat yaad rakhne ke liye yeh baat record karunga, sirf isi phone par, aur dono ko copy milegi.',
+    hindi: 'नमस्ते। मैं ज़ुबान हूँ। आप दोनों की बात याद रखने के लिए यह बात रिकॉर्ड करूँगा, सिर्फ़ इसी फ़ोन पर, और दोनों को कॉपी मिलेगी।',
+    english: 'Hello, I am Zubaan. I will record this so both of you can remember it, only on this phone, and both of you get a copy.',
   },
   enrollTurn: { hinglish: '{party} ki baari', hindi: '{party} की बारी', english: "{party}'s turn" },
   enrollSay: {
-    hinglish: 'Boliye: "Mera naam ___ hai, recording ke liye haan."',
-    hindi: 'बोलिए: "मेरा नाम ___ है, रिकॉर्डिंग के लिए हाँ।"',
-    english: 'Say: "My name is ___, yes to recording."',
+    hinglish: 'Boliye: "Main ___, haan theek hai."',
+    hindi: 'बोलिए: "मैं ___, हाँ ठीक है।"',
+    english: 'Say: "I am ___, yes, that\'s fine."',
   },
   enrollSpoken: {
-    hinglish: '{party}, apna naam boliye aur kahiye recording ke liye haan.',
-    hindi: '{party}, अपना नाम बोलिए और कहिए रिकॉर्डिंग के लिए हाँ।',
-    english: '{party}, please say your name and say yes to recording.',
+    hinglish: '{party}, apna naam boliye, aur recording theek ho to haan kahiye.',
+    hindi: '{party}, अपना नाम बोलिए, और रिकॉर्डिंग ठीक हो तो हाँ कहिए।',
+    english: '{party}, please say your name, and say yes if recording is fine.',
   },
   enrollDone: { hinglish: '{party} ne haan kaha', hindi: '{party} ने हाँ कहा', english: '{party} said yes' },
   sameVoice: {

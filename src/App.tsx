@@ -46,7 +46,8 @@ const VerifyScreen = lazy(() => import('./screens/VerifyScreen').then((m) => ({ 
 const PaperScreen = lazy(() => import('./screens/PaperScreen').then((m) => ({ default: m.PaperScreen })))
 import { digestBlob, sealPact } from './services/certificate/seal'
 import { deviceKeys, signFingerprint } from './services/receipt/signing'
-import { openUrl, shareText, type ShareVia } from './services/share/platform'
+import { custodyOf, recordCustody } from './services/custody/custody'
+import { openUrl, shareOrSaveFile, shareText, type ShareVia } from './services/share/platform'
 import { buildDashboard } from './services/ledger/derive'
 import { buildStatement } from './services/ledger/statement'
 import { buildSampleData } from './services/sample/sampleData'
@@ -332,6 +333,7 @@ export default function App() {
         if (current.source !== 'demo') {
           setPacts(savePact(pact))
           saveVoices(pact.id, current.voices)
+          void recordCustody(pact, { event: 'sealed' }, deviceKeys())
         }
         clearDraft()
         setSavedDraft(null)
@@ -403,6 +405,8 @@ export default function App() {
 
   const markCopySent = useCallback((id: string, via: ShareVia) => {
     setMeta(updateMeta(id, { copySentAt: new Date().toISOString(), copySentVia: via }))
+    const pact = loadPacts().find((p) => p.id === id)
+    if (pact) void recordCustody(pact, { event: 'copy-sent', via }, deviceKeys())
   }, [])
 
   // Android / browser back: one step back inside the app; only Home lets the app close.
@@ -514,11 +518,33 @@ export default function App() {
             else if (via === 'telegram') await openUrl(`https://t.me/share/url?url=${encodeURIComponent(t('statementHeader', lang, { id: focusPact.id }))}&text=${encodeURIComponent(text)}`)
             else if (via === 'copy') await navigator.clipboard?.writeText(text)
             else await shareText(text)
+            void recordCustody(focusPact, { event: 'statement-sent', via }, deviceKeys())
           }}
           onBack={() => (hisaabFrom === 'session' ? goHome() : setView(hisaabFrom))}
         />
       ) : (
-        <PaperScreen pact={focusPact} chain={ledger[focusPact.id] ?? []} sample={!!meta[focusPact.id]?.sample} onBack={() => setView('hisaab')} />
+        <PaperScreen
+          pact={focusPact}
+          chain={ledger[focusPact.id] ?? []}
+          custody={custodyOf(focusPact.id)}
+          sample={!!meta[focusPact.id]?.sample}
+          onPrinted={() => recordCustody(focusPact, { event: 'paper' }, deviceKeys())}
+          onEvidence={async () => {
+            const { buildEvidencePack } = await import('./services/evidence/bundle')
+            const pack = await buildEvidencePack({
+              pact: focusPact,
+              chain: ledger[focusPact.id] ?? [],
+              custody: custodyOf(focusPact.id),
+              sample: !!meta[focusPact.id]?.sample,
+              getBlob: getRecording,
+              device: navigator.userAgent,
+            })
+            const via = await shareOrSaveFile(t('evidenceShareText', language, { id: focusPact.id }), pack.fileName, new Blob([pack.bytes], { type: 'application/zip' }))
+            await recordCustody(focusPact, { event: 'evidence-pack', via, digest: pack.sumsDigest }, deviceKeys())
+            return pack
+          }}
+          onBack={() => setView('hisaab')}
+        />
       )
   } else if (view === 'ask') {
     body = <AskScreen pacts={pacts} ledger={ledger} replaced={replacedIds} onOpenHisaab={(pact) => openHisaab(pact, 'ask')} onSample={() => void addSample()} />

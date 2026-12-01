@@ -1,4 +1,4 @@
-import { CalendarClock, ChevronRight, Mic, MicOff, Sparkles, Trash2, Wallet, Wrench } from 'lucide-react'
+import { CalendarClock, ChevronRight, MessageCircle, Mic, MicOff, Sparkles, Trash2, Wallet, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { usePrefs } from '../components/prefs'
@@ -112,6 +112,33 @@ export function IdleScreen({
   const money = (n: number) => (hideAmounts ? t('amountHidden', language) : formatRupees(n))
   const next = dashboard.nextPayment
 
+  // How to bring it up: shown on both home layouts, closed by default so it costs nothing to people who know.
+  const openerCard = (
+    <details className="w-full rounded-md border-2 border-amber-400 text-left">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-3 text-lg font-bold">
+        <MessageCircle className="size-5 shrink-0" aria-hidden />
+        <Txt k="openerTitle" />
+      </summary>
+      <div className="flex flex-col gap-3 px-3 pb-3 text-base">
+        <p dir="auto">
+          <Txt k="openerAfter" />
+        </p>
+        <p dir="auto" className="italic">
+          <Txt k="openerWorker" />
+        </p>
+        <p dir="auto" className="italic">
+          <Txt k="openerEmployer" />
+        </p>
+        <p dir="auto">
+          <Txt k="openerPhone" />
+        </p>
+        <p dir="auto">
+          <Txt k="openerBoth" />
+        </p>
+      </div>
+    </details>
+  )
+
   const micButton = (
     <button
       type="button"
@@ -176,6 +203,7 @@ export function IdleScreen({
               </p>
             </div>
           </section>
+          {openerCard}
 
           {dashboard.active.length > 0 && (
             <section aria-labelledby="active-heading" className="flex flex-col gap-3">
@@ -209,6 +237,7 @@ export function IdleScreen({
               <Txt k="micUnsupportedTitle" />. <Txt k="micUnsupportedBody" />
             </p>
           )}
+          {openerCard}
         </section>
       )}
 

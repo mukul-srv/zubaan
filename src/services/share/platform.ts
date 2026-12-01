@@ -94,3 +94,28 @@ export async function shareText(text: string): Promise<'share' | 'whatsapp'> {
   await openUrl(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`)
   return 'whatsapp'
 }
+
+/**
+ * Hands a file (e.g. the evidence pack) to the system share sheet so it can go straight to the other person on
+ * WhatsApp, or downloads it where sharing files is not possible. Resolves with how it left the phone.
+ */
+export async function shareOrSaveFile(text: string, fileName: string, blob: Blob): Promise<'share' | 'download'> {
+  if (adapter?.shareSheet) {
+    await adapter.shareSheet(text, fileName, blob)
+    return 'share'
+  }
+  const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' })
+  if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ text, files: [file] })
+    return 'share'
+  }
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return 'download'
+}

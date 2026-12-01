@@ -91,6 +91,17 @@ stateDiagram-v2
 
 Every model answer goes through a **grounding check** (`src/services/parser/validate.ts`): any amount, date or name that was never spoken is dropped, so no model can invent a term. Without a model, the draft is marked **Basic extraction** and people are asked to check every term.
 
+## Bringing the phone out without it feeling like distrust
+
+Asking "can I record you?" in the middle of a deal at a labour chowk reads as distrust, and the worker pays for that. Zubaan is designed so that nobody has to ask:
+
+- **The phone does the asking.** Zubaan introduces itself in a neutral voice: it records only on this phone, and both people get a copy. Then it asks each person for their name and a yes ("Main Ramesh, haan theek hai").
+- **After the deal, not during it.** People can talk it through with the phone listening, or, once they have agreed, just say the terms once. That is the familiar *pakki baat* ritual, and it means the haggling never has to be recorded.
+- **Something for both sides.** The worker gets proof of days and wages. The employer gets a receipt for every payment and advance. A "How to bring it up" card on Home gives each side a natural line to say.
+- **A natural yes counts.** "Haan, koi dikkat nahi" is a yes, not a refusal.
+
+The research behind this (labour chowks, contractor hazri apps, UPI soundboxes, the 2025 labour codes, DPDP, BSA §63) and what we chose not to build: [`docs/research/NATURAL_ADOPTION.md`](docs/research/NATURAL_ADOPTION.md).
+
 ## Hisaab: the account after the handshake
 
 An agreement is where the disputes *start*: the advance that "was never given", the day that "was a half day", the balance nobody wrote down. Each agreement in Zubaan has its own account:
@@ -111,9 +122,10 @@ sequenceDiagram
     participant E as Employer
     participant P as Phone (Zubaan)
     participant V as Other phone (Verify)
-    W->>P: "Mera naam Ramesh hai, recording ke liye haan" (voice sample 1)
-    E->>P: "Mera naam Sharma hai, recording ke liye haan" (voice sample 2)
-    W->>E: talk: work, pay, days, payment day
+    P-->>W: "Namaste, main Zubaan hoon…" (the phone asks, not either person)
+    W->>P: "Main Ramesh, haan theek hai" (voice sample 1)
+    E->>P: "Main Sharma, haan theek hai" (voice sample 2)
+    W->>E: talk it through, or just say the agreed terms once
     P-->>W: read-back in the worker's language
     P-->>E: read-back in the employer's language
     W->>P: "Haan" (must match sample 1, not sample 2)
@@ -129,6 +141,8 @@ sequenceDiagram
 
 - **No tap consent for real agreements.** A tap can be faked by whoever holds the phone. The final *haan* is accepted only from the matching enrolled voice (MFCC + pitch signature, `src/services/voice/signature.ts`). If the words are misheard but the voice matches, a button can confirm it, and the clip is kept as proof.
 - **The phone that sealed it is named.** Receipts carry the signing key's short id. An edited and re-hashed receipt fails the check, and a re-signed forgery shows a different phone id.
+- **Chain of custody.** Every agreement keeps an append-only, signed trail of what happened to its proof after sealing: copy sent (and how), statement sent, printed, evidence pack made, backed up, restored. A clock moved back between entries is flagged. Contents are never logged, only events.
+- **Evidence pack for a labour office or lawyer.** One ZIP with the receipt, account, custody trail, every recording, what Zubaan checked, `SHA256SUMS` (so `sha256sum -c` works without Zubaan) and the hash values the **Section 63(4) Bharatiya Sakshya Adhiniyam** certificate asks for. It can go straight to the worker on WhatsApp. Details: [`docs/SECURITY.md`](docs/SECURITY.md).
 - **Honest wording.** A signature shows which phone made a record and that it was not changed afterwards. It does not show who owns the phone, and the app says so on the receipt.
 
 ## Ask Zubaan
@@ -272,6 +286,7 @@ CI builds both on every push (an unsigned iOS simulator build on a macOS runner)
 - **Voice matching is not yet calibrated on real people.** The thresholds were checked on synthesised voices only. The field-test screen (Settings → Advanced) and `scripts/voice-calibration.mjs` exist to calibrate them with 20+ real pairs.
 - **The 11 non-core translations are machine translations** and need native-speaker review.
 - **The native speech plugin's own-mic mode has not yet run on a physical device**; the receipt says "voice matching unavailable" if a phone cannot provide audio.
+- **Stored data is not encrypted on the phone.** The PIN lock hides every screen, but someone with the unlocked phone and developer tools could read it (see [`docs/SECURITY.md`](docs/SECURITY.md)).
 - **Nothing is backed up to a server**, because there is none. Use Settings → Backup. Sample data and practice runs are never mixed into real records unnoticed.
 
 ## Privacy
@@ -280,6 +295,8 @@ Recordings, transcripts, agreements and accounts stay on the device (localStorag
 
 ## More
 
+- [`docs/SECURITY.md`](docs/SECURITY.md): threat model, chain of custody, evidence pack, ethical rules, what is not protected
+- [`docs/research/NATURAL_ADOPTION.md`](docs/research/NATURAL_ADOPTION.md): making it feel natural between a worker and a thekedaar (research and design)
 - [`docs/eval/`](docs/eval): parser accuracy reports (labelled and holdout) with every failure listed
 - [`docs/ux/`](docs/ux): product context, experience architecture, screen specs, interaction state matrix, UX validation, field-test protocol
 - [`docs/pitch/`](docs/pitch): pitch deck (HTML and PDF)

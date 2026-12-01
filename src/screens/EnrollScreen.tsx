@@ -44,6 +44,8 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
   const [keepAudio, setKeepAudio] = useState(true)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const prompted = useRef<string | null>(null)
+  // Zubaan introduces itself once before the first turn: the phone does the asking, not one of the two people.
+  const introduced = useRef(false)
   const turnHeading = useRef<HTMLHeadingElement>(null)
 
   const current: Party | null = !results.worker ? 'worker' : !results.employer ? 'employer' : null
@@ -90,6 +92,11 @@ export function EnrollScreen({ renewOfId, privacyNotes = [], onEnrolled, onCance
     turnHeading.current?.focus()
     let cancelled = false
     void (async () => {
+      if (voicePrompts && !introduced.current) {
+        introduced.current = true
+        await speak(t('enrollOpener', lang), { lang: synthesisLang(lang), rate: speechRate })
+        if (cancelled) return
+      }
       if (voicePrompts) await speak(t('enrollSpoken', lang, { party: label(current, lang) }), { lang: synthesisLang(lang), rate: speechRate })
       if (!cancelled) void listenFor(current, lang)
     })()

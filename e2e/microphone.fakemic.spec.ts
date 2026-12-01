@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoA11yViolations, installSpeechSessions, installVoices, seedSettings } from './support'
 
-const ENROL_WORKER = ['Mera naam Raju hai, recording ke liye haan.']
-const ENROL_EMPLOYER = ['Mera naam Verma hai, recording ke liye haan.']
+const ENROL_WORKER = ['Main Raju, haan theek hai.']
+const ENROL_EMPLOYER = ['Main Verma, haan koi dikkat nahi.']
 const CONVERSATION = [
   'Bhaiya mujhe bathroom ki safai karwani hai.',
   'Safai ka kaam karta hoon. Poore kaam ka 1500 rupaye lagega.',
@@ -14,7 +14,7 @@ const YES = ['Haan, main sehmat hoon.']
 async function enrolAndTalk(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Baat shuru karein' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Recording ki anumati' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Pehle naam aur haan' })).toBeVisible()
   await expect(page.getByText(/Karigar ne haan kaha — Raju/)).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText(/Malik ne haan kaha — Verma/)).toBeVisible({ timeout: 10_000 })
   await expectNoA11yViolations(page)
@@ -221,7 +221,7 @@ test('"Next agreement" on the done screen starts the next recording', async ({ p
   await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
   await expect(page.getByRole('heading', { level: 1, name: /Samjhauta pakka.*ZBN/ })).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Agla samjhauta' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Recording ki anumati' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Pehle naam aur haan' })).toBeVisible()
 })
 
 test('two different agreed amounts must be resolved before anyone can agree', async ({ page }) => {

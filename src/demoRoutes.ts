@@ -25,8 +25,8 @@ export function sampleReview(): ReviewData {
     presetId: null,
     renewOf: null,
     recordingConsent: {
-      worker: { name: 'Ramesh', heard: 'Mera naam Ramesh hai, recording ke liye haan', at: new Date().toISOString(), clipId: null, clipDigest: null },
-      employer: { name: 'Sharma', heard: 'Mera naam Sharma hai, recording ke liye haan', at: new Date().toISOString(), clipId: null, clipDigest: null },
+      worker: { name: 'Ramesh', heard: 'Main Ramesh, haan theek hai', at: new Date().toISOString(), clipId: null, clipDigest: null },
+      employer: { name: 'Sharma', heard: 'Main Sharma, haan theek hai', at: new Date().toISOString(), clipId: null, clipDigest: null },
       keepAudio: true,
       voicesDistinct: true,
       languages: { worker: 'hinglish', employer: 'hinglish' },

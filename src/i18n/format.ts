@@ -278,7 +278,7 @@ function readbackSentence(draft: PactDraft | PactContract, language: Language): 
 
 const AFFIRMATIVE_WORDS = [
   'haan', 'han', 'haa', 'ha', 'haanji', 'ji haan', 'yes', 'yeah', 'yep', 'ok', 'okay', 'theek hai', 'thik hai', 'theek', 'pakka',
-  'manjoor', 'manzoor', 'sahi hai', 'done', 'agreed', 'हाँ', 'हां', 'हा', 'जी', 'ठीक', 'पक्का', 'मंज़ूर', 'मंजूर', 'सही',
+  'manjoor', 'manzoor', 'sahi hai', 'done', 'agreed', 'bilkul', 'chalega', 'chalo', 'ho jayega', 'बिल्कुल', 'बिलकुल', 'चलेगा', 'चलो', 'हाँ', 'हां', 'हा', 'जी', 'ठीक', 'पक्का', 'मंज़ूर', 'मंजूर', 'सही',
   'हो', 'ठीक आहे', 'मान्य', 'হ্যাঁ', 'ঠিক আছে', 'রাজি', 'হয়', 'হয়', 'હા', 'બરાબર', 'મંજૂર', 'ਹਾਂ', 'ਠੀਕ ਹੈ', 'ਮਨਜ਼ੂਰ',
   'ஆமாம்', 'ஆம்', 'சரி', 'అవును', 'సరే', 'ಹೌದು', 'ಸರಿ', 'അതെ', 'ശരി', 'സമ്മതം', 'ହଁ', 'ଠିକ ଅଛି', 'ରାଜି',
   'ہاں', 'ٹھیک ہے', 'منظور', 'সন্মত',
@@ -298,9 +298,19 @@ const NEGATIVE = wordPattern(NEGATIVE_WORDS)
 
 export type VoiceReply = 'yes' | 'no' | null
 
+/**
+ * "No problem" phrases contain a "no" word but mean yes ("haan, koi dikkat nahi"). They are removed before the
+ * yes/no check so a natural yes is not taken as a refusal; on their own they still count as yes.
+ */
+const NO_PROBLEM = /(koi\s+(?:dikkat|dikkath|problem|baat|pareshani|tension)\s+(?:nahi|nahin|nai)|no\s+problem|कोई\s+(?:दिक्कत|परेशानी|बात|प्रॉब्लम|समस्या)\s+नहीं)/giu
+
 export function classifyReply(text: string): VoiceReply {
-  const t = text.toLowerCase().trim()
+  let t = text.toLowerCase().trim()
   if (!t) return null
+  if (t.search(NO_PROBLEM) >= 0) {
+    t = t.replace(NO_PROBLEM, ' ').trim()
+    if (!t || !NEGATIVE.test(t)) return 'yes'
+  }
   if (NEGATIVE.test(t)) return 'no'
   if (AFFIRMATIVE.test(t)) return 'yes'
   return null

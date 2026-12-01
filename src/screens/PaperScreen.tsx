@@ -1,4 +1,4 @@
-import { Printer } from 'lucide-react'
+import { FileArchive, Printer } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button'
 import { Txt } from '../components/ui'
@@ -14,11 +14,28 @@ import { balanceText, confirmationText, dateText, entryText, formatUnits, partyN
 const onDay = (day: string, language: Language) => (day ? dateText(new Date(`${day}T12:00:00`), language) : '')
 import { encodeReceipt, receiptQrDataUrl, shortCode } from '../services/receipt/code'
 import type { ConsentRecord, Language, LedgerEntry, Party, SealedPact } from '../types/pact'
+import { custodyOf, verifyCustody, type CustodyCheck, type CustodyEntry, type CustodyEvent } from '../services/custody/custody'
+import type { EvidenceResult } from '../services/evidence/bundle'
+
+const CUSTODY_LABEL: Record<CustodyEvent, UiKey> = {
+  sealed: 'custodySealed',
+  'copy-sent': 'custodyCopySent',
+  'statement-sent': 'custodyStatementSent',
+  paper: 'custodyPaper',
+  'evidence-pack': 'custodyEvidence',
+  backup: 'custodyBackup',
+  restored: 'custodyRestored',
+}
 
 interface PaperScreenProps {
   pact: SealedPact
   chain: LedgerEntry[]
+  custody: CustodyEntry[]
   sample: boolean
+  /** Records the print in the custody trail. */
+  onPrinted: () => Promise<unknown>
+  /** Builds the evidence pack, hands it to the share sheet or downloads it, and records that in the trail. */
+  onEvidence: () => Promise<EvidenceResult>
   onBack: () => void
 }
 
@@ -44,10 +61,31 @@ function consentHow(record: ConsentRecord, language: Language): string {
  * The agreement and its account on one printable page (browser "Save as PDF"): terms, who agreed and how,
  * every hisaab row with who confirmed it, the dues line for a dispute, and the fingerprints and QR to check it.
  */
-export function PaperScreen({ pact, chain, sample, onBack }: PaperScreenProps) {
+export function PaperScreen({ pact, chain, custody: initialCustody, sample, onPrinted, onEvidence, onBack }: PaperScreenProps) {
   const language = useLanguage()
   const [qr, setQr] = useState<string | null>(null)
   const [check, setCheck] = useState<ChainCheck | null>(null)
+  const [custody, setCustody] = useState(initialCustody)
+  const [custodyCheck, setCustodyCheck] = useState<CustodyCheck | null>(null)
+  const [pack, setPack] = useState<{ state: 'idle' | 'busy' | 'failed' } | { state: 'done'; result: EvidenceResult }>({ state: 'idle' })
+  useEffect(() => {
+    let live = true
+    void verifyCustody(pact.fingerprint, custody).then((c) => live && setCustodyCheck(c))
+    return () => {
+      live = false
+    }
+  }, [pact.fingerprint, custody])
+  const makePack = async () => {
+    setPack({ state: 'busy' })
+    try {
+      const result = await onEvidence()
+      setPack({ state: 'done', result })
+    } catch (error) {
+      // Closing the share sheet is not a failure.
+      setPack(error instanceof DOMException && error.name === 'AbortError' ? { state: 'idle' } : { state: 'failed' })
+    }
+    setCustody(custodyOf(pact.id))
+  }
   const h = useMemo(() => computeHisaab(pact, chain), [pact, chain])
   const { contract } = pact
   const unit = contract.rate_unit
@@ -91,9 +129,37 @@ export function PaperScreen({ pact, chain, sample, onBack }: PaperScreenProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="no-print flex flex-col gap-2">
-        <Button size="lg" block onClick={() => window.print()} icon={<Printer className="size-6" aria-hidden />}>
+        <Button
+          size="lg"
+          block
+          onClick={async () => {
+            await onPrinted()
+            setCustody(custodyOf(pact.id))
+            window.print()
+          }}
+          icon={<Printer className="size-6" aria-hidden />}
+        >
           <Txt k="paperPrint" />
         </Button>
+        <Button variant="secondary" block disabled={pack.state === 'busy'} onClick={() => void makePack()} icon={<FileArchive className="size-5" aria-hidden />}>
+          <Txt k={pack.state === 'busy' ? 'evidenceBusy' : 'evidenceButton'} />
+        </Button>
+        <p className="text-base">
+          <Txt k="evidenceWhy" />
+        </p>
+        <div role="status" aria-live="polite">
+          {pack.state === 'done' && (
+            <p className="text-base font-bold">
+              {t('evidenceMade', language, { n: pack.result.files.length })}
+              {pack.result.audio.some((a) => a.status === 'mismatch') && <span className="block text-rose-400">{t('evidenceAudioMismatch', language)}</span>}
+            </p>
+          )}
+          {pack.state === 'failed' && (
+            <p role="alert" className="text-base font-bold text-rose-400">
+              <Txt k="evidenceFailed" />
+            </p>
+          )}
+        </div>
         <Button variant="ghost" block onClick={onBack}>
           <Txt k="paperBack" />
         </Button>
@@ -258,7 +324,14 @@ export function PaperScreen({ pact, chain, sample, onBack }: PaperScreenProps) {
                 <dd className="font-mono">{pact.signature.keyId}</dd>
               </>
             )}
+            {pact.audioDigest && (
+              <>
+                <dt className="font-bold">{t('paperRecording', language)}</dt>
+                <dd className="font-mono break-all">{pact.audioDigest}</dd>
+              </>
+            )}
           </dl>
+          {check && check.clockBack.length > 0 && <p className="mt-1 font-bold">{t('clockBackRows', language, { rows: check.clockBack.join(', ') })}</p>}
           {check && chain.length > 0 && (
             <p className="mt-2 font-bold">
               {check.ok
@@ -266,6 +339,35 @@ export function PaperScreen({ pact, chain, sample, onBack }: PaperScreenProps) {
                   ? t('chainOk', language, { n: check.verified, key: check.signers.join(', ') })
                   : t('chainOkUnsigned', language, { n: check.verified })
                 : t('chainBroken', language, { seq: check.problem?.seq ?? 0, n: check.verified })}
+            </p>
+          )}
+        </section>
+
+        <section className="text-[12px]">
+          <h2 className="mb-1 border-b border-[#9ea1cf] text-base font-black">
+            <Both k="custodyTitle" />
+          </h2>
+          {custody.length === 0 ? (
+            <p>{t('custodyNone', language)}</p>
+          ) : (
+            <ol className="flex flex-col gap-0.5">
+              {custody.map((e) => (
+                <li key={e.seq} className="grid grid-cols-[2rem_1fr] gap-x-2">
+                  <span className="font-mono">{e.seq}</span>
+                  <span>
+                    {formatTimestamp(e.at, language)} · {t(CUSTODY_LABEL[e.event], language)}
+                    {e.via ? ` (${e.via})` : ''}
+                    {e.signature ? ` · ${e.signature.keyId}` : ''}
+                    {e.digest ? <span className="block font-mono break-all opacity-80">SHA-256 {e.digest}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {custodyCheck && custody.length > 0 && (
+            <p className="mt-1 font-bold">
+              {custodyCheck.ok ? t('custodyOk', language, { n: custodyCheck.verified }) : t('custodyBroken', language, { n: custodyCheck.brokenAt ?? 0 })}
+              {custodyCheck.clockBack.length > 0 && <> · {t('clockBackRows', language, { rows: custodyCheck.clockBack.join(', ') })}</>}
             </p>
           )}
         </section>

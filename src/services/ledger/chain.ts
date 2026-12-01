@@ -58,6 +58,8 @@ export interface ChainCheck {
   /** Short ids of the phones that signed rows (normally one). */
   signers: string[]
   unsigned: number
+  /** Rows written at an earlier time than the row before them: the phone's clock was moved back. */
+  clockBack: number[]
 }
 
 /**
@@ -69,9 +71,11 @@ export async function verifyChain(fingerprint: string, chain: readonly LedgerEnt
   const signers = new Set<string>()
   const seen = new Set<string>()
   let unsigned = 0
+  let prevAt = ''
+  const clockBack: number[] = []
   for (let i = 0; i < chain.length; i++) {
     const row = chain[i]
-    const fail = (kind: ChainProblem): ChainCheck => ({ ok: false, verified: i, problem: { seq: row.seq, kind }, signers: [...signers], unsigned })
+    const fail = (kind: ChainProblem): ChainCheck => ({ ok: false, verified: i, problem: { seq: row.seq, kind }, signers: [...signers], unsigned, clockBack })
     if (row.seq !== i + 1) return fail('order')
     if (row.prevHash !== prev) return fail('link')
     if ((await sha256Hex(entryPayload(row))) !== row.hash) return fail('hash')
@@ -81,9 +85,11 @@ export async function verifyChain(fingerprint: string, chain: readonly LedgerEnt
     } else unsigned++
     if (row.kind === 'void' && (!row.voids || !seen.has(row.voids))) return fail('void-target')
     seen.add(row.id)
+    if (prevAt && row.at < prevAt) clockBack.push(row.seq)
+    prevAt = row.at
     prev = row.hash
   }
-  return { ok: true, verified: chain.length, problem: null, signers: [...signers], unsigned }
+  return { ok: true, verified: chain.length, problem: null, signers: [...signers], unsigned, clockBack }
 }
 
 /** Head of the chain: the hash a statement or paper is anchored to. */

@@ -80,3 +80,41 @@ test('sample data is removed with one tap', async ({ page }) => {
   await page.getByRole('button', { name: 'Namoona data hatayein' }).click()
   await expect(page.getByRole('button', { name: 'Namoona data se dekhein' })).toBeVisible()
 })
+
+test('the paper keeps a chain of custody and makes an evidence pack that checks out with standard tools', async ({ page }) => {
+  await seedSettings(page)
+  // No share sheet and no print dialog in the test browser: the pack downloads, printing is a no-op.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    window.print = () => undefined
+  })
+  await openRamesh(page)
+  await page.getByRole('button', { name: 'Kagaz / PDF' }).click()
+  await expect(page.getByText('Abhi tak kuch darj nahi.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Print / PDF save karein' }).click()
+  await expect(page.getByText(/Kaagaz print ya PDF kiya/)).toBeVisible()
+
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Saboot ka packet (ZIP)' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/^Zubaan-ZBN-.*-evidence\.zip$/)
+  await expect(page.getByText(/Packet bana: \d+ files/)).toBeVisible()
+  await expect(page.getByText(/Saboot ka packet banaya/)).toBeVisible()
+  await expect(page.getByText('2 ghatnaayein darj, koi badlaav nahi.')).toBeVisible()
+
+  const { readFile } = await import('node:fs/promises')
+  const { createHash } = await import('node:crypto')
+  const { readZip } = await import('../src/services/evidence/zip')
+  const files = readZip(new Uint8Array(await readFile((await download.path())!)))
+  const sums = new TextDecoder().decode(files.find((f) => f.name === 'SHA256SUMS')!.data).trim().split('\n')
+  expect(sums.length).toBeGreaterThanOrEqual(7)
+  for (const line of sums) {
+    const [hash, name] = line.split('  ')
+    expect(createHash('sha256').update(files.find((f) => f.name === name)!.data).digest('hex'), name).toBe(hash)
+  }
+  const checks = new TextDecoder().decode(files.find((f) => f.name === 'CHECKS.txt')!.data)
+  expect(checks).toContain('SAMPLE DATA')
+  expect(checks).toContain('chain intact')
+  await expectNoA11yViolations(page)
+})

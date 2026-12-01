@@ -40,6 +40,8 @@ const TAIL_MS = 600
 const NAME_PATTERNS = [
   /(?:mera|meraa)\s+naam\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s+(?:hai|he)/iu,
   /(?:main|mai|mein)\s+([\p{L}\p{M}]+)\s+(?:hoon|hun|hu)\b/iu,
+  /^\s*(?:main|mai)\s+([\p{L}\p{M}]+)\s*[,.।]?\s+(?:haan|han|ha|theek|thik|ji)\b/iu,
+  /^\s*मैं\s+([\p{L}\p{M}]+)\s*[,।]?\s+(?:हाँ|हां|ठीक|जी)/u,
   /my\s+name\s+is\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)/iu,
   /i\s+am\s+([\p{L}\p{M}]+)/iu,
   /मेरा\s+नाम\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s+है/u,
@@ -56,7 +58,7 @@ const NAME_PATTERNS = [
   /ମୋ\s+ନାମ\s+([\p{L}\p{M}]+)/u,
   /میرا\s+نام\s+([\p{L}\p{M}]+)/u,
 ]
-const NOT_NAMES = /^(haan|han|yes|recording|ok|theek|the|a|ji|जी|हाँ)$/iu
+const NOT_NAMES = /^(haan|han|yes|recording|ok|theek|the|a|ji|sehmat|bhi|toh|to|जी|हाँ|सहमत|भी)$/iu
 
 export function extractName(text: string): string | null {
   // People correct themselves ("naam Babloo hai... arre Raju hai"): the last name said wins.

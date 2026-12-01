@@ -1,3 +1,4 @@
+import { clearCustody, dropCustody, importCustody, loadCustody, type CustodyEntry } from '../custody/custody'
 import { LANGUAGE_IDS } from '../../i18n/languages'
 import type { AppSettings, Language, LedgerEntry, LlmProvider, SealedPact, UnderstandingMode } from '../../types/pact'
 
@@ -108,10 +109,13 @@ export function savePact(pact: SealedPact): SealedPact[] {
 export interface DeletedStub {
   id: string
   deletedAt: string
+  /** The deleted agreement's fingerprint: the marker still says exactly which agreement existed. */
+  fingerprint?: string
 }
 
 /** Deletes one pact and leaves a visible marker so a deletion is never silent. */
 export function deletePact(id: string, now = new Date()): SealedPact[] {
+  const fingerprint = loadPacts().find((p) => p.id === id)?.fingerprint
   const pacts = loadPacts().filter((p) => p.id !== id)
   writeJson(PACTS_KEY, pacts)
   // An agreement's hisaab is its own chain, anchored to its fingerprint: it goes with the agreement.
@@ -123,7 +127,8 @@ export function deletePact(id: string, now = new Date()): SealedPact[] {
     delete voices[id]
     writeJson(VOICES_KEY, voices)
   }
-  writeJson(DELETED_KEY, [{ id, deletedAt: now.toISOString() }, ...loadDeleted().filter((d) => d.id !== id)])
+  dropCustody(id)
+  writeJson(DELETED_KEY, [{ id, deletedAt: now.toISOString(), fingerprint }, ...loadDeleted().filter((d) => d.id !== id)])
   return pacts
 }
 
@@ -249,10 +254,12 @@ export interface Backup {
   deleted: DeletedStub[]
   /** Hisaab rows by agreement id (added after version 1 shipped; optional so older backups still load). */
   ledger?: Record<string, LedgerEntry[]>
+  /** Chain-of-custody trails by agreement id (optional, like ledger). */
+  custody?: Record<string, CustodyEntry[]>
 }
 
 export function exportBackup(now = new Date()): Backup {
-  return { app: 'zubaan', version: 1, exportedAt: now.toISOString(), pacts: loadPacts(), meta: loadMeta(), deleted: loadDeleted(), ledger: loadLedger() }
+  return { app: 'zubaan', version: 1, exportedAt: now.toISOString(), pacts: loadPacts(), meta: loadMeta(), deleted: loadDeleted(), ledger: loadLedger(), custody: loadCustody() }
 }
 
 /** Merges a backup into this phone; existing pacts with the same id are kept. Returns how many were added. */
@@ -271,11 +278,13 @@ export function importBackup(raw: unknown): number {
     for (const [id, rows] of Object.entries(backup.ledger)) if (!ledger[id]?.length && Array.isArray(rows)) ledger[id] = rows
     writeJson(LEDGER_KEY, ledger)
   }
+  importCustody(backup.custody)
   return incoming.length
 }
 
 /** Removes every agreement, marker and draft. Recordings are removed by the caller. */
 export function clearAllData(): void {
+  clearCustody()
   for (const key of [PACTS_KEY, META_KEY, DELETED_KEY, DRAFT_KEY, LEDGER_KEY, VOICES_KEY]) {
     try {
       localStorage.removeItem(key)

@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
 import { sha256Hex } from '../services/certificate/seal'
-import { exportBackup, importBackup } from '../services/storage/local'
+import { exportBackup, importBackup, loadPacts } from '../services/storage/local'
+import { recordCustody } from '../services/custody/custody'
+import { deviceKeys } from '../services/receipt/signing'
 import { resolveApiKey } from '../services/understanding'
 import type { AppSettings, LlmProvider } from '../types/pact'
 import { Button } from './Button'
@@ -56,7 +58,9 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
   const speed = SPEEDS.reduce((best, s) => (Math.abs(s.rate - settings.speechRate) < Math.abs(best.rate - settings.speechRate) ? s : best))
 
   const downloadBackup = () => {
-    const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' })
+    const backup = exportBackup()
+    for (const pact of backup.pacts) void recordCustody(pact, { event: 'backup', via: 'download' }, deviceKeys())
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -320,7 +324,9 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     const file = e.target.files?.[0]
                     if (!file) return
                     try {
+                      const before = new Set(loadPacts().map((p) => p.id))
                       const n = importBackup(JSON.parse(await file.text()))
+                      for (const pact of loadPacts()) if (!before.has(pact.id)) void recordCustody(pact, { event: 'restored' }, deviceKeys())
                       setRestoreMsg(t('restored', language, { n }))
                       onRestored()
                     } catch (error) {

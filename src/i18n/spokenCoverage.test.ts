@@ -13,7 +13,7 @@ const LATIN_OK = new Set(
   telegram fingerprint technical list lock browser offline gemini nano speech service menu print scan labour office union lok
   adalat minus home contact xxxxxxxx registered contract digital qr advanced english normal allow chrome safari auto on support
   model ios iphone computer field test csv google server indian sharma ok groq openai llama gpt mini sample zubaan id hinglish
-  ecdsa rate amount demo job per day month fixed tts azure hindi kb mb android pakka mukhya`
+  ecdsa rate amount demo job per day month fixed tts azure hindi kb mb android pakka mukhya payment packet zip recordings hash files checks txt`
     .split(/\s+/)
     .filter(Boolean),
 )

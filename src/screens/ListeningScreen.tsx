@@ -111,6 +111,11 @@ export function ListeningScreen({ source, presetTranscript, language, speechRate
         </span>
         <ScreenHeading>{live.silenced ? label('noSpeech', language) : <Txt k="listeningTitle" />}</ScreenHeading>
         <p className="max-w-sm text-lg">{renewing ? <Txt k="renewHint" /> : label('handsFree', language)}</p>
+        {!renewing && (
+          <p dir="auto" className="max-w-sm text-base italic">
+            <Txt k="sayTermsExample" />
+          </p>
+        )}
         <div className="w-full px-4 py-2">
           <Waveform readLevel={live.readLevel} active={active} bars={40} className="h-20 w-full" />
         </div>
