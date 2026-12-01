@@ -4,19 +4,19 @@ const config: CapacitorConfig = {
   appId: 'in.zubaan.app',
   appName: 'Zubaan',
   webDir: 'dist',
-  backgroundColor: '#2b2f7a',
+  backgroundColor: '#F6F0E4',
   android: {
-    backgroundColor: '#2b2f7a',
+    backgroundColor: '#F6F0E4',
   },
   plugins: {
     SystemBars: {
       insetsHandling: 'css',
-      style: 'DARK',
+      style: 'LIGHT',
       initialViewportFitValueHint: 'cover',
     },
   },
   ios: {
-    backgroundColor: '#2b2f7a',
+    backgroundColor: '#F6F0E4',
   },
 }
 
