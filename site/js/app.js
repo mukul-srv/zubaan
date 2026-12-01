@@ -1,6 +1,8 @@
 /* Inside the app: the landing's phone shows the REAL app in a same-origin iframe, pointed at its demo routes
    (src/demoRoutes.ts). The screen index, the pinned scroll, the back/next buttons and the swipe dots all drive the same iframe
-   by changing its hash. Without JavaScript (or with reduced data) the page shows still pictures of each screen instead. */
+   by changing its hash. Without JavaScript (or with reduced data) the page shows still pictures of each screen instead.
+   The framed app (?embed=1) never speaks by itself; the play button asks it to read the screen on show
+   (postMessage, see src/services/speech/synthesis.ts) and pauses it on the next press. */
 (function (root) {
   'use strict';
   var Z = root.Z = root.Z || {};
@@ -43,25 +45,54 @@
     var mqPin = root.matchMedia('(min-width:981px) and (prefers-reduced-motion: no-preference)');
     var APP = frame.getAttribute('data-app') || '/app';
     var cur = null, loaded = false, started = false, noFrame = false, gateTimer = 0;
+    var say = $('#sayScr'), sayState = 'idle';
+    var canSay = !!(root.speechSynthesis && root.SpeechSynthesisUtterance);
 
     /* reduced data or a save-data connection: keep the still pictures, no live app */
     var conn = root.navigator && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
     var lowData = !!(conn && conn.saveData) || (root.matchMedia && matchMedia('(prefers-reduced-data: reduce)').matches);
 
     function hashFor(name) { return '#/' + ROUTE[name]; }
+    var EMBED = '?embed=1';
     function sendRoute(name) {
       if (!started || !loaded) return;
       try { var w = frame.contentWindow; if (w && w.location.hash !== hashFor(name)) w.location.hash = hashFor(name); }
-      catch { frame.src = APP + hashFor(name); }
+      catch { frame.src = APP + EMBED + hashFor(name); }
     }
     function start() {
       if (started || noFrame || lowData) return;
       started = true;
       frame.addEventListener('load', function () {
         loaded = true; phone.classList.add('is-live');
+        if (say) { say.hidden = !canSay; fit(); }
+        setSay('idle');
         sendRoute(cur || 'home');
       });
-      frame.src = APP + hashFor(cur || 'home');
+      frame.src = APP + EMBED + hashFor(cur || 'home');
+    }
+
+    /* ---- play / pause: the app reads its current screen aloud only when asked ---- */
+    function post(type) { try { frame.contentWindow.postMessage({ type: type }, root.location.origin); } catch { /* not loaded yet */ } }
+    function setSay(state) {
+      sayState = state;
+      if (!say) return;
+      var on = state === 'playing';
+      say.setAttribute('aria-pressed', on ? 'true' : 'false');
+      say.setAttribute('aria-label', on ? 'Pause the reading of this screen' : state === 'paused' ? 'Play: carry on reading this screen' : 'Play: read this screen aloud');
+      $('.say-t', say).textContent = on ? 'Pause' : 'Play';
+    }
+    function stopSay() { if (sayState !== 'idle') { post('zubaan:stop'); setSay('idle'); } }
+    if (say) {
+      say.addEventListener('click', function () {
+        if (!loaded) return;
+        if (sayState === 'playing') { post('zubaan:pause'); setSay('paused'); } else { post('zubaan:speak'); setSay('playing'); }
+      });
+      root.addEventListener('message', function (e) {
+        if (e.origin !== root.location.origin || e.source !== frame.contentWindow) return;
+        if (e.data && e.data.type === 'zubaan:speech' && /^(idle|playing|paused)$/.test(e.data.state)) setSay(e.data.state);
+      });
+      /* scrolled away from the phone: stop talking */
+      if ('IntersectionObserver' in root) new IntersectionObserver(function (es) { if (!es[0].isIntersecting) stopSay(); }).observe(phone);
     }
     /* start loading the app a little before the section arrives */
     if (lowData) { phone.classList.add('is-still'); frame.hidden = true; if (idle) idle.hidden = true; }
@@ -71,7 +102,7 @@
     } else start();
 
     /* the phone is a pinned, scroll-driven demo on large screens: the app only takes the wheel/touch once it is clicked */
-    function gateOn() { if (!idle) return; var on = mqPin.matches; idle.hidden = !on || lowData; if (hint) hint.hidden = !on || lowData; frame.classList.toggle('is-gated', on && !lowData); }
+    function gateOn() { if (!idle) return; var on = mqPin.matches; idle.hidden = !on || lowData; if (hint) hint.hidden = !on || lowData; frame.classList.toggle('is-gated', on && !lowData); fit(); }
     function gateOff() { if (!idle) return; idle.hidden = true; if (hint) hint.hidden = true; frame.classList.remove('is-gated'); try { frame.contentWindow.focus(); } catch { /* cross-origin never happens here */ } }
     if (idle) {
       idle.addEventListener('click', gateOff);
@@ -103,6 +134,7 @@
       o = o || {};
       if (!ROUTE[name] || name === cur) return;
       cur = name;
+      stopSay();
       var i = ORDER.indexOf(name);
       ORDER.forEach(function (n) { shots[n].classList.toggle('is-cur', n === name); });
       if (!reduce && !o.fromScroll && gsap) gsap.fromTo(phoneScreen, { opacity: 0.55 }, { opacity: 1, duration: 0.25, ease: 'power2.out', clearProps: 'opacity' });
@@ -128,9 +160,14 @@
     /* ---- fit the phone to the pinned viewport ---- */
     function fit() {
       if (mqM.matches) { phone.style.removeProperty('--ps'); return; }
-      var avail = root.innerHeight - 60 - (ctx.bandH ? ctx.bandH() : 96) - 6 - 54;
+      /* leave room for what sits under the phone (back/next, play, the link, the hint) */
+      var under = 0;
+      $$('#phoneWrap > *').forEach(function (el) { if (el !== phone && el.offsetHeight) under += el.offsetHeight + 14; });
+      under = Math.max(54, under);
+      var avail = root.innerHeight - 60 - (ctx.bandH ? ctx.bandH() : 96) - 6 - under;
       var ps = Math.max(0.5, Math.min(1, avail / 764));
       var cols = pin.clientWidth; if (cols < 980) ps = Math.min(ps, 0.9);
+      if (phone.style.getPropertyValue('--ps') === ps.toFixed(3)) return;
       phone.style.setProperty('--ps', ps.toFixed(3));
       if (ctx.refresh) ctx.refresh();
     }

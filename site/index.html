@@ -248,7 +248,10 @@
           <p class="phone-name" id="phoneName" aria-live="polite">Home</p>
           <button type="button" class="btn btn-ghost" id="nextScr" aria-label="Next screen">Next <span aria-hidden="true">›</span></button>
         </div>
-        <a class="open-scr" id="openScr" href="/app#/dashboard">Open this screen in the real app</a>
+        <div class="phone-foot">
+          <button type="button" class="btn btn-say" id="sayScr" aria-pressed="false" aria-label="Play: read this screen aloud" hidden><span class="say-ic" aria-hidden="true"></span><span class="say-t">Play</span></button>
+          <a class="open-scr" id="openScr" href="/app#/dashboard">Open this screen in the real app</a>
+        </div>
         <p class="fine phone-hint" id="frameHint" hidden>Scroll to move through the screens. Click the phone to use it.</p>
       </div>
 
