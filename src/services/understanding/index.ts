@@ -8,7 +8,7 @@ import { extractJsonObject } from './json'
 export { resolveApiKey } from './engines'
 
 /** Phone's own AI first (Apple Intelligence / Gemini Nano), then desktop Chrome's built-in AI, then cloud if a key is set. */
-export function defaultEngineChain(settings: AppSettings): UnderstandingEngine[] {
+function defaultEngineChain(settings: AppSettings): UnderstandingEngine[] {
   const chain: UnderstandingEngine[] = [nativeEngine, chromeEngine]
   if (settings.llmProvider !== 'none') chain.push(cloudEngine(settings.llmProvider))
   return chain

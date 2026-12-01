@@ -30,7 +30,7 @@ import {
  */
 export type Status = 'IDLE' | 'ENROLL' | 'LISTENING' | 'PARSING' | 'CHECK' | 'AGREE' | 'SEALING' | 'CONFIRMED'
 
-export type NoticeTone = 'error' | 'warning' | 'info'
+type NoticeTone = 'error' | 'warning' | 'info'
 
 export interface Notice {
   tone: NoticeTone
@@ -48,7 +48,7 @@ export interface EnrolledVoices {
 }
 
 /** Everything a session carries once both people have agreed to be recorded. */
-export interface SessionBase {
+interface SessionBase {
   source: CaptureSource
   presetId: PresetId | null
   /** Agreement being renewed / changed, if any. */
@@ -126,7 +126,7 @@ type EventType = MachineEvent['type']
 const GLOBAL_EVENTS: readonly EventType[] = ['RESET', 'NOTIFY', 'DISMISS_NOTICE', 'SET_DEMO_MODE']
 
 /** Explicit transition table: which events each state accepts. */
-export const TRANSITIONS: Record<Status, readonly EventType[]> = {
+const TRANSITIONS: Record<Status, readonly EventType[]> = {
   IDLE: ['START', 'MIC_UNAVAILABLE', 'OPEN_PACT', 'RESTORE'],
   ENROLL: ['ENROLLED', 'MIC_UNAVAILABLE', 'CANCEL'],
   LISTENING: ['FINISH', 'MIC_UNAVAILABLE', 'CANCEL'],
@@ -186,7 +186,7 @@ export function finalizeContract(draft: PactDraft): PactContract | null {
   }
 }
 
-export function bothConsented(consent: ConsentState): consent is { worker: ConsentRecord; employer: ConsentRecord } {
+function bothConsented(consent: ConsentState): consent is { worker: ConsentRecord; employer: ConsentRecord } {
   return consent.worker !== null && consent.employer !== null
 }
 

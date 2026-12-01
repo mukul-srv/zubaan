@@ -84,8 +84,3 @@ const LEXICON: Record<string, string> = {
 export function hinglishToSpoken(text: string): string {
   return text.replace(/[A-Za-z]+/g, (word) => LEXICON[word.toLowerCase()] ?? word)
 }
-
-/** Share of words the lexicon knows — used by tests to keep the app's own Hinglish fully covered. */
-export function lexiconCoverage(words: string[]): string[] {
-  return words.filter((w) => !LEXICON[w.toLowerCase()])
-}

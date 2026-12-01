@@ -3,7 +3,7 @@ import type { DraftField, Language, PactContract, PactDraft, RateUnit } from '..
 import { label, type LabelKey } from './labels'
 import { languageInfo, localize, type Localized } from './languages'
 
-export const RATE_UNIT_LABELS: Record<RateUnit, Localized> = {
+const RATE_UNIT_LABELS: Record<RateUnit, Localized> = {
   per_day: {
     hinglish: 'roz ka',
     hindi: 'रोज़ का',

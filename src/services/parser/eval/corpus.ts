@@ -30,7 +30,7 @@ export interface Expected {
   settlement_day: string | null
 }
 
-export type EvalTag =
+type EvalTag =
   | 'haggle'
   | 'advance'
   | 'negated-perk'

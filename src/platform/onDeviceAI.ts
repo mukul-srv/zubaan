@@ -2,16 +2,16 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 
 export type OnDeviceStatus = 'available' | 'downloadable' | 'downloading' | 'unavailable'
 
-export type NativeAIEngine = 'apple-intelligence' | 'gemini-nano' | 'none'
+type NativeAIEngine = 'apple-intelligence' | 'gemini-nano' | 'none'
 
-export interface OnDeviceAvailability {
+interface OnDeviceAvailability {
   status: OnDeviceStatus
   engine: NativeAIEngine
   /** Machine-readable reason when unavailable, e.g. deviceNotEligible, appleIntelligenceNotEnabled, aicoreMissing. */
   reason?: string
 }
 
-export interface GenerateOptions {
+interface GenerateOptions {
   instructions: string
   prompt: string
   temperature?: number

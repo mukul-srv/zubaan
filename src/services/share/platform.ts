@@ -79,8 +79,6 @@ export async function shareReceipt(
   await navigator.clipboard?.writeText(text)
 }
 
-export { buildShareText }
-
 /** Shares plain text (an account statement): system share sheet when there is one, else WhatsApp. */
 export async function shareText(text: string): Promise<'share' | 'whatsapp'> {
   if (typeof navigator.share === 'function') {

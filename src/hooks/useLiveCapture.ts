@@ -7,12 +7,12 @@ import { cancelSpeech, speak } from '../services/speech/synthesis'
 import { putRecording } from '../services/storage/audioStore'
 import type { CaptureResult, CaptureSource, Language } from '../types/pact'
 
-export const SILENCE_TIMEOUT_MS = 10000
+const SILENCE_TIMEOUT_MS = 10000
 const DEMO_WORD_INTERVAL_MS = 110
 const DEMO_AUTOFINISH_MS = 1400
 const SILENCE_PROMPT_MIN_MS = 4000
 /** Hands-free: quiet this long after people stop talking ends the session automatically. */
-export const END_OF_CONVERSATION_MS = 12000
+const END_OF_CONVERSATION_MS = 12000
 const END_COUNTDOWN_MS = 5000
 const MIN_WORDS_FOR_AUTO_END = 8
 

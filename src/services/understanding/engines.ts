@@ -3,7 +3,7 @@ import { hasNativeAI, OnDeviceAI, type OnDeviceStatus } from '../../platform/onD
 import type { AppSettings, Language, LlmProvider, ParserEngine } from '../../types/pact'
 import { buildInstructions, buildUserPrompt, INTERPRETATION_SCHEMA } from './prompt'
 
-export type EngineLocation = 'on-device' | 'cloud'
+type EngineLocation = 'on-device' | 'cloud'
 
 export interface EngineStatus {
   engine: ParserEngine
@@ -11,7 +11,7 @@ export interface EngineStatus {
   reason?: string
 }
 
-export interface InterpretRequest {
+interface InterpretRequest {
   transcript: string
   language: Language
   settings: AppSettings

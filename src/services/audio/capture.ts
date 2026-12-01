@@ -118,7 +118,7 @@ export class AudioCapture {
   }
 }
 
-export function downsample(values: number[], target: number): number[] {
+function downsample(values: number[], target: number): number[] {
   if (values.length === 0) return []
   if (values.length <= target) return values.map((v) => Math.round(v * 1000) / 1000)
   const bucket = values.length / target

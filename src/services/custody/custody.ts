@@ -34,7 +34,7 @@ export interface CustodyEntry {
 }
 
 /** Fields covered by an entry's hash. Frozen: adding a field here would break existing trails. */
-export function custodyPayload(e: Omit<CustodyEntry, 'hash' | 'signature'>): string {
+function custodyPayload(e: Omit<CustodyEntry, 'hash' | 'signature'>): string {
   return canonicalize({ k: 'zubaan-custody-1', pactId: e.pactId, seq: e.seq, event: e.event, at: e.at, via: e.via, digest: e.digest, prevHash: e.prevHash })
 }
 

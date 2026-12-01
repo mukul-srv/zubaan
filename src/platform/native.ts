@@ -22,7 +22,7 @@ function mapError(code: string | undefined): RecognitionErrorCode {
  * session.audio() returns the WAV the plugin recorded (Android 13+ / iOS) and clears the plugin's buffer.
  * The plugin accumulates across start()/stop(), so audio() returns everything since the previous take.
  */
-export const nativeSpeechEngine: SpeechEngine = {
+const nativeSpeechEngine: SpeechEngine = {
   name: 'zubaan-native-speech',
   exclusiveMic: true,
   isSupported: () => true,

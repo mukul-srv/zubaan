@@ -21,7 +21,7 @@ interface SunnuProps {
 }
 
 /** Sunnu, the radio that listens. Decorative (aria-hidden): the screens' own live text says what is happening. */
-export function Sunnu({ slot, state, readLevel = null, className = '' }: SunnuProps) {
+function Sunnu({ slot, state, readLevel = null, className = '' }: SunnuProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const svgRef = useRef<SVGSVGElement>(null)
   const rigRef = useRef<Rig | null>(null)
