@@ -1,4 +1,4 @@
-/*! zubaan-rig: SVG character rig engine. Plain JS, no deps. Exposes global ZubaanRig (also module.exports). */
+/*! zubaan-rig: SVG character rig engine. Plain JS, no deps. Exposes global ZubaanRig. */
 (function (root) {
   'use strict';
   var P = ['x', 'y', 'rotate', 'scale', 'scaleX', 'scaleY', 'opacity'];
@@ -428,5 +428,4 @@
     }
   };
   root.ZubaanRig = api;
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

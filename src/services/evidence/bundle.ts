@@ -13,7 +13,7 @@ import { buildZip, type ZipFile } from './zip'
  * SECTION-63-HASHES.txt lists the hash values the certificate under Section 63(4) of the Bharatiya Sakshya
  * Adhiniyam, 2023 asks for; it is a helper for filling that certificate, not the certificate itself.
  */
-export interface EvidenceClip {
+interface EvidenceClip {
   /** Where a clip came from, e.g. consent-to-record-worker. */
   role: string
   clipId: string
@@ -21,7 +21,7 @@ export interface EvidenceClip {
   recorded: string | null
 }
 
-export function evidenceClips(pact: SealedPact, chain: readonly LedgerEntry[]): EvidenceClip[] {
+function evidenceClips(pact: SealedPact, chain: readonly LedgerEntry[]): EvidenceClip[] {
   const out: EvidenceClip[] = []
   const add = (role: string, clipId: string | null | undefined, recorded: string | null | undefined) => {
     if (clipId) out.push({ role, clipId, recorded: recorded ?? null })

@@ -31,7 +31,7 @@ function fromB64Url(s: string): Uint8Array<ArrayBuffer> {
 }
 
 /** Short id of a public key: first 8 hex of SHA-256 over its x||y coordinates, grouped. */
-export async function keyIdOf(jwk: JsonWebKey): Promise<string> {
+async function keyIdOf(jwk: JsonWebKey): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${jwk.x}.${jwk.y}`))
   const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()
   return `${hex.slice(0, 4)}-${hex.slice(4, 8)}`

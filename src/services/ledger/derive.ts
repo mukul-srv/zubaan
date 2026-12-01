@@ -24,7 +24,7 @@ export interface Hisaab {
   status: 'not-started' | 'owed' | 'settled' | 'ahead'
 }
 
-export function liveRows(chain: readonly LedgerEntry[]): { live: LedgerEntry[]; voided: Set<string> } {
+function liveRows(chain: readonly LedgerEntry[]): { live: LedgerEntry[]; voided: Set<string> } {
   const voided = new Set(chain.filter((r) => r.kind === 'void' && r.voids).map((r) => r.voids as string))
   return { live: chain.filter((r) => r.kind !== 'void' && !voided.has(r.id)), voided }
 }
@@ -83,7 +83,7 @@ export function addDays(date: Date, n: number): Date {
 }
 
 /** Monday of the week that holds `date`. */
-export function weekStart(date: Date): Date {
+function weekStart(date: Date): Date {
   const out = new Date(date.getFullYear(), date.getMonth(), date.getDate())
   out.setDate(out.getDate() - ((out.getDay() + 6) % 7))
   return out

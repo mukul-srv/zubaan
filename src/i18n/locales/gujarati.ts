@@ -28,7 +28,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   resumeTitle: 'અધૂરો કરાર',
   resumeContinue: 'આગળ ચાલુ રાખો',
   discard: 'કાઢી નાખો',
-  recent: 'હમણાંના કરાર',
   allAgreements: 'બધા કરાર ({n})',
   practice: 'પ્રેક્ટિસ કરો',
   checkReceipt: 'રસીદ તપાસો',
@@ -55,7 +54,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   tryAgain: 'ફરી બોલો',
   listeningForYou: 'સાંભળી રહ્યું છે…',
   heard: 'સાંભળ્યું',
-  voiceNoMatchCheck: 'આ ફોનમાં અવાજ ઓળખી શકાતો નથી; ફક્ત બોલેલું "હા" રેકોર્ડ થશે.',
   startRecording: 'હવે વાત શરૂ કરો',
 
   // Listening
@@ -504,7 +502,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   ansLast: '{worker}ની છેલ્લી એન્ટ્રી: {row}, {day}.',
   ansNoRows: '{worker}ના હિસાબમાં હજી કોઈ એન્ટ્રી નથી.',
   askSourceRules: 'આ ફોનનો હિસાબ (નિયમથી સમજ્યું)',
-  askSourceAi: 'આ ફોનનો હિસાબ ({engine}એ સવાલ સમજ્યો)',
   askOpen: 'હિસાબ ખોલો',
   statusTitle: 'આ ફોન પર શું ચાલે છે',
   statusSpeech: 'સાંભળવું (અવાજથી શબ્દ)',
@@ -588,9 +585,7 @@ export const labels: Partial<Record<LabelKey, string>> = {
   perks: 'સાથે શું મળશે',
   settlement: 'પૈસા ક્યારે મળશે',
   addPerk: 'બીજું ઉમેરો',
-  confirmed: 'કરાર પાકો',
   consent: 'બંનેની હા',
-  basicExtraction: 'સાદા નિયમથી ભર્યું',
 }
 
 /** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */

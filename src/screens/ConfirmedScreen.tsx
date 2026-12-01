@@ -135,7 +135,8 @@ export function ConfirmedScreen({ pact, fresh, practice, meta, replacedBy, onCop
     try {
       await action()
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Action failed')
+      // Closing the share sheet is not a failure; anything else gets a plain "try again" in the app language.
+      if (!(error instanceof Error && error.name === 'AbortError')) setActionError(t('micErrorBody', language))
     } finally {
       setBusy(false)
     }

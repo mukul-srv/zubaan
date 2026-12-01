@@ -95,6 +95,20 @@ export async function cloudVoiceSupports(lang: string): Promise<boolean> {
   return !!h?.ok && h.languages.includes(lang)
 }
 
+/** Pauses the natural voice mid-sentence; false when it is not the one talking. */
+export function pauseCloudVoice(): boolean {
+  if (!current || current.paused) return false
+  current.pause()
+  return true
+}
+
+/** Carries on after pauseCloudVoice(); false when there is nothing paused to resume. */
+export function resumeCloudVoice(): boolean {
+  if (!current || !current.paused || current.ended) return false
+  void current.play().catch(() => undefined)
+  return true
+}
+
 export function stopCloudVoice(): void {
   current?.pause()
   current = null

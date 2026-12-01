@@ -28,7 +28,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   resumeTitle: 'முடிக்காத ஒப்பந்தம்',
   resumeContinue: 'தொடருங்கள்',
   discard: 'நீக்கு',
-  recent: 'சமீபத்திய ஒப்பந்தங்கள்',
   allAgreements: 'எல்லா ஒப்பந்தங்களும் ({n})',
   practice: 'பயிற்சி செய்து பாருங்கள்',
   checkReceipt: 'ரசீதைச் சரிபாருங்கள்',
@@ -53,7 +52,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   tryAgain: 'மீண்டும் சொல்லுங்கள்',
   listeningForYou: 'கேட்கிறது…',
   heard: 'கேட்டது',
-  voiceNoMatchCheck: 'இந்த போனில் குரல் பொருத்தம் பார்க்க முடியாது; சொன்ன "ஆமாம்" மட்டும் பதிவாகும்.',
   startRecording: 'இப்போது பேச ஆரம்பியுங்கள்',
 
   // Listening / understanding
@@ -490,7 +488,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   ansLast: '{worker}-இன் கடைசிப் பதிவு: {row}, {day}.',
   ansNoRows: '{worker}-இன் கணக்கில் இன்னும் பதிவு எதுவும் இல்லை.',
   askSourceRules: 'இந்த போனின் கணக்கு (விதிகளால் புரிந்தது)',
-  askSourceAi: 'இந்த போனின் கணக்கு ({engine} கேள்வியைப் புரிந்துகொண்டது)',
   askOpen: 'கணக்கைத் திற',
   statusTitle: 'இந்த போனில் என்ன வேலை செய்கிறது',
   statusSpeech: 'கேட்பது (பேச்சிலிருந்து எழுத்து)',
@@ -574,9 +571,7 @@ export const labels: Partial<Record<LabelKey, string>> = {
   perks: 'கூலியோடு கிடைப்பவை',
   settlement: 'பணம் எப்போது கிடைக்கும்',
   addPerk: 'இன்னும் சேர்',
-  confirmed: 'ஒப்பந்தம் சேமிக்கப்பட்டது',
   consent: 'இருவரும் ஆமாம்',
-  basicExtraction: 'எளிய விதிகளால் நிரப்பப்பட்டது',
 }
 
 /** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */

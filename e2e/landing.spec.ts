@@ -23,6 +23,64 @@ async function openLanding(page: Page) {
 
 const heroLine = (page: Page) => page.locator('#hero-title .t-main')
 
+/**
+ * A stand-in for speechSynthesis in every frame: it logs speak/pause/resume/cancel into the top page
+ * (window.__tts) and never finishes a sentence by itself, so a test can pause it mid-way.
+ */
+async function stubSpeech(page: Page) {
+  await page.addInitScript(() => {
+    type Log = { op: string; text?: string }[]
+    const host = (() => {
+      try {
+        return (window.top ?? window) as unknown as { __tts?: Log }
+      } catch {
+        return window as unknown as { __tts?: Log }
+      }
+    })()
+    const log = (op: string, text?: string) => (host.__tts ??= []).push({ op, text })
+    const voices = ['hi-IN', 'en-IN', 'en-US', 'ta-IN', 'bn-IN', 'mr-IN'].map((lang) => ({ name: `Test ${lang}`, lang, localService: true, default: false, voiceURI: lang }))
+    class FakeUtterance extends EventTarget {
+      text: string
+      lang = ''
+      rate = 1
+      pitch = 1
+      volume = 1
+      voice: unknown = null
+      onend: (() => void) | null = null
+      onerror: (() => void) | null = null
+      constructor(text = '') {
+        super()
+        this.text = text
+      }
+    }
+    const synth = Object.assign(new EventTarget(), {
+      speaking: false,
+      paused: false,
+      pending: false,
+      getVoices: () => voices,
+      speak(u: FakeUtterance) {
+        if (u.text) log('speak', u.text)
+      },
+      pause() {
+        log('pause')
+        this.paused = true
+      },
+      resume() {
+        log('resume')
+        this.paused = false
+      },
+      cancel() {
+        log('cancel')
+      },
+    })
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true })
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: FakeUtterance, configurable: true })
+  })
+}
+
+const ttsLog = (page: Page) => page.evaluate(() => ((window as unknown as { __tts?: { op: string; text?: string }[] }).__tts ?? []).slice())
+const spoken = async (page: Page) => (await ttsLog(page)).filter((e) => e.op === 'speak')
+
 test.describe('landing site', () => {
   test('loads with the hero headline and no console errors', async ({ page }) => {
     const errors = watchErrors(page)
@@ -98,7 +156,7 @@ test.describe('landing site', () => {
     await openLanding(page)
     await page.locator('#app').scrollIntoViewIfNeeded()
     // on desktop the pinned scroll picks the screen, so any demo route is right here
-    await expect(page.locator('#appFrame')).toHaveAttribute('src', /^\/app#\/[a-z]+$/)
+    await expect(page.locator('#appFrame')).toHaveAttribute('src', /^\/app\?embed=1#\/[a-z]+$/)
     await expect(page.locator('#phone')).toHaveClass(/is-live/)
     const app = page.frameLocator('#appFrame')
     await expect(app.locator('#root')).not.toBeEmpty()
@@ -110,6 +168,80 @@ test.describe('landing site', () => {
     await page.locator('#prevScr').click()
     await expect(page.locator('#phoneName')).toHaveText('Sealed receipt')
     await expect(page.locator('#openScr')).toHaveAttribute('href', '/app#/receipt')
+  })
+
+  test('the header brand has no status dot', async ({ page }) => {
+    await openLanding(page)
+    const brand = page.getByRole('link', { name: /Zubaan.*back to the top/ })
+    await expect(brand).toBeVisible()
+    await expect(brand.locator('.brand-lamp')).toHaveCount(0)
+    await expect(page.locator('.brand-lamp')).toHaveCount(0)
+  })
+
+  test('the framed app never speaks by itself; the play button reads the screen and pauses it', async ({ page }) => {
+    await stubSpeech(page)
+    await openLanding(page)
+    // scroll down past the phone and its screens and back up again (smooth scrolling: wait for it to settle)
+    const settle = () => expect.poll(async () => {
+      const a = await page.evaluate(() => window.scrollY)
+      await page.waitForTimeout(250)
+      return (await page.evaluate(() => window.scrollY)) === a
+    }).toBe(true)
+    for (const dy of [700, -700]) {
+      for (let i = 0; i < 12; i++) {
+        await page.mouse.wheel(0, dy)
+        await page.waitForTimeout(100)
+      }
+      await settle()
+    }
+    await page.locator('#app').scrollIntoViewIfNeeded()
+    await expect(page.locator('#phone')).toHaveClass(/is-live/)
+    const app = page.frameLocator('#appFrame')
+    await expect(app.locator('h1').first()).toBeVisible()
+    // the check screen reads its terms back on its own in the standalone app; framed it must stay quiet
+    await page.locator('#swipeDots [data-dot="check"], #idxList [data-go="check"]').locator('visible=true').first().click()
+    await expect(page.locator('#phoneName')).toHaveText('Check terms')
+    await expect(app.getByText(/800/).first()).toBeVisible()
+    await page.waitForTimeout(800)
+    expect(await spoken(page)).toEqual([])
+
+    const play = page.locator('#sayScr')
+    await expect(play).toBeVisible()
+    await expect(play).toHaveAttribute('aria-pressed', 'false')
+    await expect(play).toHaveAccessibleName('Play: read this screen aloud')
+    const box = await play.boundingBox()
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+
+    await play.click()
+    await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(0)
+    expect((await spoken(page))[0].text?.length).toBeGreaterThan(10)
+    await expect(play).toHaveAttribute('aria-pressed', 'true')
+    await expect(play).toHaveText('Pause')
+
+    await play.click()
+    await expect.poll(async () => (await ttsLog(page)).some((e) => e.op === 'pause')).toBe(true)
+    await expect(play).toHaveAttribute('aria-pressed', 'false')
+    await expect(play).toHaveText('Play')
+
+    // the next press carries on where it paused
+    await play.click()
+    await expect.poll(async () => (await ttsLog(page)).some((e) => e.op === 'resume')).toBe(true)
+    await expect(play).toHaveAttribute('aria-pressed', 'true')
+
+    // switching screens stops it
+    await page.locator('#nextScr').click()
+    await expect(page.locator('#phoneName')).toHaveText('Agree')
+    await expect(play).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('the standalone app still reads the check screen aloud by itself', async ({ page }) => {
+    await stubSpeech(page)
+    await page.goto('/app#/check')
+    await expect(page.getByText(/800/).first()).toBeVisible()
+    // browsers only allow sound after the first tap; the read-back queued before it plays on that tap
+    await page.locator('body').click({ position: { x: 5, y: 5 } })
+    await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(0)
+    expect((await spoken(page))[0].text?.length).toBeGreaterThan(10)
   })
 
   test('reduced motion: no preloader, the full page shows', async ({ page }) => {

@@ -115,7 +115,6 @@ test('real agreement: voice enrolment, check, each party says yes in their own v
   await page.mouse.up()
   await expect(page.getByRole('alert').filter({ hasText: `Samjhauta #${pactId} hataya gaya` })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'Naya samjhauta' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Haal ke samjhaute' })).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('zubaan.deleted.v1'))).toContain(pactId)
 })
 

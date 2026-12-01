@@ -68,10 +68,10 @@ export type DraftField = Exclude<keyof PactDraft, 'raw_transcript'>
 /** Terms without which a pact cannot be sealed. */
 export const MANDATORY_FIELDS: readonly DraftField[] = ['trade', 'rate_amount', 'rate_unit', 'duration']
 
-export type ConsentMethod = 'tap' | 'voice'
+type ConsentMethod = 'tap' | 'voice'
 
 /** Outcome of comparing a spoken reply with the voice that party enrolled at the start. */
-export type VoiceMatchStatus = 'match' | 'mismatch' | 'too-short' | 'unavailable'
+type VoiceMatchStatus = 'match' | 'mismatch' | 'too-short' | 'unavailable'
 
 /** Proof that a party said yes in their own voice: the clip, what was heard, and how well the voice matched. */
 export interface VoiceEvidence {
@@ -123,7 +123,7 @@ export interface ReceiptSignature {
   value: string
 }
 
-export type HistoryKind = 'edit' | 'refused' | 'mismatch' | 'undo' | 'chosen'
+type HistoryKind = 'edit' | 'refused' | 'mismatch' | 'undo' | 'chosen'
 
 /** Things that happened before sealing that matter in a dispute (refusals, hand edits, wrong voices, undo). */
 export interface HistoryEntry {
@@ -207,12 +207,12 @@ export interface AppSettings {
 }
 
 /** What a hisaab (ledger) entry records. */
-export type LedgerKind = 'work' | 'payment' | 'void'
+type LedgerKind = 'work' | 'payment' | 'void'
 
 /** Advance = paid before the work it covers; wage = pay for work done. Both reduce what is owed. */
 export type PaymentKind = 'advance' | 'wage'
 
-export type LedgerSource = 'voice' | 'tap' | 'sample'
+type LedgerSource = 'voice' | 'tap' | 'sample'
 
 /** Who confirmed an entry. Each entry is confirmed by the party it counts against. */
 export interface LedgerConfirmation {

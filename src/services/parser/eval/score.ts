@@ -20,7 +20,7 @@ export interface Tally {
   total: number
 }
 
-export interface FieldFailure {
+interface FieldFailure {
   id: string
   language: EvalLanguage
   field: EvalField
@@ -44,7 +44,7 @@ export interface EvalReport {
 }
 
 /** Light normalisation: Unicode NFC, trim, collapse spaces, case-fold. */
-export function norm(value: string): string {
+function norm(value: string): string {
   return value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
@@ -65,7 +65,7 @@ function samePerks(expected: string[], got: string[]): boolean {
   return a.size === b.size && [...a].every((p) => b.has(p))
 }
 
-export function fieldMatches(field: EvalField, expected: Expected, got: PactDraft): boolean {
+function fieldMatches(field: EvalField, expected: Expected, got: PactDraft): boolean {
   switch (field) {
     case 'rate_amount':
       return got.rate_amount === expected.rate_amount
@@ -120,7 +120,7 @@ export function scoreCorpus(corpus: readonly EvalItem[] = CORPUS): EvalReport {
   return { items: corpus.length, overall, fullyCorrect, perField, perLanguage, perkItems, wrongAmounts, failures }
 }
 
-export function pct(t: Tally): string {
+function pct(t: Tally): string {
   return t.total === 0 ? '–' : `${((100 * t.correct) / t.total).toFixed(1)}%`
 }
 

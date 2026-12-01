@@ -7,7 +7,7 @@ import type { MachineState, ReviewData } from './machine/pactMachine'
 import { sealPact } from './services/certificate/seal'
 import type { SealedPact } from './types/pact'
 
-export const DEMO_ROUTES = [
+const DEMO_ROUTES = [
   'welcome', 'home', 'enroll', 'listening', 'check', 'agree', 'sealing', 'done', 'receipt',
   'agreements', 'verify', 'practice', 'settings', 'voicetest', 'hisaab', 'paper', 'ask', 'dashboard',
 ] as const
@@ -18,7 +18,7 @@ export function routeFromHash(hash: string): DemoRoute | null {
   return m && (DEMO_ROUTES as readonly string[]).includes(m[1]) ? (m[1] as DemoRoute) : null
 }
 
-export function sampleReview(): ReviewData {
+function sampleReview(): ReviewData {
   const transcript = presetTranscript('painting', 'hinglish')
   return {
     source: 'mic',
@@ -57,7 +57,7 @@ export function sampleReview(): ReviewData {
   }
 }
 
-export async function samplePact(): Promise<SealedPact> {
+async function samplePact(): Promise<SealedPact> {
   const r = sampleReview()
   const now = new Date()
   const voice = (heard: string) => ({ clipId: null, clipDigest: null, heard, match: 'match' as const, score: 0.42, otherScore: -0.31 })

@@ -27,6 +27,16 @@
 .phone-hint{text-align:center;margin:0}
 .frame-gate:focus-visible{outline:3px solid var(--ox);outline-offset:-6px}
 .open-scr{font:700 14px var(--f);color:var(--ox);text-underline-offset:3px;min-height:24px}
+/* play / pause: the framed app never speaks by itself, only from this button */
+.phone-foot{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px}
+.btn-say{min-height:44px;min-width:44px;padding:0 18px 0 14px;font-size:15px;background:var(--ox);color:var(--ivory);box-shadow:0 3px 0 var(--ink)}
+.btn-say:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn-say[aria-pressed="true"]{background:var(--green-t)}
+.say-ic{position:relative;width:14px;height:14px;flex:none}
+.say-ic::before{content:"";position:absolute;left:2px;top:0;border-style:solid;border-width:7px 0 7px 12px;border-color:transparent transparent transparent currentColor}
+.btn-say[aria-pressed="true"] .say-ic::before,.btn-say[aria-pressed="true"] .say-ic::after{content:"";top:0;width:4px;height:14px;border:0;background:currentColor}
+.btn-say[aria-pressed="true"] .say-ic::before{left:1px}
+.btn-say[aria-pressed="true"] .say-ic::after{position:absolute;left:9px}
 
 /* ---- mobile: the app is full-width, no phone frame ---- */
 @media (max-width:760px){
@@ -40,6 +50,7 @@
   .phone,.phone-screen,.screens,.js .phone,.js .phone-screen,.js .screens{min-width:0;max-width:100%}
   .app-pin,.app-grid{min-width:0;max-width:100%}
   .frame-gate{display:none}
-  .js .open-scr{text-align:center;margin-top:8px}
+  .js .open-scr{text-align:center}
+  .phone-foot{margin-top:8px}
 }
 #apk{max-width:62ch}

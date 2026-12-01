@@ -47,7 +47,7 @@ function nameKey(name: string): string {
 }
 
 /** Agreements whose worker or employer is named in the question (first name is enough, any script). */
-export function findNamed(norm: string, pacts: readonly SealedPact[]): SealedPact[] {
+function findNamed(norm: string, pacts: readonly SealedPact[]): SealedPact[] {
   const words = norm.split(' ')
   // A word that starts with the name also counts: case endings ("ரமேஷுக்கு", "Rameshko") stay attached.
   return pacts.filter((p) =>

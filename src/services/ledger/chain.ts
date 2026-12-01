@@ -3,7 +3,7 @@ import { signFingerprint, verifySignature } from '../receipt/signing'
 import type { LedgerEntry, SealedPact } from '../../types/pact'
 
 /** Fields covered by a row's hash. Frozen: adding a field here would break every existing chain. */
-export function entryPayload(entry: Omit<LedgerEntry, 'hash' | 'signature'>): string {
+function entryPayload(entry: Omit<LedgerEntry, 'hash' | 'signature'>): string {
   return canonicalize({
     id: entry.id,
     pactId: entry.pactId,
@@ -48,7 +48,7 @@ export async function buildEntry(
   return entry
 }
 
-export type ChainProblem = 'hash' | 'link' | 'order' | 'signature' | 'void-target'
+type ChainProblem = 'hash' | 'link' | 'order' | 'signature' | 'void-target'
 
 export interface ChainCheck {
   ok: boolean

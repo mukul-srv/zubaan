@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "public/sw.js",
+    "site/*.css",
+    "public/site/*.js",
+    "api/*.ts",
+    "scripts/*.mjs"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx,js,css}",
+    "site/**/*.{js,css}",
+    "api/**/*.ts",
+    "scripts/**/*.mjs",
+    "e2e/**/*.ts"
+  ],
+  "ignore": [
+    "src/mascot/zubaanRig.d.ts"
+  ]
+}

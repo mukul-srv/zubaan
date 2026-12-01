@@ -28,7 +28,7 @@ export type TurnDecision = {
 }
 
 /** Minimum voiced speech needed for a usable signature. */
-export const MIN_VOICED_SECONDS = 0.35
+const MIN_VOICED_SECONDS = 0.35
 /** Own similarity must be at least this; the margin below does the real work. (provisional) */
 export const MATCH_MIN = -0.1
 /** Own similarity must beat the other party's by this. (provisional) */

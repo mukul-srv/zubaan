@@ -1,6 +1,6 @@
 export type RecognitionErrorCode = 'not-allowed' | 'no-speech' | 'network' | 'audio-capture' | 'aborted' | 'unsupported' | 'other'
 
-export interface RecognitionHandlers {
+interface RecognitionHandlers {
   onResult: (finalText: string, interimText: string) => void
   /** Live microphone loudness in [0, 1], for engines that can report it (native recognisers). */
   onLevel?: (level: number) => void
@@ -75,7 +75,7 @@ function mapError(code: string): RecognitionErrorCode {
  * Web Speech API engine. Browsers end continuous sessions after pauses,
  * so the session transparently restarts until stop() is called.
  */
-export const webSpeechEngine: SpeechEngine = {
+const webSpeechEngine: SpeechEngine = {
   name: 'web-speech',
   exclusiveMic: false,
   isSupported: () => getCtor() !== null,

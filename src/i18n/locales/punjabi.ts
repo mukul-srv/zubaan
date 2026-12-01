@@ -28,7 +28,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   resumeTitle: 'ਅਧੂਰਾ ਸਮਝੌਤਾ',
   resumeContinue: 'ਜਾਰੀ ਰੱਖੋ',
   discard: 'ਮਿਟਾ ਦਿਓ',
-  recent: 'ਹਾਲੀਆ ਸਮਝੌਤੇ',
   allAgreements: 'ਸਾਰੇ ਸਮਝੌਤੇ ({n})',
   practice: 'ਅਭਿਆਸ ਕਰੋ',
   checkReceipt: 'ਰਸੀਦ ਜਾਂਚੋ',
@@ -55,7 +54,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   tryAgain: 'ਦੁਬਾਰਾ ਬੋਲੋ',
   listeningForYou: 'ਸੁਣ ਰਿਹਾ ਹੈ…',
   heard: 'ਸੁਣਿਆ',
-  voiceNoMatchCheck: 'ਇਸ ਫ਼ੋਨ ’ਤੇ ਆਵਾਜ਼ ਦੀ ਪਛਾਣ ਨਹੀਂ ਹੋ ਸਕਦੀ; ਸਿਰਫ਼ ਬੋਲੀ ਗਈ "ਹਾਂ" ਰਿਕਾਰਡ ਹੋਵੇਗੀ।',
   startRecording: 'ਹੁਣ ਗੱਲ ਸ਼ੁਰੂ ਕਰੋ',
 
   // Listening
@@ -504,7 +502,6 @@ export const ui: Partial<Record<UiKey, string>> = {
   ansLast: '{worker} ਦੀ ਆਖ਼ਰੀ ਐਂਟਰੀ: {row}, {day}।',
   ansNoRows: '{worker} ਦੇ ਹਿਸਾਬ ਵਿੱਚ ਅਜੇ ਕੋਈ ਐਂਟਰੀ ਨਹੀਂ।',
   askSourceRules: 'ਇਸ ਫ਼ੋਨ ਦਾ ਹਿਸਾਬ (ਨਿਯਮਾਂ ਨਾਲ ਸਮਝਿਆ)',
-  askSourceAi: 'ਇਸ ਫ਼ੋਨ ਦਾ ਹਿਸਾਬ ({engine} ਨੇ ਸਵਾਲ ਸਮਝਿਆ)',
   askOpen: 'ਹਿਸਾਬ ਖੋਲ੍ਹੋ',
   statusTitle: 'ਇਸ ਫ਼ੋਨ ’ਤੇ ਕੀ ਚੱਲਦਾ ਹੈ',
   statusSpeech: 'ਸੁਣਨਾ (ਆਵਾਜ਼ ਤੋਂ ਸ਼ਬਦ)',
@@ -588,9 +585,7 @@ export const labels: Partial<Record<LabelKey, string>> = {
   perks: 'ਨਾਲ ਕੀ ਮਿਲੇਗਾ',
   settlement: 'ਪੈਸੇ ਕਦੋਂ ਮਿਲਣਗੇ',
   addPerk: 'ਹੋਰ ਜੋੜੋ',
-  confirmed: 'ਸਮਝੌਤਾ ਪੱਕਾ',
   consent: 'ਦੋਵਾਂ ਦੀ ਹਾਂ',
-  basicExtraction: 'ਸਧਾਰਨ ਨਿਯਮਾਂ ਨਾਲ ਭਰਿਆ',
 }
 
 /** Ask Zubaan: words (or word stems) that mark each kind of question in this language. Matched as substrings. */

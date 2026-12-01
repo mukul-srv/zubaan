@@ -120,6 +120,5 @@
   };
 
   var API = { inner: inner, states: states, colours: { OX: OX, INK: INK, BR: BR, GR: GR } };
-  if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.SunnuArt = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -174,6 +174,8 @@ export default function App() {
       const route = routeFromHash(window.location.hash)
       setDemoRoute(route)
       if (!route) return
+      // A route change by hash also fires popstate, which on a session screen asks "discard?"; the new route wins.
+      setBackConfirm(false)
       if (loadSettings().pinHash && lockedRef.current) return
       setSettingsOpen(route === 'settings')
       const viewFor: Partial<Record<DemoRoute, View>> = {
@@ -655,7 +657,16 @@ export default function App() {
             onBackToCheck={() => dispatch({ type: 'BACK_TO_CHECK' })}
             onDiscard={discardSession}
             onMicFailure={(kind) =>
-              dispatch({ type: 'NOTIFY', notice: { tone: 'warning', title: t('voiceUnavailable', language), body: kind } })
+              dispatch({
+                type: 'NOTIFY',
+                notice: {
+                  tone: 'warning',
+                  title: t('voiceUnavailable', language),
+                  body: '',
+                  titleKey: 'voiceUnavailable',
+                  bodyKey: kind === 'denied' ? 'micBlockedBody' : kind === 'unsupported' ? 'micUnsupportedBody' : 'micErrorBody',
+                },
+              })
             }
           />
         )

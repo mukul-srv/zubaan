@@ -20,7 +20,7 @@ export interface ReceiptPayload {
   fingerprint: string
 }
 
-export class ReceiptCodeError extends Error {
+class ReceiptCodeError extends Error {
   readonly reason: 'invalid'
   constructor(reason: 'invalid' = 'invalid') {
     super(`Receipt code is ${reason}`)
@@ -212,7 +212,7 @@ const STATEMENT = 'ZBH1.'
 const STATEMENT_TOKEN = /ZBH1\.[A-Za-z0-9_-]+/
 
 /** An account statement: the agreement's receipt plus every hisaab row, so the whole chain can be re-walked. */
-export interface StatementPayload {
+interface StatementPayload {
   v: 1
   receipt: ReceiptPayload
   rows: LedgerEntry[]

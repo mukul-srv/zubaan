@@ -325,7 +325,7 @@ export const HONORIFIC_LATIN = /^(mr|mrs|ms|shri|smt|shrimati)\.?$/i
 /* ---------- Other Indian languages (matched in their own scripts) ---------- */
 
 /** Builds a Unicode-aware whole-word matcher (JS \b only understands ASCII letters). */
-export function nativeWords(words: readonly string[]): RegExp {
+function nativeWords(words: readonly string[]): RegExp {
   const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length)
   return new RegExp(`(?<![\\p{L}\\p{M}])(?:${escaped.join('|')})`, 'u')
 }

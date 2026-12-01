@@ -1,6 +1,6 @@
 import type { Language } from '../types/pact'
 
-export type CoreLanguage = 'hinglish' | 'hindi' | 'english'
+type CoreLanguage = 'hinglish' | 'hindi' | 'english'
 
 /** Text available in every core language, optionally translated into more Indian languages. */
 export type Localized<T = string> = Record<CoreLanguage, T> & Partial<Record<Language, T>>

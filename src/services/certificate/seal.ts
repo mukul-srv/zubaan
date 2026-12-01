@@ -33,7 +33,7 @@ export async function digestBlob(blob: Blob | null): Promise<string | null> {
   return sha256Hex(await blob.arrayBuffer())
 }
 
-export function generatePactId(now: Date, exists: (id: string) => boolean): string {
+function generatePactId(now: Date, exists: (id: string) => boolean): string {
   const year = now.getFullYear()
   for (let attempt = 0; attempt < 50; attempt++) {
     const digits = crypto.getRandomValues(new Uint32Array(1))[0] % 10000

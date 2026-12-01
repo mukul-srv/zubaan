@@ -2,7 +2,7 @@ import type { Language } from '../../types/pact'
 import type { LabelKey } from '../labels'
 import type { UiKey } from '../ui'
 /** Words that mark each kind of question in Ask Zubaan (matched as substrings, so stems work). */
-export type AskCueIntent = 'balance' | 'paid' | 'days' | 'week' | 'next' | 'active' | 'rate' | 'last'
+type AskCueIntent = 'balance' | 'paid' | 'days' | 'week' | 'next' | 'active' | 'rate' | 'last'
 
 interface Locale {
   ui: Partial<Record<UiKey, string>>
@@ -31,7 +31,7 @@ const LOADERS: Partial<Record<Language, () => Promise<Locale>>> = {
   urdu: () => import('./urdu'),
 }
 
-export const LOCALE_LANGUAGES = Object.keys(LOADERS) as Language[]
+const LOCALE_LANGUAGES = Object.keys(LOADERS) as Language[]
 
 /** True when the language needs no download or has already arrived. */
 export function localeReady(language: Language): boolean {

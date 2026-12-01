@@ -1,5 +1,6 @@
 import { hinglishToSpoken } from '../../i18n/spoken'
-import { audioUnlocked, cloudVoiceSupports, replayOnFirstTap, speakCloud, stopCloudVoice } from './cloudVoice'
+import { inUserGesture, isEmbedded } from '../../platform/embed'
+import { audioUnlocked, cloudVoiceSupports, pauseCloudVoice, replayOnFirstTap, resumeCloudVoice, speakCloud, stopCloudVoice } from './cloudVoice'
 /** Native shells can provide their own text-to-speech (Android WebView lacks speechSynthesis). */
 export interface SynthesisAdapter {
   speak: (text: string, lang: string, rate: number) => Promise<void>
@@ -91,13 +92,20 @@ let tail: Promise<void> = Promise.resolve()
  * stops the current sentence and drops everything queued.
  */
 export function speak(rawText: string, options: SpeakOptions): Promise<void> {
+  // Framed in the landing page: never speak on our own. Remember what this screen would say for the play button.
+  if (isEmbedded() && !replaying && !inUserGesture()) {
+    remember(rawText, options)
+    return Promise.resolve()
+  }
   const gen = generation
-  const run = tail.then(() => (gen === generation && !options.signal?.aborted ? speakNow(rawText, options) : undefined))
+  // The landing's play button is a real tap (in the parent page), so it need not wait for one inside the frame.
+  const tapped = replaying
+  const run = tail.then(() => (gen === generation && !options.signal?.aborted ? speakNow(rawText, options, tapped) : undefined))
   tail = run.catch(() => undefined)
   return run
 }
 
-async function speakNow(rawText: string, { lang, rate = 0.95, signal }: SpeakOptions): Promise<void> {
+async function speakNow(rawText: string, { lang, rate = 0.95, signal }: SpeakOptions, tapped = false): Promise<void> {
   // Symbols are for the eye; a voice would read "check mark" or stumble.
   const cleaned = rawText.replace(/[✓✔✗⚠↔•]/g, ' ').replace(/\s+/g, ' ')
   if (!cleaned.trim()) return
@@ -109,7 +117,7 @@ async function speakNow(rawText: string, { lang, rate = 0.95, signal }: SpeakOpt
       return
     } catch (error) {
       // Blocked because nobody has tapped the page yet: play it on the first tap instead of going silent.
-      if (error instanceof DOMException && error.name === 'NotAllowedError' && !audioUnlocked()) {
+      if (error instanceof DOMException && error.name === 'NotAllowedError' && !audioUnlocked() && !tapped) {
         replayOnFirstTap(() => void speakCloud(text, lang, rate).catch(() => undefined))
         return
       }
@@ -127,7 +135,7 @@ async function speakNow(rawText: string, { lang, rate = 0.95, signal }: SpeakOpt
     return
   }
   if (!hasWebSynthesis()) return
-  if (!audioUnlocked()) {
+  if (!audioUnlocked() && !tapped) {
     // Device speech is also blocked before the first tap (silently): queue it for that tap.
     replayOnFirstTap(() => void speakNow(rawText, { lang, rate }))
     return
@@ -150,7 +158,12 @@ async function speakNow(rawText: string, { lang, rate = 0.95, signal }: SpeakOpt
     utterance.voice = voice
     utterance.pitch = 1
     const estimatedMs = Math.max(4000, (text.length / Math.max(rate, 0.5)) * 90)
-    const watchdog = setTimeout(done, estimatedMs + 4000)
+    let watchdog = setTimeout(check, estimatedMs + 4000)
+    // A paused sentence (the landing's pause button) is not a stuck one.
+    function check() {
+      if (synth.paused) watchdog = setTimeout(check, 1000)
+      else done()
+    }
     function done() {
       clearTimeout(watchdog)
       signal?.removeEventListener('abort', onAbort)
@@ -172,4 +185,83 @@ export function cancelSpeech(): void {
   stopCloudVoice()
   if (adapter) void adapter.stop().catch(() => undefined)
   else if (hasWebSynthesis()) window.speechSynthesis.cancel()
+}
+
+/* ---- Embedded in the landing page: speech only on the visitor's request ----
+ * The landing posts {type:'zubaan:speak'} (play, or resume after a pause), {type:'zubaan:pause'} and
+ * {type:'zubaan:stop'}; the app answers {type:'zubaan:speech', state:'playing'|'paused'|'idle'}. */
+
+type Line = { text: string; options: SpeakOptions }
+let heard: { hash: string; gen: number; lines: Line[] } | null = null
+let replaying = false
+let embedState: 'idle' | 'playing' | 'paused' = 'idle'
+
+function remember(text: string, { lang, rate }: SpeakOptions): void {
+  const hash = window.location.hash
+  if (!heard || heard.hash !== hash || heard.gen !== generation) heard = { hash, gen: generation, lines: [] }
+  heard.lines.push({ text, options: { lang, rate } })
+}
+
+/** What the screen on show would read aloud; a screen that speaks nothing by itself is read by its headings. */
+function screenLines(): Line[] {
+  if (heard && heard.hash === window.location.hash && heard.lines.length) return heard.lines
+  const text = Array.from(document.querySelectorAll('main h1, main h2, h1'))
+    .map((h) => h.textContent?.trim() ?? '')
+    .filter((x, i, all) => x && all.indexOf(x) === i)
+    .join('. ')
+  return text ? [{ text, options: { lang: document.documentElement.lang || 'hi-IN' } }] : []
+}
+
+function tellParent(state: typeof embedState): void {
+  embedState = state
+  window.parent.postMessage({ type: 'zubaan:speech', state }, window.location.origin)
+}
+
+function stopEmbedded(): void {
+  if (embedState === 'paused' && hasWebSynthesis()) window.speechSynthesis.resume()
+  cancelSpeech()
+  if (embedState !== 'idle') tellParent('idle')
+}
+
+async function playScreen(): Promise<void> {
+  if (embedState === 'paused') {
+    if (!resumeCloudVoice() && hasWebSynthesis()) window.speechSynthesis.resume()
+    tellParent('playing')
+    return
+  }
+  stopEmbedded()
+  const lines = screenLines()
+  if (!lines.length) {
+    tellParent('idle')
+    return
+  }
+  const gen = generation
+  tellParent('playing')
+  replaying = true
+  let last: Promise<void> = Promise.resolve()
+  try {
+    for (const line of lines) last = speak(line.text, line.options)
+  } finally {
+    replaying = false
+  }
+  await last
+  if (gen === generation && embedState !== 'idle') tellParent('idle')
+}
+
+function pauseScreen(): void {
+  if (embedState !== 'playing') return
+  if (!pauseCloudVoice() && hasWebSynthesis()) window.speechSynthesis.pause()
+  tellParent('paused')
+}
+
+if (isEmbedded() && typeof window !== 'undefined') {
+  window.addEventListener('message', (e: MessageEvent) => {
+    if (e.origin !== window.location.origin || e.source !== window.parent) return
+    const type = (e.data as { type?: unknown } | null)?.type
+    if (type === 'zubaan:speak') void playScreen()
+    else if (type === 'zubaan:pause') pauseScreen()
+    else if (type === 'zubaan:stop') stopEmbedded()
+  })
+  // a new screen: whatever was playing belonged to the old one
+  window.addEventListener('hashchange', stopEmbedded)
 }
