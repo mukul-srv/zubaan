@@ -14,7 +14,7 @@
     var micBtn = $('#micBtn'), micLbl = $('#micLbl'), micNote = $('#micNote'), ticker = $('#ticker'), live = $('#tryLive');
     var lampWrap = $('#onRecord'), lampT = $('#onRecordT'), ticket = $('#ticket'), receipt = $('#receipt');
     var NOTE0 = micNote.textContent;
-    var lang = 'hi-IN', listener = null, parsed = null, turn = 0, typing = null, timers = [], busy = false;
+    var lang = 'hi-IN', listener = null, parsed = null, turn = 0, typing = null, timers = [];
     var turnsEl = $$('.turn');
 
     function say(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); }
@@ -22,7 +22,7 @@
     function clearTimers() { timers.forEach(clearTimeout); timers = []; if (typing) { clearInterval(typing); typing = null; } }
 
     var shown = false;
-    function show(name, focus) {
+    function show(name) {
       Object.keys(steps).forEach(function (k) {
         var on = k === name, el = steps[k];
         if (on && el.hidden) {
@@ -54,7 +54,7 @@
       var rows = {
         work: r.work, pay: payText(r), days: r.days != null ? r.days + (r.days === 1 ? ' day' : ' days') : null, payday: r.payday
       };
-      $$('#terms .term').forEach(function (row, i) {
+      $$('#terms .term').forEach(function (row) {
         var dd = $('dd', row), k = dd.getAttribute('data-k'), v = rows[k];
         dd.classList.toggle('miss', v == null);
         dd.textContent = v == null ? 'Not said: ask again' : v;
@@ -89,7 +89,7 @@
 
     /* ---------- speak ---------- */
     function stopListening() {
-      if (listener) { try { listener.stop(); } catch (e) { } listener = null; }
+      if (listener) { try { listener.stop(); } catch { } listener = null; }
       micBtn.setAttribute('aria-pressed', 'false'); micLbl.textContent = 'Speak a deal'; rig.level(0);
     }
     function problem(msg) {
@@ -240,7 +240,7 @@
     $('#ticker').textContent = '';
     ticket.innerHTML = '';
     show('speak'); setTurns();
-    $('#againBtn') && ($('#againBtn').disabled = false);
+    if ($('#againBtn')) $('#againBtn').disabled = false;
     return { reset: reset, rig: rig };
   };
 })(window);

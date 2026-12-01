@@ -1,5 +1,5 @@
 import type { Language } from '../types/pact'
-import { localize, type Localized } from './languages'
+import { fillPlurals, localize, type Localized } from './languages'
 import { LOCALES } from './locales'
 import { LEDGER_T } from './uiLedger'
 
@@ -626,9 +626,9 @@ export type UiKey = keyof typeof T
 
 export const UI_KEYS = Object.keys(T) as UiKey[]
 
-/** Localised UI copy with simple {placeholder} substitution. */
+/** Localised UI copy with simple {placeholder} substitution and {name:one|other} plural choices. */
 export function t(key: UiKey, language: Language, vars: Record<string, string | number> = {}): string {
-  let text = LOCALES[language]?.ui[key] ?? localize(T[key] as Localized, language)
+  let text = fillPlurals(LOCALES[language]?.ui[key] ?? localize(T[key] as Localized, language), vars)
   for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, String(value))
   return text
 }

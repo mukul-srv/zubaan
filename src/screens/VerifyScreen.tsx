@@ -9,7 +9,7 @@ import { canScanQr, checkReceipt, checkStatement, hasStatementCode, scanQrFromIm
 import { computeHisaab } from '../services/ledger/derive'
 import { balanceText, dayText, entryText } from '../services/ledger/words'
 import type { LedgerEntry, SealedPact } from '../types/pact'
-import { useSunnuState } from '../mascot/Sunnu'
+import { useSunnuState } from '../mascot/sunnuStore'
 import type { PackCheck } from '../services/evidence/checkPack'
 
 /** Result of checking an evidence pack, one line per check, ✓ or ⚠. */

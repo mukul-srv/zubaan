@@ -1,4 +1,5 @@
-import { SunnuLive, useSunnuState } from '../mascot/Sunnu'
+import { SunnuLive } from '../mascot/Sunnu'
+import { useSunnuState } from '../mascot/sunnuStore'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { ScreenHeading, Steps, Txt } from '../components/ui'

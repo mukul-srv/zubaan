@@ -4,7 +4,7 @@ import { LanguageToggle } from '../components/LanguageToggle'
 import { ScreenHeading, SpeakButton, Txt } from '../components/ui'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
-import { useSunnuState } from '../mascot/Sunnu'
+import { useSunnuState } from '../mascot/sunnuStore'
 import type { Language } from '../types/pact'
 
 interface WelcomeScreenProps {

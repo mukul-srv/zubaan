@@ -4,7 +4,7 @@ import { ScreenHeading, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
-import { useSunnuState } from '../mascot/Sunnu'
+import { useSunnuState } from '../mascot/sunnuStore'
 
 /** The last moment to stop: a short countdown with a clear "Wait, undo" before the agreement is saved. */
 export function SealingScreen({ sealAt, saving, practice, onUndo }: { sealAt: number; saving: boolean; practice: boolean; onUndo: () => void }) {
