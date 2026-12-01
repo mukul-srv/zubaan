@@ -9,6 +9,18 @@ export function localize<T>(set: Localized<T>, language: Language): T {
   return set[language] ?? set.english
 }
 
+/** One or many: the singular only for exactly 1 (so "1 day", "0 days", "1.5 days"). Takes a number or its digits. */
+export function plural(count: number | string, one: string, other: string): string {
+  return Number(count) === 1 ? one : other
+}
+
+/** Fills {name:one|other} plural choices in a UI string from the matching variable, e.g. "{n} {n:day|days}". */
+export function fillPlurals(text: string, vars: Record<string, string | number>): string {
+  return text.replace(/\{(\w+):([^|{}]*)\|([^{}]*)\}/g, (whole, name: string, one: string, other: string) =>
+    name in vars ? plural(vars[name], one, other) : whole,
+  )
+}
+
 export interface LanguageInfo {
   id: Language
   /** Name in its own script, shown on the language chips. */

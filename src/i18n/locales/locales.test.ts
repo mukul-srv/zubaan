@@ -11,6 +11,8 @@ await loadAllLocales()
 const CHANGED_LABELS: LabelKey[] = ['draftPact', 'trade', 'rate', 'rateUnit', 'duration', 'perks', 'settlement', 'addPerk', 'confirmed', 'consent', 'basicExtraction']
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+/** '|'-separated option lists; {n:one|other} plural choices are not options. */
+const options = (s: string) => s.replace(/\{\w+:[^{}]*\}/g, '').split('|').length
 
 describe.each(Object.entries(LOCALES))('%s locale', (_name, locale) => {
   it('translates every UI string', () => {
@@ -22,7 +24,7 @@ describe.each(Object.entries(LOCALES))('%s locale', (_name, locale) => {
       const english = t(key, 'english')
       const translated = locale!.ui[key] ?? ''
       expect(placeholders(translated), key).toEqual(placeholders(english))
-      expect(translated.split('|').length, key).toBe(english.split('|').length)
+      expect(options(translated), key).toBe(options(english))
     }
     expect(locale!.ui.deleteAllConfirm).toContain('MITAO')
   })
