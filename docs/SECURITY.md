@@ -45,6 +45,16 @@ SHA256SUMS             checksum of every file above
 - **Section 63(4) BSA** requires a certificate stating the record's hash value. The Supreme Court upheld this in *Pune Bar Association v. Union of India*, and SHA-256 is an accepted algorithm. `SECTION-63-HASHES.txt` lists those values with blanks for the producer's name and signature. It helps with filling in Part A. It is **not** the certificate, and Part B needs an expert.
 - Making a pack is itself recorded in the custody trail, with the hash of its `SHA256SUMS`. A pack handed over later can be matched to the moment it was made.
 
+### Checking a pack (for an officer, lawyer or union)
+
+Check → **Check an evidence pack (ZIP)** opens a pack on any phone or computer with Zubaan. Nothing is uploaded. It reports, line by line:
+- every file against `SHA256SUMS`, naming any file that was changed, removed or added
+- the signed receipt code against its fingerprint and phone seal, and that `receipt.json` is the same agreement
+- the account chain and the custody trail, re-walked from that fingerprint, with any clock moved back
+- every recording against the digest sealed when it was made
+
+Someone who edits a file *and* rewrites `SHA256SUMS` to match still fails: the receipt, account rows and custody entries are signed and chained, and each recording's digest is sealed inside them (`checkPack.ts`, tested in `evidence.test.ts`).
+
 ## 4. Ethical rules
 
 1. **No consent, no record.** Recording starts only after both people have heard, in their own language, what will be recorded, where it stays and that "nahi" stops it, and have then said yes in their own voice. "Nahi" at that step stops it and deletes the clips made so far; before sealing, either person can discard the whole session, and an 8-second undo follows the last *haan*.

@@ -9,6 +9,53 @@ import { canScanQr, checkReceipt, checkStatement, hasStatementCode, scanQrFromIm
 import { computeHisaab } from '../services/ledger/derive'
 import { balanceText, dayText, entryText } from '../services/ledger/words'
 import type { LedgerEntry, SealedPact } from '../types/pact'
+import type { PackCheck } from '../services/evidence/checkPack'
+
+/** Result of checking an evidence pack, one line per check, ✓ or ⚠. */
+function PackResult({ r }: { r: PackCheck }) {
+  const language = useLanguage()
+  if (!r.readable) {
+    return (
+      <p role="alert" className="text-lg font-bold">
+        ⚠ <Txt k="packUnreadable" />
+      </p>
+    )
+  }
+  const lines: [boolean, string][] = []
+  const listed = r.filesOk ? t('packFilesOk', language, { n: r.fileCount }) : t('packFilesBad', language, { files: [...r.changed, ...r.missing, ...r.added].join(', ') })
+  lines.push([r.filesOk, listed])
+  const rc = r.receipt
+  if (rc && rc.status === 'intact' && r.receiptJsonMatches) {
+    lines.push([true, rc.keyId ? t('packReceiptOk', language, { id: rc.payload.id, key: rc.keyId }) : t('packReceiptUnsigned', language, { id: rc.payload.id })])
+  } else lines.push([false, t('packReceiptBad', language)])
+  if (r.chain && r.rows > 0) {
+    lines.push([
+      r.chain.ok,
+      r.chain.ok
+        ? r.chain.signers.length
+          ? t('chainOk', language, { n: r.chain.verified, key: r.chain.signers.join(', ') })
+          : t('chainOkUnsigned', language, { n: r.chain.verified })
+        : t('chainBroken', language, { seq: r.chain.problem?.seq ?? 0, n: r.chain.verified }),
+    ])
+    if (r.chain.clockBack.length) lines.push([false, t('clockBackRows', language, { rows: r.chain.clockBack.join(', ') })])
+  }
+  if (r.custody && r.events > 0) {
+    lines.push([r.custody.ok, r.custody.ok ? t('custodyOk', language, { n: r.custody.verified }) : t('custodyBroken', language, { n: r.custody.brokenAt ?? 0 })])
+    if (r.custody.clockBack.length) lines.push([false, t('clockBackRows', language, { rows: r.custody.clockBack.join(', ') })])
+  }
+  const badAudio = r.audio.filter((a) => a.status === 'mismatch').map((a) => a.role)
+  if (r.audio.length) lines.push([!badAudio.length, badAudio.length ? t('packAudioBad', language, { roles: badAudio.join(', ') }) : t('packAudioOk', language, { n: r.audio.filter((a) => a.status === 'match').length })])
+  return (
+    <ul aria-label={t('packCheckLabel', language)} className="flex flex-col gap-2 rounded-md border-[3px] border-amber-400 p-3 text-base">
+      {lines.map(([ok, line]) => (
+        <li key={line} className={ok ? 'font-semibold' : 'font-bold text-rose-400'}>
+          {ok ? '✓ ' : '⚠ '}
+          {line.replace(/^[✓⚠]\s*/u, '')}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 interface VerifyScreenProps {
   pacts: SealedPact[]
@@ -41,6 +88,7 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
   const [scanError, setScanError] = useState(false)
   const [shortResult, setShortResult] = useState<{ id: string | null } | null>(null)
   const [statement, setStatement] = useState<Extract<StatementCheck, { status: 'checked' }> | null>(null)
+  const [pack, setPack] = useState<PackCheck | null>(null)
 
   // The readable text of a message can be edited; when it disagrees with the code the heading must not show a tick.
   const textTampered =
@@ -115,6 +163,29 @@ export function VerifyScreen({ pacts, ledger, initialCode, onHome }: VerifyScree
           <Txt k="check" />
         </Button>
       </form>
+
+      <label className="flex flex-col gap-1 text-base font-semibold">
+        <Txt k="packCheckLabel" />
+        <span className="text-sm font-normal">
+          <Txt k="packCheckHint" />
+        </span>
+        <input
+          type="file"
+          accept=".zip,application/zip"
+          onChange={async (e) => {
+            const file = e.target.files?.[0]
+            if (!file) return
+            const { checkEvidencePack } = await import('../services/evidence/checkPack')
+            const r = await checkEvidencePack(new Uint8Array(await file.arrayBuffer()), pacts)
+            setPack(r)
+            const allOk = r.readable && r.filesOk && r.receipt?.status === 'intact' && r.receiptJsonMatches && (r.chain?.ok ?? true) && (r.custody?.ok ?? true) && r.audio.every((a) => a.status !== 'mismatch')
+            announce(allOk ? t('packFilesOk', language, { n: r.fileCount }) : t(r.readable ? 'packReceiptBad' : 'packUnreadable', language), { speak: true })
+          }}
+        />
+      </label>
+      <div role="status" aria-live="polite">
+        {pack && <PackResult r={pack} />}
+      </div>
 
       {canScanQr() ? (
         <label className="flex flex-col gap-1 text-base font-semibold">

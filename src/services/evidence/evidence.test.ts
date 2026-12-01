@@ -5,6 +5,7 @@ import { buildCustodyEntry, verifyCustody, type CustodyEntry } from '../custody/
 import { buildEntry } from '../ledger/chain'
 import { createKeyPair } from '../receipt/signing'
 import { buildEvidencePack } from './bundle'
+import { checkEvidencePack } from './checkPack'
 import { buildZip, crc32, readZip } from './zip'
 
 const enc = new TextEncoder()
@@ -105,5 +106,53 @@ describe('evidence pack', () => {
     const pact = await sealed('a'.repeat(64))
     const pack = await buildEvidencePack({ pact, chain: [], custody: [], getBlob: async () => new Blob(['other']) })
     expect(pack.audio[0].status).toBe('mismatch')
+  })
+})
+
+describe('checking an evidence pack', () => {
+  async function pack() {
+    const audioBytes = enc.encode('fake-audio')
+    const pact = await sealed(await sha256Hex(audioBytes.buffer as ArrayBuffer))
+    const keys = await createKeyPair()
+    const chain: LedgerEntry[] = []
+    chain.push(await buildEntry(pact, chain, { kind: 'payment', day: '2026-12-01', amount: 500, paymentKind: 'advance', source: 'tap', confirmedBy: null }, keys))
+    const custody = [await buildCustodyEntry(pact, [], { event: 'sealed' }, keys)]
+    const built = await buildEvidencePack({ pact, chain, custody, getBlob: async () => new Blob([audioBytes], { type: 'audio/webm' }) })
+    return readZip(built.bytes)
+  }
+
+  it('passes an untouched pack', async () => {
+    const r = await checkEvidencePack(buildZip(await pack()))
+    expect(r.readable).toBe(true)
+    expect(r.filesOk).toBe(true)
+    expect(r.receipt?.status).toBe('intact')
+    expect(r.receiptJsonMatches).toBe(true)
+    expect(r.chain?.ok).toBe(true)
+    expect(r.custody?.ok).toBe(true)
+    expect(r.audio).toEqual([{ role: 'conversation', status: 'match' }])
+  })
+
+  it('names a file changed after the pack was made', async () => {
+    const files = (await pack()).map((f) => (f.name === 'hisaab.json' ? { ...f, data: enc.encode(dec.decode(f.data).replace('"amount": 500', '"amount": 50')) } : f))
+    const r = await checkEvidencePack(buildZip(files))
+    expect(r.filesOk).toBe(false)
+    expect(r.changed).toEqual(['hisaab.json'])
+    expect(r.chain?.ok).toBe(false)
+  })
+
+  it('still catches an edit when the checksum list was rewritten to match', async () => {
+    const files = await pack()
+    const edited = files.map((f) => (f.name === 'hisaab.json' ? { ...f, data: enc.encode(dec.decode(f.data).replace('"amount": 500', '"amount": 50')) } : f))
+    const sums = await Promise.all(edited.filter((f) => f.name !== 'SHA256SUMS').map(async (f) => `${await sha256Hex(f.data.slice().buffer as ArrayBuffer)}  ${f.name}`))
+    const forged = edited.map((f) => (f.name === 'SHA256SUMS' ? { ...f, data: enc.encode(sums.join('\n') + '\n') } : f))
+    const r = await checkEvidencePack(buildZip(forged))
+    expect(r.filesOk).toBe(true)
+    expect(r.chain?.ok).toBe(false)
+  })
+
+  it('swapped audio and garbage are reported, not crashed on', async () => {
+    const files = (await pack()).map((f) => (f.name.startsWith('audio/') ? { ...f, data: enc.encode('other') } : f))
+    expect((await checkEvidencePack(buildZip(files))).audio[0].status).toBe('mismatch')
+    expect((await checkEvidencePack(enc.encode('not a zip'))).readable).toBe(false)
   })
 })

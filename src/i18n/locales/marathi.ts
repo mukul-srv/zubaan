@@ -565,6 +565,17 @@ export const ui: Partial<Record<UiKey, string>> = {
   evidenceAudioMismatch: 'सावधान: पक्कं झाल्यानंतर एक रेकॉर्डिंग बदललं आहे (CHECKS.txt पाहा).',
   evidenceFailed: 'पाकीट तयार होऊ शकलं नाही. पुन्हा प्रयत्न करा.',
   evidenceShareText: 'Zubaan करार #{id} चं पुराव्याचं पाकीट',
+  // Checking an evidence pack
+  packCheckLabel: 'पुराव्याचं पाकीट (ZIP) तपासा',
+  packCheckHint: 'प्रत्येक फाइलचा हॅश, कराराचा शिक्का, हिशोबाची साखळी आणि प्रत्येक रेकॉर्डिंग तपासलं जाईल. फाइल या फोनच्या बाहेर जात नाही.',
+  packUnreadable: 'हे Zubaan चं पुराव्याचं पाकीट नाही.',
+  packFilesOk: 'सगळ्या {n} फाइल्स पाकीट बनवताना होत्या तशाच आहेत.',
+  packFilesBad: 'पाकीट बनल्यानंतर बदललेल्या, काढलेल्या किंवा जोडलेल्या फाइल्स: {files}',
+  packReceiptOk: 'करार #{id}: अटी बदललेल्या नाहीत, फोन {key} चा शिक्का बरोबर आहे.',
+  packReceiptUnsigned: 'करार #{id}: अटी बदललेल्या नाहीत (फोनचा शिक्का नाही).',
+  packReceiptBad: 'कराराच्या अटी किंवा शिक्का बरोबर नाही — याला पुरावा मानू नका.',
+  packAudioOk: '{n} रेकॉर्डिंग पक्कं झालं तेव्हा होती तशीच आहेत.',
+  packAudioBad: 'ही रेकॉर्डिंग पक्कं झाल्यानंतर बदलली: {roles}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

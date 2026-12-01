@@ -551,6 +551,17 @@ export const ui: Partial<Record<UiKey, string>> = {
   evidenceAudioMismatch: 'హెచ్చరిక: ముద్ర వేసిన తర్వాత ఒక రికార్డింగ్ మారింది (CHECKS.txt చూడండి).',
   evidenceFailed: 'ప్యాకెట్ తయారు కాలేదు. మళ్ళీ ప్రయత్నించండి.',
   evidenceShareText: 'Zubaan ఒప్పందం #{id} రుజువుల ప్యాకెట్',
+  // Checking an evidence pack
+  packCheckLabel: 'రుజువుల ప్యాకెట్ (ZIP) తనిఖీ చేయండి',
+  packCheckHint: 'ప్రతి ఫైల్ హాష్, ఒప్పందం ముద్ర, లెక్క గొలుసు, ప్రతి రికార్డింగ్ తనిఖీ చేయబడతాయి. ఫైల్ ఈ ఫోన్ బయటికి వెళ్లదు.',
+  packUnreadable: 'ఇది Zubaan రుజువుల ప్యాకెట్ కాదు.',
+  packFilesOk: 'మొత్తం {n} ఫైల్‌లు ప్యాకెట్ తయారు చేసినప్పుడు ఎలా ఉన్నాయో అలాగే ఉన్నాయి.',
+  packFilesBad: 'ప్యాకెట్ తయారైన తర్వాత మార్చిన, తీసేసిన లేదా జోడించిన ఫైల్‌లు: {files}',
+  packReceiptOk: 'ఒప్పందం #{id}: షరతులు మారలేదు, ఫోన్ {key} ముద్ర సరైనది.',
+  packReceiptUnsigned: 'ఒప్పందం #{id}: షరతులు మారలేదు (ఫోన్ ముద్ర లేదు).',
+  packReceiptBad: 'ఒప్పందం షరతులు లేదా ముద్ర సరిగ్గా లేవు — దీన్ని రుజువుగా తీసుకోవద్దు.',
+  packAudioOk: '{n} రికార్డింగ్‌లు ముద్ర వేసినప్పటి లాగే ఉన్నాయి.',
+  packAudioBad: 'ముద్ర వేసిన తర్వాత మారిన రికార్డింగ్‌లు: {roles}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

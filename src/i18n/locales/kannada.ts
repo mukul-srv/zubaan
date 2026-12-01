@@ -551,6 +551,17 @@ export const ui: Partial<Record<UiKey, string>> = {
   evidenceAudioMismatch: 'ಎಚ್ಚರಿಕೆ: ಮುದ್ರೆ ಹಾಕಿದ ನಂತರ ಒಂದು ರೆಕಾರ್ಡಿಂಗ್ ಬದಲಾಗಿದೆ (CHECKS.txt ನೋಡಿ).',
   evidenceFailed: 'ಪ್ಯಾಕೆಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   evidenceShareText: 'Zubaan ಒಪ್ಪಂದ #{id}ರ ಪುರಾವೆಯ ಪ್ಯಾಕೆಟ್',
+  // Checking an evidence pack
+  packCheckLabel: 'ಪುರಾವೆಯ ಪ್ಯಾಕೆಟ್ (ZIP) ಪರಿಶೀಲಿಸಿ',
+  packCheckHint: 'ಪ್ರತಿ ಫೈಲಿನ ಹ್ಯಾಶ್, ಒಪ್ಪಂದದ ಮುದ್ರೆ, ಲೆಕ್ಕದ ಸರಪಳಿ ಮತ್ತು ಪ್ರತಿ ರೆಕಾರ್ಡಿಂಗ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಫೈಲ್ ಈ ಫೋನಿನಿಂದ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ.',
+  packUnreadable: 'ಇದು Zubaan ಪುರಾವೆಯ ಪ್ಯಾಕೆಟ್ ಅಲ್ಲ.',
+  packFilesOk: 'ಎಲ್ಲಾ {n} ಫೈಲ್‌ಗಳು ಪ್ಯಾಕೆಟ್ ಮಾಡಿದಾಗ ಇದ್ದಂತೆಯೇ ಇವೆ.',
+  packFilesBad: 'ಪ್ಯಾಕೆಟ್ ಮಾಡಿದ ನಂತರ ಬದಲಾದ, ತೆಗೆದ ಅಥವಾ ಸೇರಿಸಿದ ಫೈಲ್‌ಗಳು: {files}',
+  packReceiptOk: 'ಒಪ್ಪಂದ #{id}: ಷರತ್ತುಗಳು ಬದಲಾಗಿಲ್ಲ, ಫೋನ್ {key} ಮುದ್ರೆ ಸರಿ ಇದೆ.',
+  packReceiptUnsigned: 'ಒಪ್ಪಂದ #{id}: ಷರತ್ತುಗಳು ಬದಲಾಗಿಲ್ಲ (ಫೋನ್ ಮುದ್ರೆ ಇಲ್ಲ).',
+  packReceiptBad: 'ಒಪ್ಪಂದದ ಷರತ್ತುಗಳು ಅಥವಾ ಮುದ್ರೆ ಸರಿಯಿಲ್ಲ — ಇದನ್ನು ಪುರಾವೆ ಎಂದು ಪರಿಗಣಿಸಬೇಡಿ.',
+  packAudioOk: '{n} ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು ಮುದ್ರೆ ಹಾಕಿದಾಗ ಇದ್ದಂತೆಯೇ ಇವೆ.',
+  packAudioBad: 'ಮುದ್ರೆ ಹಾಕಿದ ನಂತರ ಬದಲಾದ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು: {roles}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

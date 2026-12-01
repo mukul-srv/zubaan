@@ -551,6 +551,17 @@ export const ui: Partial<Record<UiKey, string>> = {
   evidenceAudioMismatch: 'മുന്നറിയിപ്പ്: മുദ്ര വെച്ചതിനു ശേഷം ഒരു റെക്കോർഡിംഗ് മാറിയിട്ടുണ്ട് (CHECKS.txt നോക്കൂ).',
   evidenceFailed: 'പാക്കറ്റ് ഉണ്ടാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കൂ.',
   evidenceShareText: 'Zubaan കരാർ #{id}-ന്റെ തെളിവ് പാക്കറ്റ്',
+  // Checking an evidence pack
+  packCheckLabel: 'തെളിവ് പാക്കറ്റ് (ZIP) പരിശോധിക്കൂ',
+  packCheckHint: 'ഓരോ ഫയലിന്റെയും ഹാഷ്, കരാറിന്റെ മുദ്ര, കണക്കിന്റെ ചങ്ങല, ഓരോ റെക്കോർഡിംഗും പരിശോധിക്കും. ഫയൽ ഈ ഫോണിൽ നിന്ന് പുറത്തുപോകില്ല.',
+  packUnreadable: 'ഇത് Zubaan തെളിവ് പാക്കറ്റ് അല്ല.',
+  packFilesOk: 'എല്ലാ {n} ഫയലുകളും പാക്കറ്റ് ഉണ്ടാക്കിയപ്പോൾ ഉണ്ടായിരുന്നതുപോലെ തന്നെയാണ്.',
+  packFilesBad: 'പാക്കറ്റ് ഉണ്ടാക്കിയ ശേഷം മാറ്റിയതോ നീക്കിയതോ ചേർത്തതോ ആയ ഫയലുകൾ: {files}',
+  packReceiptOk: 'കരാർ #{id}: വ്യവസ്ഥകൾ മാറിയിട്ടില്ല, ഫോൺ {key}-ന്റെ മുദ്ര ശരിയാണ്.',
+  packReceiptUnsigned: 'കരാർ #{id}: വ്യവസ്ഥകൾ മാറിയിട്ടില്ല (ഫോണിന്റെ മുദ്ര ഇല്ല).',
+  packReceiptBad: 'കരാറിന്റെ വ്യവസ്ഥകളോ മുദ്രയോ ശരിയല്ല — ഇത് തെളിവായി കണക്കാക്കരുത്.',
+  packAudioOk: '{n} റെക്കോർഡിംഗുകൾ മുദ്ര വെച്ചപ്പോൾ ഉണ്ടായിരുന്നതുപോലെ തന്നെയാണ്.',
+  packAudioBad: 'മുദ്ര വെച്ച ശേഷം മാറിയ റെക്കോർഡിംഗുകൾ: {roles}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

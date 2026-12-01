@@ -565,6 +565,17 @@ export const ui: Partial<Record<UiKey, string>> = {
   evidenceAudioMismatch: 'সাবধান: সিল করার পরে একটা রেকর্ডিং বদলেছে (CHECKS.txt দেখুন)।',
   evidenceFailed: 'প্যাকেট তৈরি করা গেল না। আবার চেষ্টা করুন।',
   evidenceShareText: 'Zubaan চুক্তি #{id}-এর প্রমাণের প্যাকেট',
+  // Checking an evidence pack
+  packCheckLabel: 'প্রমাণের প্যাকেট (ZIP) যাচাই করুন',
+  packCheckHint: 'প্রতিটা ফাইলের হ্যাশ, চুক্তির সিল, হিসাবের শিকল আর প্রতিটা রেকর্ডিং যাচাই করা হবে। ফাইলটা এই ফোনের বাইরে যায় না।',
+  packUnreadable: 'এটা Zubaan-এর প্রমাণের প্যাকেট নয়।',
+  packFilesOk: 'সব {n}টা ফাইল প্যাকেট তৈরির সময় যেমন ছিল ঠিক তেমনই আছে।',
+  packFilesBad: 'প্যাকেট তৈরির পরে বদলানো, সরানো বা যোগ করা ফাইল: {files}',
+  packReceiptOk: 'চুক্তি #{id}: শর্ত বদলায়নি, ফোন {key}-এর সিল ঠিক আছে।',
+  packReceiptUnsigned: 'চুক্তি #{id}: শর্ত বদলায়নি (ফোনের সিল নেই)।',
+  packReceiptBad: 'চুক্তির শর্ত বা সিল মিলছে না — এটাকে প্রমাণ হিসেবে ধরবেন না।',
+  packAudioOk: '{n}টা রেকর্ডিং সিল করার সময়ের সঙ্গে মিলে যায়।',
+  packAudioBad: 'এই রেকর্ডিংগুলো সিল করার পরে বদলেছে: {roles}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

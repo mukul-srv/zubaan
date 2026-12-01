@@ -551,6 +551,17 @@ export const ui: Partial<Record<UiKey, string>> = {
   evidenceAudioMismatch: 'எச்சரிக்கை: முத்திரையிட்ட பிறகு ஒரு பதிவு மாறியுள்ளது (CHECKS.txt பாருங்கள்).',
   evidenceFailed: 'தொகுப்பை உருவாக்க முடியவில்லை. மீண்டும் முயலுங்கள்.',
   evidenceShareText: 'Zubaan ஒப்பந்தம் #{id}-இன் ஆதாரத் தொகுப்பு',
+  // Checking an evidence pack
+  packCheckLabel: 'ஆதாரத் தொகுப்பைச் (ZIP) சரிபாருங்கள்',
+  packCheckHint: 'ஒவ்வொரு ஃபைலின் ஹாஷ், ஒப்பந்த முத்திரை, கணக்குச் சங்கிலி, ஒவ்வொரு பதிவும் சரிபார்க்கப்படும். ஃபைல் இந்த போனை விட்டு வெளியே போகாது.',
+  packUnreadable: 'இது Zubaan ஆதாரத் தொகுப்பு அல்ல.',
+  packFilesOk: 'எல்லா {n} ஃபைல்களும் தொகுப்பு உருவாக்கியபோது இருந்தபடியே உள்ளன.',
+  packFilesBad: 'தொகுப்பு உருவான பிறகு மாற்றப்பட்ட, நீக்கப்பட்ட அல்லது சேர்க்கப்பட்ட ஃபைல்கள்: {files}',
+  packReceiptOk: 'ஒப்பந்தம் #{id}: நிபந்தனைகள் மாறவில்லை, போன் {key} முத்திரை சரி.',
+  packReceiptUnsigned: 'ஒப்பந்தம் #{id}: நிபந்தனைகள் மாறவில்லை (போன் முத்திரை இல்லை).',
+  packReceiptBad: 'ஒப்பந்த நிபந்தனைகளோ முத்திரையோ சரியாக இல்லை — இதை ஆதாரமாகக் கொள்ள வேண்டாம்.',
+  packAudioOk: '{n} பதிவுகள் முத்திரையிட்டபோது இருந்தபடியே உள்ளன.',
+  packAudioBad: 'முத்திரையிட்ட பிறகு மாறிய பதிவுகள்: {roles}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

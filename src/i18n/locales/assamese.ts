@@ -565,6 +565,17 @@ export const ui: Partial<Record<UiKey, string>> = {
   evidenceAudioMismatch: 'সাৱধান: মোহৰ মৰাৰ পিছত এটা ৰেকৰ্ডিং সলনি হৈছে (CHECKS.txt চাওক)।',
   evidenceFailed: 'পেকেট বনাব পৰা নগ’ল। আকৌ চেষ্টা কৰক।',
   evidenceShareText: 'Zubaan চুক্তি #{id}ৰ প্ৰমাণৰ পেকেট',
+  // Checking an evidence pack
+  packCheckLabel: 'প্ৰমাণৰ পেকেট (ZIP) পৰীক্ষা কৰক',
+  packCheckHint: 'প্ৰতিটো ফাইলৰ হেশ্ব, চুক্তিৰ মোহৰ, হিচাপৰ শিকলি আৰু প্ৰতিটো ৰেকৰ্ডিং পৰীক্ষা কৰা হ’ব। ফাইলটো এই ফোনৰ বাহিৰলৈ নাযায়।',
+  packUnreadable: 'এইটো Zubaan-ৰ প্ৰমাণৰ পেকেট নহয়।',
+  packFilesOk: 'আটাইকেইটা {n}টা ফাইল পেকেট বনোৱাৰ সময়ত যেনে আছিল ঠিক তেনেকৈয়ে আছে।',
+  packFilesBad: 'পেকেট বনোৱাৰ পিছত সলনি কৰা, আঁতৰোৱা বা যোগ কৰা ফাইল: {files}',
+  packReceiptOk: 'চুক্তি #{id}: চৰ্ত সলনি হোৱা নাই, ফোন {key}ৰ মোহৰ শুদ্ধ।',
+  packReceiptUnsigned: 'চুক্তি #{id}: চৰ্ত সলনি হোৱা নাই (ফোনৰ মোহৰ নাই)।',
+  packReceiptBad: 'চুক্তিৰ চৰ্ত বা মোহৰ মিলা নাই — ইয়াক প্ৰমাণ বুলি নাধৰিব।',
+  packAudioOk: '{n}টা ৰেকৰ্ডিং মোহৰ মৰাৰ সময়ৰ লগত মিলে।',
+  packAudioBad: 'এই ৰেকৰ্ডিংবোৰ মোহৰ মৰাৰ পিছত সলনি হৈছে: {roles}',
 }
 
 /** Labels whose wording changed in the UX overhaul (e.g. "Payment day" instead of "Settlement day"). */

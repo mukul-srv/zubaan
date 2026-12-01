@@ -117,4 +117,16 @@ test('the paper keeps a chain of custody and makes an evidence pack that checks 
   expect(checks).toContain('SAMPLE DATA')
   expect(checks).toContain('chain intact')
   await expectNoA11yViolations(page)
+
+  // The person receiving the pack checks it in Zubaan: every line is a tick.
+  await page.getByRole('button', { name: 'Wapas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Mukhya menu' }).getByRole('button', { name: 'Jaanch' }).click()
+  await page.getByLabel(/Saboot packet \(ZIP\) ki jaanch/).setInputFiles((await download.path())!)
+  const result = page.getByRole('list', { name: 'Saboot packet (ZIP) ki jaanch' })
+  await expect(result).toContainText(/Saari \d+ files waisi hi hain/)
+  await expect(result).toContainText(/Samjhauta #ZBN-.*shartein badli nahi/)
+  // The pack holds the trail up to the print; making the pack is recorded after it, on the phone.
+  await expect(result).toContainText('1 ghatnaayein darj, koi badlaav nahi.')
+  await expect(result).not.toContainText('⚠')
+  await expectNoA11yViolations(page)
 })

@@ -263,6 +263,49 @@ export const LEDGER_T = {
   },
   evidenceFailed: { hinglish: 'Packet nahi ban saka. Dobara koshish karein.', hindi: 'पैकेट नहीं बन सका। दोबारा कोशिश करें।', english: 'Could not make the pack. Try again.' },
   evidenceShareText: { hinglish: 'Zubaan samjhauta #{id} ka saboot packet', hindi: 'ज़ुबान समझौता #{id} का सबूत पैकेट', english: 'Evidence pack for Zubaan agreement #{id}' },
+  // Checking an evidence pack
+  packCheckLabel: { hinglish: 'Saboot packet (ZIP) ki jaanch', hindi: 'सबूत पैकेट (ZIP) की जाँच', english: 'Check an evidence pack (ZIP)' },
+  packCheckHint: {
+    hinglish: 'Har file ka hash, samjhaute ki muhar, hisaab ki kadi aur har recording jaanchi jaayegi. File is phone se bahar nahi jaati.',
+    hindi: 'हर फ़ाइल का हैश, समझौते की मुहर, हिसाब की कड़ी और हर रिकॉर्डिंग जाँची जाएगी। फ़ाइल इस फ़ोन से बाहर नहीं जाती।',
+    english: 'Every file hash, the agreement seal, the account chain and every recording are checked. The file never leaves this phone.',
+  },
+  packUnreadable: { hinglish: 'Yeh Zubaan ka saboot packet nahi hai.', hindi: 'यह ज़ुबान का सबूत पैकेट नहीं है।', english: 'This is not a Zubaan evidence pack.' },
+  packFilesOk: {
+    hinglish: 'Saari {n} files waisi hi hain jaisi packet banate samay thi.',
+    hindi: 'सारी {n} फ़ाइलें वैसी ही हैं जैसी पैकेट बनाते समय थीं।',
+    english: 'All {n} files are exactly as they were when the pack was made.',
+  },
+  packFilesBad: {
+    hinglish: 'Packet banne ke baad badli, hatayi ya jodi gayi files: {files}',
+    hindi: 'पैकेट बनने के बाद बदली, हटाई या जोड़ी गई फ़ाइलें: {files}',
+    english: 'Files changed, removed or added after the pack was made: {files}',
+  },
+  packReceiptOk: {
+    hinglish: 'Samjhauta #{id}: shartein badli nahi, phone {key} ki muhar sahi.',
+    hindi: 'समझौता #{id}: शर्तें बदली नहीं, फ़ोन {key} की मुहर सही।',
+    english: 'Agreement #{id}: terms unchanged, seal of phone {key} is valid.',
+  },
+  packReceiptUnsigned: {
+    hinglish: 'Samjhauta #{id}: shartein badli nahi (phone ki muhar nahi hai).',
+    hindi: 'समझौता #{id}: शर्तें बदली नहीं (फ़ोन की मुहर नहीं है)।',
+    english: 'Agreement #{id}: terms unchanged (no phone seal).',
+  },
+  packReceiptBad: {
+    hinglish: 'Samjhaute ki shartein ya muhar sahi nahi — ise saboot na maanein.',
+    hindi: 'समझौते की शर्तें या मुहर सही नहीं — इसे सबूत न मानें।',
+    english: 'The agreement terms or seal do not check out — do not rely on it.',
+  },
+  packAudioOk: {
+    hinglish: '{n} recording pakka hone ke samay jaisi hi hain.',
+    hindi: '{n} रिकॉर्डिंग पक्का होने के समय जैसी ही हैं।',
+    english: '{n} recording(s) match what was sealed.',
+  },
+  packAudioBad: {
+    hinglish: 'Yeh recording pakka hone ke baad badli: {roles}',
+    hindi: 'यह रिकॉर्डिंग पक्का होने के बाद बदली: {roles}',
+    english: 'These recordings changed after sealing: {roles}',
+  },
   paperDate: { hinglish: 'Din', hindi: 'दिन', english: 'Day' },
   paperEntry: { hinglish: 'Entry', hindi: 'एंट्री', english: 'Entry' },
   paperConfirmed: { hinglish: 'Kisne pakka kiya', hindi: 'किसने पक्का किया', english: 'Confirmed by' },

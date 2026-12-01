@@ -6,6 +6,7 @@ import { usePrefs } from '../components/prefs'
 import { formatTimestamp } from '../i18n/format'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
+import { shortCode } from '../services/receipt/code'
 import { BACKUP_REMINDER_AT, type DeletedStub, type PactMeta } from '../services/storage/local'
 import type { SealedPact } from '../types/pact'
 
@@ -119,7 +120,10 @@ export function AgreementsScreen({ pacts, meta, deleted, onOpen, onStart, onHome
           </h2>
           <ul className="flex flex-col gap-1 text-base">
             {deleted.map((d) => (
-              <li key={d.id}>{t('deletedStub', language, { id: d.id, when: formatTimestamp(d.deletedAt, language) })}</li>
+              <li key={d.id}>
+                {t('deletedStub', language, { id: d.id, when: formatTimestamp(d.deletedAt, language) })}
+                {d.fingerprint && <span className="ml-1 font-mono text-sm">({shortCode(d.fingerprint)})</span>}
+              </li>
             ))}
           </ul>
         </section>

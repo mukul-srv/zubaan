@@ -47,7 +47,7 @@ No microphone or second person is needed for steps 1–3.
    - Tap **This is wrong** on a row. The row is never erased: a *cancelled* row is added, and the other party must agree to it.
    - **Paper / PDF** prints the agreement and account as an A4 paper: terms, who agreed and how, every row with who confirmed it, a dues statement for a dispute, both fingerprints and a QR code.
 3. Open the **Ask** tab and type or say *"Ramesh ka kitna baaki hai?"*, *"agla paisa kab?"* or *"is hafte kitna kaam hua?"*. The answers come from the records. A test proves that every rupee amount in an answer is a number the records hold.
-4. The real thing (Chrome or Edge, microphone allowed): **Start talking** → each person says *"Mera naam … hai, recording ke liye haan"* → talk about the job → check the terms → **each says *Haan* and only their own voice counts** → send the copy on WhatsApp or Telegram.
+4. The real thing (Chrome or Edge, microphone allowed): **Start talking** → Zubaan introduces itself, each person says *"Main …, haan theek hai"* → talk about the job, or just say the agreed terms once → check the terms → **each says *Haan* and only their own voice counts** → send the copy on WhatsApp or Telegram.
 5. **Verify** tab: paste the shared message. The receipt code (`ZB1.`) or the account statement (`ZBH1.`) is re-checked: fingerprint, phone signature, and every row of the chain.
 
 Any screen opens directly for a demo: `/#/dashboard`, `/#/hisaab`, `/#/ask`, `/#/paper`, `/#/agree`, `/#/receipt`, `/#/verify` …
@@ -70,7 +70,7 @@ stateDiagram-v2
     direction LR
     [*] --> IDLE
     IDLE --> ENROLL: Start talking
-    ENROLL --> LISTENING: both said "recording ke liye haan"
+    ENROLL --> LISTENING: both gave their name and a yes
     LISTENING --> PARSING: conversation ends (or goes quiet)
     PARSING --> CHECK: draft terms + read-back
     CHECK --> AGREE: all required terms present
@@ -142,7 +142,7 @@ sequenceDiagram
 - **No tap consent for real agreements.** A tap can be faked by whoever holds the phone. The final *haan* is accepted only from the matching enrolled voice (MFCC + pitch signature, `src/services/voice/signature.ts`). If the words are misheard but the voice matches, a button can confirm it, and the clip is kept as proof.
 - **The phone that sealed it is named.** Receipts carry the signing key's short id. An edited and re-hashed receipt fails the check, and a re-signed forgery shows a different phone id.
 - **Chain of custody.** Every agreement keeps an append-only, signed trail of what happened to its proof after sealing: copy sent (and how), statement sent, printed, evidence pack made, backed up, restored. A clock moved back between entries is flagged. Contents are never logged, only events.
-- **Evidence pack for a labour office or lawyer.** One ZIP with the receipt, account, custody trail, every recording, what Zubaan checked, `SHA256SUMS` (so `sha256sum -c` works without Zubaan) and the hash values the **Section 63(4) Bharatiya Sakshya Adhiniyam** certificate asks for. It can go straight to the worker on WhatsApp. Details: [`docs/SECURITY.md`](docs/SECURITY.md).
+- **Evidence pack for a labour office or lawyer.** One ZIP with the receipt, account, custody trail, every recording, what Zubaan checked, `SHA256SUMS` (so `sha256sum -c` works without Zubaan) and the hash values the **Section 63(4) Bharatiya Sakshya Adhiniyam** certificate asks for. It can go straight to the worker on WhatsApp, and anyone can re-check a received pack in Zubaan (Check → evidence pack), including one whose checksum list was forged. Details: [`docs/SECURITY.md`](docs/SECURITY.md).
 - **Honest wording.** A signature shows which phone made a record and that it was not changed afterwards. It does not show who owns the phone, and the app says so on the receipt.
 
 ## Ask Zubaan

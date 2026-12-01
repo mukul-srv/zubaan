@@ -82,6 +82,12 @@ function checkHealth(): Promise<Health | null> {
   return health
 }
 
+/** True when this build can reach a natural-voice service at all (self-hosted copies usually cannot). */
+export async function cloudVoiceAvailable(): Promise<boolean> {
+  const h = await checkHealth()
+  return !!h?.ok && h.languages.length > 0
+}
+
 /** True when the hosted voice service is reachable and speaks this BCP-47 language. */
 export async function cloudVoiceSupports(lang: string): Promise<boolean> {
   if (!enabled) return false

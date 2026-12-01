@@ -15,7 +15,7 @@
     <rect x="24" y="40" width="210" height="220" rx="10" fill="#fff" stroke="#2b2f7a" stroke-width="3"/>
     <circle cx="52" cy="70" r="16" fill="#2b2f7a"/><text x="52" y="75" class="n" text-anchor="middle">1</text>
     <text x="40" y="118" class="h">Both enrol</text>
-    <text x="40" y="146" class="s">“Mera naam Ramesh hai,</text><text x="40" y="166" class="s">recording ke liye haan.”</text>
+    <text x="40" y="146" class="s">“Main Ramesh,</text><text x="40" y="166" class="s">haan theek hai.”</text>
     <text x="40" y="198" class="s">Consent to record = a</text><text x="40" y="218" class="s">voice sample of each</text><text x="40" y="238" class="s">person, in their language.</text>
   </g>
   <line x1="236" y1="150" x2="262" y2="150" stroke="#2b2f7a" stroke-width="3" marker-end="url(#a)"/>

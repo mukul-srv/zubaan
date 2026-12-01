@@ -7,6 +7,7 @@ import { exportBackup, importBackup, loadPacts } from '../services/storage/local
 import { recordCustody } from '../services/custody/custody'
 import { deviceKeys } from '../services/receipt/signing'
 import { resolveApiKey } from '../services/understanding'
+import { cloudVoiceAvailable } from '../services/speech/cloudVoice'
 import type { AppSettings, LlmProvider } from '../types/pact'
 import { Button } from './Button'
 import { LanguageToggle } from './LanguageToggle'
@@ -45,6 +46,15 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
   const [pin2, setPin2] = useState('')
   const [pinError, setPinError] = useState(false)
   const [deleteText, setDeleteText] = useState('')
+  // The natural voice is a hosted service: copies that cannot reach it do not offer the switch.
+  const [voiceService, setVoiceService] = useState(false)
+  useEffect(() => {
+    let live = true
+    void cloudVoiceAvailable().then((ok) => live && setVoiceService(ok))
+    return () => {
+      live = false
+    }
+  }, [])
   const [deletePin, setDeletePin] = useState('')
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null)
 
@@ -106,19 +116,23 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
             <input type="checkbox" checked={settings.showEnglish} onChange={(e) => onSave({ showEnglish: e.target.checked })} className="size-6" />
             <Txt k="showEnglish" />
           </label>
-          <label className="flex min-h-12 items-center gap-3 text-lg">
-            <input
-              type="checkbox"
-              checked={settings.naturalVoice}
-              onChange={(e) => onSave({ naturalVoice: e.target.checked })}
-              aria-describedby="natural-voice-note"
-              className="size-6"
-            />
-            <Txt k="naturalVoice" />
-          </label>
-          <p id="natural-voice-note" className="-mt-2 text-base">
-            <Txt k="naturalVoiceNote" />
-          </p>
+          {voiceService && (
+            <>
+              <label className="flex min-h-12 items-center gap-3 text-lg">
+                <input
+                  type="checkbox"
+                  checked={settings.naturalVoice}
+                  onChange={(e) => onSave({ naturalVoice: e.target.checked })}
+                  aria-describedby="natural-voice-note"
+                  className="size-6"
+                />
+                <Txt k="naturalVoice" />
+              </label>
+              <p id="natural-voice-note" className="-mt-2 text-base">
+                <Txt k="naturalVoiceNote" />
+              </p>
+            </>
+          )}
           <label className="flex min-h-12 items-center gap-3 text-lg">
             <input type="checkbox" checked={settings.voicePrompts} onChange={(e) => onSave({ voicePrompts: e.target.checked })} className="size-6" />
             <Txt k="voicePrompts" />
