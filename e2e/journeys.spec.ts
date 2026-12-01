@@ -147,3 +147,12 @@ test('with an app lock, deleting everything also needs the right PIN', async ({ 
   await page.getByRole('button', { name: 'Saara data mitaayein' }).click()
   await expect(page.getByRole('button', { name: 'Backup (saare samjhaute file mein)' })).toBeDisabled()
 })
+
+test('a microphone failure while agreeing explains itself in the app language, not with an error code', async ({ page }) => {
+  await seedSettings(page, { language: 'english' })
+  await page.goto('/#/agree')
+  const banner = page.getByRole('alert').filter({ hasText: 'Voice matching unavailable' })
+  await expect(banner).toBeVisible({ timeout: 20_000 })
+  await expect(banner).toContainText(/Please try again\.|Allow the microphone|Chrome/)
+  await expect(banner).not.toContainText(/\b(error|denied|unsupported)\b/)
+})
