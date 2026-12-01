@@ -56,6 +56,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
     }
   }, [])
   const [deletePin, setDeletePin] = useState('')
+  const [deletePinWrong, setDeletePinWrong] = useState(false)
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -383,9 +384,19 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                     maxLength={4}
                     autoComplete="off"
                     value={deletePin}
-                    onChange={(e) => setDeletePin(e.target.value.replace(/\D/g, ''))}
+                    aria-invalid={deletePinWrong}
+                    aria-describedby={deletePinWrong ? 'delete-all-pin-error' : undefined}
+                    onChange={(e) => {
+                      setDeletePin(e.target.value.replace(/\D/g, ''))
+                      setDeletePinWrong(false)
+                    }}
                     className="min-h-14 rounded-xl border-2 border-slate-50 bg-slate-950 px-4 text-lg"
                   />
+                  {deletePinWrong && (
+                    <p id="delete-all-pin-error" role="alert" className="text-base font-bold">
+                      <Txt k="wrongPin" />
+                    </p>
+                  )}
                 </>
               )}
               <Button
@@ -394,6 +405,7 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
                 onClick={async () => {
                   if (settings.pinHash && (await sha256Hex(`zubaan-pin:${deletePin}`)) !== settings.pinHash) {
                     setDeletePin('')
+                    setDeletePinWrong(true)
                     return
                   }
                   onClearAll()
