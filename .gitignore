@@ -39,3 +39,6 @@ blob-report
 # playwright-cli scratch output
 .playwright-cli/
 .claude/worktrees/
+
+# design dossier (kept out of this repo)
+.maverloom/
