@@ -75,7 +75,7 @@ export function UnderstandingSettings({ draft, onChange }: UnderstandingSettings
       {MODES.map((m) => (
         <label
           key={m.value}
-          className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-md border-2 p-4 ${
+          className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border-2 p-4 ${
             draft.understandingMode === m.value ? 'border-amber-400 bg-amber-400/10' : 'border-amber-400'
           }`}
         >
@@ -94,7 +94,7 @@ export function UnderstandingSettings({ draft, onChange }: UnderstandingSettings
         </label>
       ))}
 
-      <div className="rounded-md bg-slate-950 p-3" aria-live="polite">
+      <div className="rounded-xl bg-slate-950 p-3" aria-live="polite">
         <p className="text-sm font-bold tracking-wide text-slate-400 uppercase">{t('onThisDevice', language)}</p>
         {statuses === null && <Loader2 className="mt-2 size-5 animate-spin text-slate-400" aria-label="Checking" />}
         {statuses !== null && visible.length === 0 && (
@@ -121,7 +121,7 @@ export function UnderstandingSettings({ draft, onChange }: UnderstandingSettings
                   type="button"
                   onClick={() => void startDownload()}
                   disabled={downloading}
-                  className="ml-7 inline-flex min-h-12 items-center gap-2 self-start rounded-md border-2 border-sky-400 px-4 font-semibold text-sky-100 disabled:opacity-50"
+                  className="ml-7 inline-flex min-h-12 items-center gap-2 self-start rounded-xl border-2 border-sky-400 px-4 font-semibold text-sky-100 disabled:opacity-50"
                 >
                   {downloading ? <Loader2 className="size-5 animate-spin" /> : <CloudDownload className="size-5" />}
                   {t('downloadNano', language)}

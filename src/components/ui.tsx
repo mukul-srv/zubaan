@@ -35,7 +35,7 @@ export function ScreenHeading({ children, id }: { children: ReactNode; id?: stri
     ref.current?.focus({ preventScroll: true })
   }, [])
   return (
-    <h1 ref={ref} id={id} tabIndex={-1} className="text-[1.75rem] leading-tight font-extrabold text-amber-400 outline-none">
+    <h1 ref={ref} id={id} tabIndex={-1} className="display text-[2rem] leading-[1.1] text-amber-400 outline-none">
       {children}
     </h1>
   )
@@ -127,7 +127,7 @@ export function ConfirmDialog({
         e.preventDefault()
         onCancel()
       }}
-      className="m-auto w-full max-w-md border-[3px] border-amber-400 bg-slate-900 p-0 text-slate-50 shadow-[6px_6px_0_#14163f] backdrop:bg-black/70"
+      className="m-auto w-full max-w-md border-2 border-slate-50 bg-slate-900 p-0 text-slate-50 shadow-[0_6px_0_#1e1712] backdrop:bg-black/60 rounded-2xl"
     >
       <div className="flex flex-col gap-4 p-5">
         <h2 id="confirm-title" className="text-xl font-bold">

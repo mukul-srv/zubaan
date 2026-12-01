@@ -29,7 +29,7 @@ export function LanguageToggle({ value, onChange, disabled = false }: LanguageTo
   }
 
   return (
-    <div role="radiogroup" aria-label={t('languageGroup', uiLanguage)} onKeyDown={onKeyDown} className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-label={t('languageGroup', uiLanguage)} onKeyDown={onKeyDown} className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-3">
       {LANGUAGE_INFO.map((option) => {
         const active = option.id === value
         return (
@@ -44,8 +44,8 @@ export function LanguageToggle({ value, onChange, disabled = false }: LanguageTo
             aria-label={option.native === option.english ? option.english : `${option.native} (${option.english})`}
             disabled={disabled}
             onClick={() => onChange(option.id)}
-            className={`min-h-12 shrink-0 rounded-full border-2 px-4 text-base font-semibold whitespace-nowrap transition-colors disabled:opacity-50 ${
-              active ? 'border-amber-400 bg-amber-400 text-slate-900' : 'border-amber-400 bg-transparent text-amber-400 hover:bg-slate-800'
+            className={`min-h-12 rounded-xl border-2 border-slate-50 px-2 py-1 text-center text-base leading-tight font-extrabold transition-colors disabled:opacity-50 ${
+              active ? 'bg-amber-400 text-slate-900' : 'bg-transparent text-slate-50 hover:bg-slate-800'
             }`}
           >
             {option.native}

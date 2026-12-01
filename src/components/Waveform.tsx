@@ -15,7 +15,7 @@ const SAMPLE_MS = 55
  * Rolling loudness history of the actual microphone signal (newest on the right), Wispr-Flow style.
  * Without a level source it draws flat dots instead of inventing motion.
  */
-export function Waveform({ readLevel, active, bars = 32, className = 'h-28 w-full', color = '#2b2f7a' }: WaveformProps) {
+export function Waveform({ readLevel, active, bars = 32, className = 'h-28 w-full', color = '#7a1f1a' }: WaveformProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const readRef = useRef(readLevel)
   const activeRef = useRef(active)

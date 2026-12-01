@@ -65,11 +65,11 @@ export function PhoneStatus({ settings }: { settings: AppSettings }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((row) => (
-            <li key={row.key} className="flex items-start gap-3 rounded-md border-2 border-slate-600 p-3">
+            <li key={row.key} className="flex items-start gap-3 rounded-xl border-2 border-slate-600 p-3">
               {row.ok === null ? (
                 <CircleDashed className="mt-0.5 size-5 shrink-0" aria-hidden />
               ) : row.ok ? (
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-amber-400" aria-hidden />
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" aria-hidden />
               ) : (
                 <XCircle className="mt-0.5 size-5 shrink-0 text-rose-400" aria-hidden />
               )}

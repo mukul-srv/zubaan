@@ -61,12 +61,12 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
           onKeyDown={(e) => e.key === 'Enter' && submit()}
           placeholder={add.primary}
           aria-label={add.primary}
-          className="min-h-12 min-w-0 flex-1 rounded-md border-2 border-stone-300 bg-white/80 px-3 text-base text-stone-900 placeholder:text-stone-500 focus:border-amber-600 focus:outline-none"
+          className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-300 bg-white/80 px-3 text-base text-stone-900 placeholder:text-stone-500 focus:border-amber-600 focus:outline-none"
         />
         <button
           type="button"
           onClick={submit}
-          className="grid size-12 shrink-0 place-items-center rounded-md bg-stone-800 text-white"
+          className="grid size-12 shrink-0 place-items-center rounded-xl bg-stone-800 text-white"
           aria-label={add.primary}
         >
           <Plus className="size-6" />
@@ -89,7 +89,7 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
   })
 
   return (
-    <article className="paper relative -rotate-[0.6deg] overflow-hidden rounded-md p-3 text-stone-900 shadow-2xl shadow-black/50">
+    <article className="paper relative overflow-hidden rounded-xl p-3 text-stone-900 shadow-[0_4px_0_#1e1712]">
       <div className="pointer-events-none absolute -right-4 top-24 rotate-12 rounded-lg border-4 border-rose-700/30 px-4 py-1 text-3xl font-black tracking-widest text-rose-700/30" aria-hidden>
         DRAFT
       </div>
@@ -135,7 +135,7 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
                     onEdit({ field: 'rate_unit', value: unit })
                     close()
                   }}
-                  className={`min-h-12 rounded-md border-2 px-4 text-left text-lg font-semibold ${
+                  className={`min-h-12 rounded-xl border-2 px-4 text-left text-lg font-semibold ${
                     draft.rate_unit === unit ? 'border-emerald-700 bg-emerald-100' : 'border-stone-300 bg-white'
                   }`}
                 >
