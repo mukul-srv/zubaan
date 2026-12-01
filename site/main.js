@@ -1,0 +1,12 @@
+/* Landing entry (second Vite page). Order matters: globals, then the shared rig and voice helpers, then the page scripts. */
+import './globals.js'
+import 'lenis/dist/lenis.css'
+import './lib/zubaan-rig.js'
+import './lib/mic-level.js'
+import './lib/speech.js'
+import './lib/deal-parse.js'
+import './js/sunnu-art.js'
+import './js/i18n.js'
+import './js/try.js'
+import './js/app.js'
+import './js/main.js'
