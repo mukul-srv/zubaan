@@ -79,6 +79,17 @@ jobs:
           curl -fsSI http://localhost:3000/ | grep -qi "content-security-policy"
           test "$(docker exec zubaan id -u)" = "101"
           ! docker exec zubaan sh -c 'grep -l __ZUBAAN_TEST_VOICE__ /usr/share/nginx/html/assets/*.js'
+          # routing: the app at / and /app, the landing at /site/; pages can be framed only by this origin
+          # (grep reads the whole body, not -q, so curl never hits a closed pipe under pipefail)
+          page() { curl -fsS "http://localhost:3000$1"; }
+          page /      | grep -F "Samjhauta Recorder" > /dev/null
+          page /app   | grep -F "Samjhauta Recorder" > /dev/null
+          page /app/  | grep -F "Samjhauta Recorder" > /dev/null
+          page /site/ | grep -F "Sunnu, the radio that listens" > /dev/null
+          page /site/ | grep -F 'id="appFrame"' > /dev/null
+          for path in / /app /site/; do
+            curl -fsS -o /dev/null -D - "http://localhost:3000$path" | grep -i "^x-frame-options: *SAMEORIGIN" > /dev/null
+          done
           docker compose down
       - name: Summary
         run: |
