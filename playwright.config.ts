@@ -19,6 +19,12 @@ export default defineConfig({
   },
   projects: [
     { name: 'mobile-chromium', testIgnore: /\.fakemic\.spec\.ts$/, use: { browserName: 'chromium' } },
+    // The landing site is also a desktop page (pinned phone, tuning needle), so it runs at 1440 wide as well.
+    {
+      name: 'desktop-chromium',
+      testMatch: /landing\.spec\.ts$/,
+      use: { ...devices['Desktop Chrome'], browserName: 'chromium', viewport: { width: 1440, height: 900 } },
+    },
     {
       name: 'fake-microphone',
       testMatch: /\.fakemic\.spec\.ts$/,
