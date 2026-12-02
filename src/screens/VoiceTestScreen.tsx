@@ -15,7 +15,7 @@ const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(2))
 /**
  * Field-test tool for calibrating voice matching with real people on real phones. Two people enrol, then take
  * turns saying yes; the tester notes who really spoke (including deliberate "wrong person" attempts) so false
- * accepts and false rejects can be measured from the exported CSV (see docs/ux/FIELD_TEST_PROTOCOL.md).
+ * accepts and false rejects can be measured from the exported CSV.
  */
 export function VoiceTestScreen({ onHome }: { onHome: () => void }) {
   const language = useLanguage()

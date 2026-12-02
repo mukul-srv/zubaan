@@ -42,3 +42,12 @@ blob-report
 
 # design dossier (kept out of this repo)
 .maverloom/
+
+# Private project material (kept in the owner's private repo, never public)
+docs/ux/
+docs/research/
+docs/pitch/
+docs/eval/
+docs/PROJECT_GUIDE.md
+docs/readme/src/
+.claude/playbooks/

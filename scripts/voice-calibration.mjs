@@ -32,7 +32,7 @@ const pairs = new Set(rows.map((r) => `${r.file}#${r.pair}`)).size
 
 console.log(`Attempts: ${rows.length} (${genuine.length} genuine, ${impostor.length} impostor, ${tooShort} too short) across ${pairs} pairs of people`)
 if (genuine.length < 20 || impostor.length < 20) {
-  console.log('⚠ Too few attempts for reliable thresholds — aim for 20+ pairs, 5 genuine and 5 impostor attempts each (see docs/ux/FIELD_TEST_PROTOCOL.md).')
+  console.log('⚠ Too few attempts for reliable thresholds — aim for 20+ pairs, 5 genuine and 5 impostor attempts each.')
 }
 
 const accept = (r, min, margin) => r.own >= min && r.own - r.other >= margin

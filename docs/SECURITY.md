@@ -69,7 +69,7 @@ Someone who edits a file *and* rewrites `SHA256SUMS` to match still fails: the r
 - **The phone holder's clock.** Zubaan flags a clock moved *back* between entries. It cannot detect a clock set wrong from the start. The strongest outside timestamp is the other person's copy: the WhatsApp message, and their own phone's record of when they checked it.
 - **Data at rest is not encrypted.** The PIN hides the screens. Someone with the unlocked phone and developer tools could read local storage. Encrypting with a 4-digit PIN would give false comfort, since it can be brute-forced offline in seconds.
 - **A signature names a phone, not its owner**, and the holder could seal a second, different agreement. Two different receipts with the same id, both signed by that phone, are themselves evidence.
-- **Voice matching is not calibrated on real people yet.** The thresholds were tested on synthetic voices only (see `docs/ux/FIELD_TEST_PROTOCOL.md`).
+- **Voice matching is not calibrated on real people yet.** The thresholds were tested on synthetic voices only.
 - **Browser speech-to-text** in Chrome or Safari may send audio to Google or Apple. The native apps prefer on-device recognition.
 
 Report a security problem by opening a private advisory on the repository.

@@ -134,8 +134,6 @@ Asking "can I record you?" in the middle of a deal at a labour chowk reads as di
 - **Something for both sides.** The worker gets proof of days and wages. The employer gets a receipt for every payment and advance. A "How to bring it up" card on Home gives each side a natural line to say.
 - **A natural yes counts.** "Haan, koi dikkat nahi" is a yes, not a refusal.
 
-The research behind this (labour chowks, contractor hazri apps, UPI soundboxes, the 2025 labour codes, DPDP, BSA §63) and what we chose not to build: [`docs/research/NATURAL_ADOPTION.md`](docs/research/NATURAL_ADOPTION.md).
-
 </details>
 
 ## Hisaab: the account after the handshake
@@ -175,10 +173,10 @@ A read-only helper on the **Ask** tab, by voice or text: *"Ramesh ka kitna baaki
 
 | What | Result | How |
 | --- | --- | --- |
-| Rule parser, labelled set (61 conversations, 488 fields) | **92.6%** of fields, **0 wrong wages** (was 87.5% and 14 before the parser fixes) | `npm run eval` → [`docs/eval/parser-results.md`](docs/eval/parser-results.md) |
-| Rule parser, **unseen holdout** (40 conversations written blind, never used for tuning) | **75.3%** of fields, wage correct **92.5%**, 2 wrong wages (the parser before the fixes: 70.6%, 5) | `npm run eval` → [`docs/eval/holdout-results.md`](docs/eval/holdout-results.md) |
+| Rule parser, labelled set (61 conversations, 488 fields) | **92.6%** of fields, **0 wrong wages** (was 87.5% and 14 before the parser fixes) | `npm run eval` (writes the full report locally) |
+| Rule parser, **unseen holdout** (40 conversations written blind, never used for tuning) | **75.3%** of fields, wage correct **92.5%**, 2 wrong wages (the parser before the fixes: 70.6%, 5) | `npm run eval` |
 | Weakest field on unseen data | names, 47.5%: why the on-device AI comes first and missing names only warn | same |
-| Voice match (synthesised speech, 5 phrases × 3 speeds, clean and at 15 dB SNR) | 72/72 genuine attempts accepted, 0/144 impostor attempts accepted (**not human data**; field kit included) | `src/services/voice/tts-eval.test.ts`, [`FIELD_TEST_PROTOCOL.md`](docs/ux/FIELD_TEST_PROTOCOL.md) |
+| Voice match (synthesised speech, 5 phrases × 3 speeds, clean and at 15 dB SNR) | 72/72 genuine attempts accepted, 0/144 impostor attempts accepted (**not human data**; field kit included) | `src/services/voice/tts-eval.test.ts` |
 | Unit tests | **204 passing** in 23 files (parser, state machine, ledger, chain tampering, statements, Ask, locales) | `npm test`, re-run 2026-12-01 |
 | Browser tests | 33 (fake microphone, scripted recogniser, on-device AI mock, axe accessibility) | `npm run test:e2e`; count as of 2026-12-01 |
 | First-load JavaScript | **205 KB gzip** with the Sunnu restyle (195 KB before it, 327 KB before languages were split out): each language is its own ~10 KB file, rarely used screens load on demand | `gzip -9` of `dist/assets/app-*.js` after `npm run build`, 2026-12-01 |
@@ -233,8 +231,7 @@ There is no Zubaan backend. The Docker image is a static web server. The only op
 | `public/fonts/` | Anek Latin and Anek Devanagari (OFL), self-hosted |
 | `api/tts.ts` | Vercel function for natural Indian voices (key stays on the server) |
 | `e2e/` | Playwright: fake microphone + scripted recogniser, on-device AI mock, accessibility (axe) |
-| `docs/eval/`, `docs/ux/`, `docs/pitch/` | Accuracy reports, UX research and validation, pitch deck |
-| `docs/readme/` | The images on this page; `src/build.mjs` redraws the diagrams |
+| `docs/readme/` | The images on this page |
 
 </details>
 
@@ -288,7 +285,7 @@ npm run android:apk      # android/app/build/outputs/apk/debug/app-debug.apk (JD
 npm run ios:open         # Xcode (macOS)
 ```
 
-CI builds both on every push (an unsigned iOS simulator build on a macOS runner) and uploads them as artifacts. The native apps load the app build (`dist/index.html`) directly, not the landing page. Building them is covered step by step in [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE.md).
+CI builds both on every push (an unsigned iOS simulator build on a macOS runner) and uploads them as artifacts. The native apps load the app build (`dist/index.html`) directly, not the landing page.
 
 ## Landing site
 
@@ -320,10 +317,5 @@ Recordings, transcripts, agreements and accounts stay on the device (localStorag
 
 ## More
 
-- [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE.md): the complete guide: every feature and how it works, testing, building the APK and iOS app
 - [`docs/SECURITY.md`](docs/SECURITY.md): threat model, chain of custody, evidence pack, ethical rules, what is not protected
-- [`docs/research/NATURAL_ADOPTION.md`](docs/research/NATURAL_ADOPTION.md): making it feel natural between a worker and a thekedaar (research and design)
-- [`docs/eval/`](docs/eval): parser accuracy reports (labelled and holdout) with every failure listed
-- [`docs/ux/`](docs/ux): product context, experience architecture, screen specs, interaction state matrix, UX validation, field-test protocol
-- [`docs/pitch/`](docs/pitch): pitch deck (HTML and PDF)
 - [`ATTRIBUTION.md`](ATTRIBUTION.md): third-party code and fonts used by the landing page and the app

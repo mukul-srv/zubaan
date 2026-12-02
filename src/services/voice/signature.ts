@@ -10,7 +10,7 @@
  * (Windows TTS voices, 5 phrases x 3 speeds, clean and at 15 dB SNR; src/services/voice/tts-eval.test.ts):
  * 72/72 genuine attempts accepted, 0/144 impostor attempts accepted. That led to relaxing the absolute floor
  * (MATCH_MIN) in favour of the relative margin, which is what separates two enrolled people. Still NOT human
- * field data: real voices, phones and rooms (docs/ux/FIELD_TEST_PROTOCOL.md) must confirm it. It is a speed
+ * field data: real voices, phones and rooms must confirm it. It is a speed
  * bump against impersonation, not biometric-grade verification; mimicry and very similar voices can fool it.
  */
 
