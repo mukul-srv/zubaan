@@ -15,6 +15,7 @@
     "e2e/**/*.ts"
   ],
   "ignore": [
+    "mcp/**",
     "src/mascot/zubaanRig.d.ts"
   ]
 }
