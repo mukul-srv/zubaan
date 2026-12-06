@@ -13,6 +13,7 @@ import { Button } from './Button'
 import { LanguageToggle } from './LanguageToggle'
 import { ConfirmDialog, Txt } from './ui'
 import { PhoneStatus } from './PhoneStatus'
+import { TracePanel } from './TracePanel'
 import { UnderstandingSettings } from './UnderstandingSettings'
 
 interface SettingsModalProps {
@@ -278,6 +279,8 @@ export function SettingsModal({ settings, pactCount, onSave, onClearAll, onResto
             <Button variant="secondary" block onClick={onVoiceTest}>
               <Txt k="vtOpen" />
             </Button>
+
+            <TracePanel />
 
             <fieldset className="flex flex-col gap-3" disabled={settings.understandingMode === 'basic'}>
               <legend className="mb-2 text-lg font-bold">

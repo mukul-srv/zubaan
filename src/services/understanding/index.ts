@@ -1,5 +1,5 @@
 import { hasNativeAI, OnDeviceAI } from '../../platform/onDeviceAI'
-import type { AppSettings, ParseOutcome } from '../../types/pact'
+import type { AppSettings, ParseOutcome, ParserEngine } from '../../types/pact'
 import { parseHeuristic } from '../parser/heuristic'
 import { coerceDraft, coerceInsights, EMPTY_INSIGHTS, mergeDrafts } from '../parser/validate'
 import { chromeEngine, cloudEngine, nativeEngine, type EngineStatus, type UnderstandingEngine } from './engines'
@@ -20,15 +20,24 @@ function withTimeout(ms: number): { signal: AbortSignal; clear: () => void } {
   return { signal: controller.signal, clear: () => clearTimeout(timer) }
 }
 
+/** One engine attempt, or the move from a failed engine to the next one (or to the rules parser, `to: 'heuristic'`). */
+export type EngineTrace =
+  | { type: 'attempt'; engine: ParserEngine; attempt: number; ok: boolean; ms: number; error?: string }
+  | { type: 'fallback'; from: ParserEngine; to: ParserEngine }
+
+const MAX_ATTEMPTS = 2
+
 /**
  * Understands a conversation: the first available language model reads it and its answer is grounded
  * against the transcript; if no model is available (or all fail) the deterministic rules are used
  * and the result is flagged as "basic" so people check every term.
+ * A failed or unreadable answer is retried once, within the engine's own time limit; a timeout is not retried.
  */
 export async function understandTranscript(
   transcript: string,
   settings: AppSettings,
   engines: UnderstandingEngine[] = defaultEngineChain(settings),
+  onTrace: (event: EngineTrace) => void = () => {},
 ): Promise<ParseOutcome> {
   const heuristic = parseHeuristic(transcript, settings.language)
   const basic = (warning: string | null): ParseOutcome => ({
@@ -41,27 +50,41 @@ export async function understandTranscript(
   if (settings.understandingMode === 'basic' || !transcript.trim()) return basic(null)
 
   let failure: string | null = null
+  let failedEngine: ParserEngine | null = null
   for (const engine of engines) {
     const status = await engine.status(settings)
     if (status.status !== 'available') continue
-    const { signal, clear } = withTimeout(engine.timeoutMs)
-    try {
-      const text = await engine.interpret({ transcript, language: settings.language, settings, signal })
-      const raw = extractJsonObject(text)
-      return {
-        draft: mergeDrafts(coerceDraft(raw, transcript), heuristic),
-        engine: status.engine,
-        tier: 'ai',
-        insights: coerceInsights(raw, transcript),
-        warning: null,
+    if (failedEngine) onTrace({ type: 'fallback', from: failedEngine, to: status.engine })
+    const started = Date.now()
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const attemptStart = Date.now()
+      const { signal, clear } = withTimeout(Math.max(1, engine.timeoutMs - (attemptStart - started)))
+      let timedOut = false
+      try {
+        const text = await engine.interpret({ transcript, language: settings.language, settings, signal })
+        const raw = extractJsonObject(text)
+        const outcome: ParseOutcome = {
+          draft: mergeDrafts(coerceDraft(raw, transcript), heuristic),
+          engine: status.engine,
+          tier: 'ai',
+          insights: coerceInsights(raw, transcript),
+          warning: null,
+        }
+        onTrace({ type: 'attempt', engine: status.engine, attempt, ok: true, ms: Date.now() - attemptStart })
+        return outcome
+      } catch (error) {
+        timedOut = signal.aborted
+        const reason = timedOut ? 'timed out' : error instanceof SyntaxError ? 'gave an unreadable answer' : 'failed'
+        failure = `${status.engine} ${reason}`
+        onTrace({ type: 'attempt', engine: status.engine, attempt, ok: false, ms: Date.now() - attemptStart, error: reason })
+      } finally {
+        clear()
       }
-    } catch (error) {
-      const reason = signal.aborted ? 'timed out' : error instanceof SyntaxError ? 'gave an unreadable answer' : 'failed'
-      failure = `${status.engine} ${reason}`
-    } finally {
-      clear()
+      if (timedOut || Date.now() - started >= engine.timeoutMs / 2) break
     }
+    failedEngine = status.engine
   }
+  if (failedEngine) onTrace({ type: 'fallback', from: failedEngine, to: 'heuristic' })
   return basic(failure ? `AI samajh nahi paaya (${failure}) — basic extraction used. Har shart dhyan se jaanchein.` : null)
 }
 

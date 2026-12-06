@@ -6,7 +6,8 @@ import { ScreenHeading, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
 import { useLanguage } from '../i18n/LanguageContext'
 import { t } from '../i18n/ui'
-import { understandTranscript } from '../services/understanding'
+import { recordTrace } from '../services/trace/trace'
+import { understandTranscript, type EngineTrace } from '../services/understanding'
 import type { AppSettings, CaptureResult, ParseOutcome } from '../types/pact'
 
 interface ParsingScreenProps {
@@ -18,6 +19,11 @@ interface ParsingScreenProps {
 
 /** Only shown when understanding takes longer than this; fast results go straight to Check. */
 const SHOW_AFTER_MS = 500
+
+function traceEngine(e: EngineTrace): void {
+  if (e.type === 'attempt') recordTrace({ step: 'engine', ms: e.ms, ok: e.ok, detail: `${e.engine} #${e.attempt}${e.error ? ` ${e.error}` : ''}` })
+  else recordTrace({ step: 'fallback', detail: `${e.from} -> ${e.to}` })
+}
 
 function foundNothing(outcome: ParseOutcome): boolean {
   const d = outcome.draft
@@ -37,7 +43,7 @@ export function ParsingScreen({ capture, settings, onParsed, onRelisten }: Parsi
   useEffect(() => {
     let cancelled = false
     const show = setTimeout(() => setVisible(true), SHOW_AFTER_MS)
-    void understandTranscript(capture.transcript, settings).then((outcome) => {
+    void understandTranscript(capture.transcript, settings, undefined, traceEngine).then((outcome) => {
       if (cancelled) return
       if (foundNothing(outcome)) {
         setFailed(outcome)

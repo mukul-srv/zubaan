@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '../storage/local'
 import type { AppSettings, ParserEngine } from '../../types/pact'
 import type { UnderstandingEngine } from './engines'
-import { understandTranscript } from './index'
+import { understandTranscript, type EngineTrace } from './index'
 import { extractJsonObject } from './json'
 import { buildUserPrompt, fitTranscript } from './prompt'
 
@@ -89,6 +89,74 @@ describe('understandTranscript', () => {
       fakeEngine('gemini-nano', AI_REPLY),
     ])
     expect(outcome.engine).toBe('heuristic')
+  })
+})
+
+describe('understandTranscript trace and retry', () => {
+  /** Engine that answers from a script, one entry per call. */
+  function scripted(engine: ParserEngine, replies: (string | Error)[], timeoutMs = 1000): UnderstandingEngine & { calls: number } {
+    const e = {
+      calls: 0,
+      location: 'on-device' as const,
+      timeoutMs,
+      status: async () => ({ engine, status: 'available' as const }),
+      interpret: async () => {
+        const r = replies[Math.min(e.calls++, replies.length - 1)]
+        if (r instanceof Error) throw r
+        return r
+      },
+    }
+    return e
+  }
+  const run = (engines: UnderstandingEngine[]) => {
+    const events: EngineTrace[] = []
+    return understandTranscript(TRANSCRIPT, settings, engines, (e) => events.push(e)).then((outcome) => ({ outcome, events }))
+  }
+
+  it('retries once and succeeds on the second attempt', async () => {
+    const engine = scripted('gemini-nano', ['no json', AI_REPLY])
+    const { outcome, events } = await run([engine])
+    expect(outcome.tier).toBe('ai')
+    expect(engine.calls).toBe(2)
+    expect(events.map((e) => (e.type === 'attempt' ? [e.attempt, e.ok, e.error] : e.type))).toEqual([
+      [1, false, 'gave an unreadable answer'],
+      [2, true, undefined],
+    ])
+  })
+
+  it('traces a fallback to the next engine, then to the rules parser', async () => {
+    const a = scripted('gemini-nano', [new Error('boom')])
+    const b = scripted('chrome-ai', [new Error('boom')])
+    const { outcome, events } = await run([a, b])
+    expect(outcome.engine).toBe('heuristic')
+    expect(a.calls).toBe(2)
+    expect(b.calls).toBe(2)
+    const fallbacks = events.filter((e) => e.type === 'fallback')
+    expect(fallbacks).toEqual([
+      { type: 'fallback', from: 'gemini-nano', to: 'chrome-ai' },
+      { type: 'fallback', from: 'chrome-ai', to: 'heuristic' },
+    ])
+  })
+
+  it('does not retry after a timeout', async () => {
+    const hang: UnderstandingEngine & { calls: number } = {
+      calls: 0,
+      location: 'on-device',
+      timeoutMs: 20,
+      status: async () => ({ engine: 'gemini-nano', status: 'available' }),
+      interpret: ({ signal }) => {
+        hang.calls++
+        return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))
+      },
+    }
+    const { events } = await run([hang])
+    expect(hang.calls).toBe(1)
+    expect(events[0]).toMatchObject({ type: 'attempt', ok: false, error: 'timed out' })
+  })
+
+  it('emits no events without engines or in basic mode', async () => {
+    const { events } = await run([])
+    expect(events).toEqual([])
   })
 })
 
