@@ -101,3 +101,27 @@ test('nothing understood: "Speak again" listens again, "Fill in myself" opens th
   await page.locator('#field-rate').press('Enter')
   await expect(page.locator('article')).toContainText('₹900')
 })
+
+test('closing the app at the check step and reopening it continues from the same step', async ({ page }) => {
+  test.setTimeout(90_000)
+  await seedSettings(page, { language: 'english' })
+  await installSpeechSessions(page, [
+    ['My name is Raju, yes that is fine.'],
+    ['My name is Verma, yes no problem.'],
+    ['I need my flat painted.', 'Painting, 700 rupees per day.', 'Okay, 700 rupees a day for 5 days, payment on Saturday.'],
+  ])
+  await installVoices(page, ['W', 'E', 'W', 'E'])
+  await page.goto('/')
+  await page.getByRole('button', { name: EN.start, exact: true }).click()
+  await page.getByRole('button', { name: EN.next }).click({ timeout: 20_000 })
+  await expect(page.getByText(/payment on Saturday/).first()).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: EN.done, exact: true }).click()
+  await expect(page.getByRole('button', { name: EN.allCorrect })).toBeVisible({ timeout: 20_000 })
+
+  // Kill the app: a brand-new page in the same browser profile storage is a cold start.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Unfinished agreement' })).toBeVisible({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('button', { name: EN.allCorrect })).toBeVisible({ timeout: 10_000 })
+  await expect(page.locator('article')).toContainText('700')
+})
