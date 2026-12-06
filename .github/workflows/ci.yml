@@ -30,13 +30,16 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - name: Parser accuracy (labelled + unseen holdout sets)
+      - name: Parser accuracy gate (fails the build when accuracy drops below the floors in src/services/parser/eval/*.test.ts)
         run: |
           npm run eval
           {
-            echo "### Rule parser accuracy"
-            grep -m1 "All fields" docs/eval/parser-results.md | sed 's/^/labelled set /'
-            grep -m1 "All fields" docs/eval/holdout-results.md | sed 's/^/holdout set /'
+            echo "### Rule parser accuracy (floors enforced; holdout = unseen conversations)"
+            for f in parser holdout; do
+              echo "**$f set**"
+              grep -E "All fields|every field|Schema-valid|Wrong amounts" docs/eval/$f-results.md | head -4
+              echo
+            done
           } >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
       - name: First-load JavaScript size

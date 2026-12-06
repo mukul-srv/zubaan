@@ -11,14 +11,14 @@ import { FIELDS, scoreCorpus, toMarkdown, type EvalField, type Tally } from './s
  */
 // Raised on 2026-12-01 after the parser fixes (first measurement: 87.5% overall, 14 wrong amounts).
 const FLOOR_PERCENT: { overall: number } & Record<EvalField, number> = {
-  overall: 92,
-  worker_name: 70,
-  employer_name: 91,
+  overall: 97,
+  worker_name: 85,
+  employer_name: 90,
   trade: 98,
   rate_amount: 100,
   rate_unit: 98,
   duration: 96,
-  perks: 88,
+  perks: 90,
   settlement_day: 96,
 }
 const MAX_WRONG_AMOUNTS = 0

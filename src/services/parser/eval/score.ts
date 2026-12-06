@@ -1,5 +1,6 @@
 import type { PactDraft } from '../../../types/pact'
 import { parseHeuristic } from '../heuristic'
+import { schemaErrors } from '../../understanding/schema'
 import { CORPUS, type EvalItem, type EvalLanguage, type Expected } from './corpus'
 
 export const FIELDS = [
@@ -41,6 +42,8 @@ export interface EvalReport {
   /** The parser gave an amount, and it is not the agreed one (a missing amount is not counted here). */
   wrongAmounts: { id: string; expected: number; got: number }[]
   failures: FieldFailure[]
+  /** Parser outputs that do not match the interpretation JSON Schema the model engines are held to. */
+  schemaInvalid: number
 }
 
 /** Light normalisation: Unicode NFC, trim, collapse spaces, case-fold. */
@@ -88,10 +91,13 @@ export function scoreCorpus(corpus: readonly EvalItem[] = CORPUS): EvalReport {
   const perkItems = { truePositive: 0, given: 0, expected: 0 }
   const wrongAmounts: EvalReport['wrongAmounts'] = []
   const failures: FieldFailure[] = []
+  let schemaInvalid = 0
 
   for (const item of corpus) {
     const got = parseHeuristic(item.transcript, item.language)
     let allRight = true
+    const { raw_transcript: _t, ...fields } = got
+    if (schemaErrors({ ...fields, summary: null, conditions: [], unclear_points: [] }).length > 0) schemaInvalid++
     for (const field of FIELDS) {
       const ok = fieldMatches(field, item.expected, got)
       for (const t of [perField[field], perLanguage[item.language], overall]) {
@@ -117,7 +123,7 @@ export function scoreCorpus(corpus: readonly EvalItem[] = CORPUS): EvalReport {
     }
   }
 
-  return { items: corpus.length, overall, fullyCorrect, perField, perLanguage, perkItems, wrongAmounts, failures }
+  return { items: corpus.length, overall, fullyCorrect, perField, perLanguage, perkItems, wrongAmounts, failures, schemaInvalid }
 }
 
 function pct(t: Tally): string {
@@ -148,6 +154,8 @@ export function toMarkdown(report: EvalReport, opts: { date?: string; withFailur
   }
   const { truePositive, given, expected } = report.perkItems
   lines.push(
+    '',
+    `Schema-valid outputs: ${report.items - report.schemaInvalid}/${report.items}.`,
     '',
     `Perks one by one: precision ${truePositive}/${given}, recall ${truePositive}/${expected}.`,
     '',

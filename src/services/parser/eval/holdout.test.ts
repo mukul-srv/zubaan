@@ -4,10 +4,14 @@ import { HOLDOUT } from './corpus.holdout'
 import { FIELDS, scoreCorpus, toMarkdown } from './score'
 
 /**
- * Accuracy of the offline rule parser on the HOLDOUT set (conversations the parser was never tuned to). No floor
- * yet: this only checks that the set is well formed and the scorer runs. A floor will be set after the next round
- * of parser fixes. `npm run eval` also writes docs/eval/holdout-results.md.
+ * Gate on unseen speech: 40 conversations the parser was never tuned to (the third blind set; the first two blind
+ * sets were used for error analysis and are tuned sets now, see tuned.test.ts). First blind score: 73.1% of fields.
+ * Floors are that measurement rounded down: a regression guard, NOT a target. Do not tune against these items; when
+ * a fix is made by reading a failure here, move the set to the tuned sets and write a fresh one.
+ * `npm run eval` also writes docs/eval/holdout-results.md.
  */
+const FLOOR = { overall: 73, fullyCorrect: 10 }
+const MAX_WRONG_AMOUNTS = 8
 
 function localDate(): string {
   const d = new Date()
@@ -19,7 +23,7 @@ describe('rule parser accuracy on the holdout set', () => {
 
   it('holdout set is well formed', () => {
     expect(HOLDOUT.length).toBe(40)
-    expect(HOLDOUT.map((c) => c.id)).toEqual(Array.from({ length: 40 }, (_, i) => `x${String(i + 1).padStart(2, '0')}`))
+    expect(HOLDOUT.map((c) => c.id)).toEqual(Array.from({ length: 40 }, (_, i) => `z${String(i + 1).padStart(2, '0')}`))
     expect(report.overall.total).toBe(HOLDOUT.length * FIELDS.length)
   })
 
@@ -36,6 +40,9 @@ describe('rule parser accuracy on the holdout set', () => {
           `${toMarkdown(report, { date: localDate(), withFailures: true })}\n`,
       )
     }
-    expect(report.items).toBe(HOLDOUT.length)
+    expect((100 * report.overall.correct) / report.overall.total).toBeGreaterThanOrEqual(FLOOR.overall)
+    expect((100 * report.fullyCorrect.correct) / report.fullyCorrect.total).toBeGreaterThanOrEqual(FLOOR.fullyCorrect)
+    expect(report.wrongAmounts.length).toBeLessThanOrEqual(MAX_WRONG_AMOUNTS)
+    expect(report.schemaInvalid).toBe(0)
   })
 })

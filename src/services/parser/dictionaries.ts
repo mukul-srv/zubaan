@@ -27,7 +27,7 @@ export const TRADES: readonly TradeEntry[] = [
   },
   {
     key: 'plumbing',
-    pattern: /\b(plumber|plumbing|plambar|nal|paip|pipe|pipes|tanki|tonti)\b/g,
+    pattern: /\b(plumber|plumbing|plambar|nal|paip|pipe|pipes|planbar|tanki|tonti|tap|drain|leaking|leakage|sink)\b/g,
     label: { hinglish: 'Plumbing (Nal ka kaam)', hindi: 'प्लंबिंग (नल का काम)', english: 'Plumbing' },
   },
   {
@@ -42,12 +42,12 @@ export const TRADES: readonly TradeEntry[] = [
   },
   {
     key: 'masonry',
-    pattern: /\b(chinai|plaster|plastar|tiles?|siment|cement|mason|raj mistri|construction)\b/g,
+    pattern: /\b(chinai|plaster|plastar|tiles?|siment|cement|mason|raj mistri|rajamistri|rajmistri|construction)\b/g,
     label: { hinglish: 'Chinai (Mason)', hindi: 'चिनाई (राजमिस्त्री)', english: 'Masonry' },
   },
   {
     key: 'driving',
-    pattern: /\b(driver|draivar|driving|gadi chala\w*|truck|trak|trip|tempo|lorry|lori)\b/g,
+    pattern: /\b(driver|draivar|driving|drive|gadi chala\w*|truck|trak|trip|tempo|lorry|lori)\b/g,
     label: { hinglish: 'Gaadi chalana (Driver)', hindi: 'गाड़ी चलाना (ड्राइवर)', english: 'Driving' },
   },
   {
@@ -62,7 +62,7 @@ export const TRADES: readonly TradeEntry[] = [
   },
   {
     key: 'care',
-    pattern: /\b(babysiter|nanny|dekhbhal|dekhabhal|caretaker|care taker)\b/g,
+    pattern: /\b(babysiter|nanny|dekhbhal|dekhabhal|caretaker|care taker|nurse|nars\w*|atendant|attendant|elderly)\b/g,
     label: { hinglish: 'Dekhbhal (Caretaker)', hindi: 'देखभाल', english: 'Caregiving' },
   },
   {
@@ -72,7 +72,7 @@ export const TRADES: readonly TradeEntry[] = [
   },
   {
     key: 'labour',
-    pattern: /\b(majdur|majadur|labour|labor|lebar|helper|loading)\b/g,
+    pattern: /\b(majdur|majadur|majaduri|majduri|labour|labourer|labor|laborer|lebar|helper|helpers|loading)\b/g,
     label: { hinglish: 'Mazdoori (Labour)', hindi: 'मज़दूरी', english: 'General labour' },
   },
 ]
@@ -90,11 +90,11 @@ export const UNIT_CUES: readonly { unit: RateUnit; pattern: RegExp }[] = [
   },
   {
     unit: 'fixed_job',
-    pattern: /\b(pura kam|pure kam|pura job|total|kul|theka|thika|fix|fiks|fixed|lump ?sum|vhole job|entire job|for the job|ful job|ek sath|sab mila ?ke|milakar)\b/,
+    pattern: /\b(pura kam|pure kam|pura job|total|kul|theka|thika|fix|fiks|fixed|lump ?sum|vhole job|entire job|for the job|ful job|ek sath|sab mila ?ke|milakar|dono ka|sab ka|sabka|vhole (job|thing|vork)|ful vork)\b/,
   },
 ]
 
-export const AGREEMENT_CUE = /\b(paka|final|fainal|thik hai|done|deal|chalega|manjur|confirmed|confirm|agred|set hai|fix|fiks)\b/
+export const AGREEMENT_CUE = /\b(paka|final|fainal|thik hai|done|deal|chalega|manjur|confirmed|confirm|agred|agrid|set hai|fix|fiks)\b/
 
 export const ADVANCE_CUE = /\b(advance|adva?ns|edava?ns|peshgi|eadvans)\b/
 
@@ -107,9 +107,9 @@ export const DURATION_UNITS: readonly { kind: DurationKind; pattern: RegExp }[] 
 
 export type DurationKind = 'day' | 'week' | 'month' | 'year'
 
-export const NOT_A_DURATION_AFTER = /^\s*(ka |ki |se |of )?(experience|expiriens|anubhav|tajurba|purana|old|ago|pahle|pehle|chhuti|chuti|off|leave)/
+export const NOT_A_DURATION_AFTER = /^\s*(se\b|(ka |ki |of )?(experience|expiriens|anubhav|tajurba|purana|old|ago|pahle|pehle|chhuti|chuti|off|leave))/
 
-export const ONGOING_CUE = /\b(regular|permanent|lagatar|jab tak|ongoing|long term|paki naukri|har mahine kam|hamesha ke liye)\b/
+export const ONGOING_CUE = /\b(regular|permanent|lagatar|jab tak|ongoing|long term|paki naukri|paki naukari|har mahine kam|hamesha ke liye)\b/
 
 type DurationLabel = (n: string, plural: boolean) => string
 
@@ -211,11 +211,11 @@ export const EVERY_CUE = /\b(har|every|each|hamesha)\s*$/
 
 export const SETTLEMENT_PATTERNS: readonly { pattern: RegExp; label: Localized }[] = [
   {
-    pattern: /\b(roj sham|har sham|sham ko hisab|rojana hisab|roj ka roj|roj ka hisab|daily payment|same day|every evening|din ke ant)\b/,
+    pattern: /\b(roj sham|har sham|sham ko hisab|sham ko roj hisab|daily hisab|each evening|paid every evening|hisab roj sham|rojana hisab|roj ka roj|roj ka hisab|daily payment|same day|every evening|din ke ant)\b/,
     label: { hinglish: 'Roz shaam (rozana)', hindi: 'रोज़ शाम', english: 'Every evening (daily)' },
   },
   {
-    pattern: /\b(kam khatam|kam khatm|kam ke bad|kam pura hone|kam hone ke bad|end of the job|after the job|job is done|on completion)\b/,
+    pattern: /\b(kam khatam|kam khatm|kam ke bad|kam pura hone|kam hone ke bad|end of the job|after the job|job is done|on completion|after completion|kam hone par|kam hone ke bad|kam pura hone par|vork is finished|vork is done|job is finished|after the vork|after vork|delivery pe|delivery par|vork is done)\b/,
     label: { hinglish: 'Kaam khatam hone par', hindi: 'काम पूरा होने पर', english: 'On job completion' },
   },
   {
@@ -223,7 +223,7 @@ export const SETTLEMENT_PATTERNS: readonly { pattern: RegExp; label: Localized }
     label: { hinglish: 'Mahine ke aakhir mein', hindi: 'महीने के आख़िर में', english: 'End of the month' },
   },
   {
-    pattern: /\b(har hafte|hafte ke ant|weekly|every vik|har vik|each vik)\b/,
+    pattern: /\b(har hafte|hafte ke ant|weekly|vikly|pay every vik|every vik|har vik|each vik)\b/,
     label: { hinglish: 'Har hafte', hindi: 'हर हफ़्ते', english: 'Every week' },
   },
 ]
@@ -251,7 +251,7 @@ export interface PerkEntry {
 export const PERKS: readonly PerkEntry[] = [
   {
     key: 'meals',
-    pattern: /\b(khana (bhi )?(milega|denge|dege|dunga|dungi|free|ghar ka|yahin|ham denge|hum denge|mai dunga|main dunga)|dopahar ka khana|lunch|bhojan|meals?|free food|food (vil be|is) (provided|included|given))\b/,
+    pattern: /\b(khana (bhi )?(milega|denge|dege|dunga|dungi|free|ghar ka|yahin|ham denge|hum denge|mai dunga|main dunga)|khana (bhi|aur)\b|dopahar ka khana|fud and|fud (vil be|is) (provided|included|given)|lunch|bhojan|meals?|free food|food (vil be|is) (provided|included|given))\b/,
     label: { hinglish: 'Khana milega', hindi: 'खाना मिलेगा', english: 'Meals included' },
   },
   {
@@ -261,22 +261,22 @@ export const PERKS: readonly PerkEntry[] = [
   },
   {
     key: 'travel',
-    pattern: /\b(ana jana|ane jane|kiraya|bus ka kiraya|auto ka kiraya|travel|conveyance|petrol|dijal|diesel|tol|toll)\b/,
+    pattern: /\b((ana jana|ane jane) (ka )?kiraya|kiraya|bus ka kiraya|auto ka kiraya|travel|conveyance|petrol|dijal|diesel|tol|toll)\b/,
     label: { hinglish: 'Aane-jaane ka kiraya', hindi: 'आने-जाने का किराया', english: 'Travel allowance' },
   },
   {
     key: 'materials',
-    pattern: /\b(saman|material|mal|paint|lakari|lakadi|lakri|lakdi|plai|plyvud|vud)\b[^.]{0,30}?\b(hamara|hamari|hamare|apa?ka|apa?ki|apa?ke|ap ka|ap ki|ours|yours|ve vil provide|you vil provide|malik ka)\b/,
+    pattern: /\bsaman (?:ap|aap) le \w+|\b(saman|material|mal|paint|lakari|lakadi|lakri|lakdi|plai|plyvud|vud)\b[^.]{0,30}?\b(hamara|hamari|hamare|apa?ka|apa?ki|apa?ke|ap ka|ap ki|ours|yours|ve vil provide|you vil provide|malik ka)\b/,
     label: { hinglish: 'Saamaan employer dega', hindi: 'सामान मालिक देगा', english: 'Materials by employer' },
   },
   {
     key: 'stay',
-    pattern: /\b(raha?ne ki jagah|reha?ne ki jagah|kamra (bhi )?milega|room (bhi )?milega|acomodation|accommodation|room vil be provided|a room)\b/,
+    pattern: /\b(raha?ne ki jagah|reha?ne ki jagah|rahane ki jagah|rehane ki jagah|and stay\b|kamra (bhi )?milega|room (bhi )?milega|acomodation|accommodation|room vil be provided|a room)\b/,
     label: { hinglish: 'Rehne ki jagah', hindi: 'रहने की जगह', english: 'Accommodation' },
   },
   {
     key: 'bonus',
-    pattern: /\b(bonus|divali bonus|inam)\b/,
+    pattern: /\b(bonus|bonas|divali bonus|inam)\b/,
     label: { hinglish: 'Bonus / Inaam', hindi: 'बोनस / इनाम', english: 'Bonus' },
   },
   {
@@ -304,7 +304,7 @@ export const ADVANCE_LABEL: Localized<(amount: number) => string> = {
 }
 
 export const NEGATION_AFTER = /^[^.]{0,18}\b(nahi|nahin|nhi|na milega|no|not|mat)\b/
-export const NEGATION_BEFORE = /\b(no|not|vithout|bina)\s+$/
+export const NEGATION_BEFORE = /\b(no|not|vithout|bina|von t|vont|dont|don t)\s+(\w+\s+)?$/
 
 export const WORKER_CUES = /\b(pentar|painter|carpenter|karapentar|karpentar|mistri|karigar|kam kara?ta|kam kara?ti|kam kar raha|kam kara?unga|kam kara?ungi|cuk|cuking|plumber|plambar|electrician|driver|draivar|mali|majdur|helper|labour|i do)\b/g
 
@@ -317,7 +317,7 @@ export const NAME_STOPWORDS = new Set([
   'malik', 'karigar', 'mistri', 'here', 'also', 'from', 'going', 'not', 'very', 'just', 'brother', 'sister', 'hai',
   'hun', 'hu', 'abhi', 'bhi', 'ek', 'kya', 'kaun', 'is', 'mera', 'meri', 'apka', 'theek', 'accha',
   // Folded forms of Devanagari replies and fillers (नहीं → nahin, हाँ → han, अच्छा → acha, ठीक → thik).
-  'nahin', 'nhi', 'nai', 'mat', 'haji', 'jarur', 'bilkul', 'sahib', 'saheb', 'babuji', 'seth', 'thekedar', 'bas', 'chaliye',
+  'helo', 'gud', 'pranam', 'ram', 'bhabhi', 'namaste', 'sory', 'halvai', 'velder', 'welder', 'halwai', 'mrs', 'mr', 'ms', 'shri', 'smt', 'shrimati', 'dhobi', 'planbar', 'sveper', 'nars', 'nahin', 'nhi', 'nai', 'mat', 'haji', 'jarur', 'bilkul', 'sahib', 'saheb', 'babuji', 'seth', 'thekedar', 'bas', 'chaliye',
 ])
 
 export const HONORIFIC_LATIN = /^(mr|mrs|ms|shri|smt|shrimati)\.?$/i

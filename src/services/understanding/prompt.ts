@@ -2,9 +2,13 @@ import { hasDevanagari, transliterate } from '../../lib/hindi'
 import { languageInfo } from '../../i18n/languages'
 import type { Language } from '../../types/pact'
 
-/** JSON Schema of the interpretation every engine must return. */
+/**
+ * JSON Schema of the interpretation every engine must return. Written to the strict subset providers enforce at
+ * decode time (every key required, no extra keys, nullable via type arrays), so shape errors cannot happen.
+ */
 export const INTERPRETATION_SCHEMA = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     worker_name: { type: ['string', 'null'] },
     employer_name: { type: ['string', 'null'] },

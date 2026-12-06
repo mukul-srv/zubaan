@@ -173,8 +173,8 @@ A read-only helper on the **Ask** tab, by voice or text: *"Ramesh ka kitna baaki
 
 | What | Result | How |
 | --- | --- | --- |
-| Rule parser, labelled set (61 conversations, 488 fields) | **92.6%** of fields, **0 wrong wages** (was 87.5% and 14 before the parser fixes) | `npm run eval` (writes the full report locally) |
-| Rule parser, **unseen holdout** (40 conversations written blind, never used for tuning) | **75.3%** of fields, wage correct **92.5%**, 2 wrong wages (the parser before the fixes: 70.6%, 5) | `npm run eval` |
+| Rule parser, labelled set (61 conversations, 488 fields) | **97.5%** of fields, **0 wrong wages** (was 92.6% before the latest fixes) | `npm run eval` (CI fails below the floors) |
+| Rule parser, **unseen holdout** (40 conversations written blind, never tuned to) | **73.1%** of fields, 4/40 fully right; two earlier blind sets scored 75.3% and 80.3% before being used for fixes. Details: [docs/EVAL.md](docs/EVAL.md) | `npm run eval` |
 | Weakest field on unseen data | names, 47.5%: why the on-device AI comes first and missing names only warn | same |
 | Voice match (synthesised speech, 5 phrases × 3 speeds, clean and at 15 dB SNR) | 72/72 genuine attempts accepted, 0/144 impostor attempts accepted (**not human data**; field kit included) | `src/services/voice/tts-eval.test.ts` |
 | Unit tests | **204 passing** in 23 files (parser, state machine, ledger, chain tampering, statements, Ask, locales) | `npm test`, re-run 2026-12-01 |
