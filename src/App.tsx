@@ -75,18 +75,16 @@ import {
   savePact,
   updateMeta,
 } from './services/storage/local'
+import { resumeCopy } from './i18n/resume'
+import { recordTrace, traceSessionId } from './services/trace/trace'
+import { restoreCheckpoint, serializeCheckpoint } from './machine/checkpoint'
 import type { LedgerEntry, SealedPact } from './types/pact'
 
 type View = 'session' | 'agreements' | 'verify' | 'practice' | 'voicetest' | 'hisaab' | 'paper' | 'ask'
 
-interface SavedDraft {
-  v: 1
-  state: MachineState
-}
-
-function readSavedDraft(): SavedDraft | null {
-  const raw = loadDraft() as SavedDraft | null
-  return raw && raw.v === 1 && (raw.state?.status === 'CHECK' || raw.state?.status === 'AGREE') ? raw : null
+function readSavedDraft(): { state: MachineState } | null {
+  const state = restoreCheckpoint(loadDraft())
+  return state ? { state } : null
 }
 
 function verifyCodeFromHash(): string | null {
@@ -252,12 +250,22 @@ export default function App() {
 
   // Keep an unfinished agreement across reloads, calls and lock screens.
   useEffect(() => {
-    if ((state.status === 'CHECK' || state.status === 'AGREE') && state.source === 'mic') {
-      saveDraft({ v: 1, state } satisfies SavedDraft)
+    const checkpoint = serializeCheckpoint(state)
+    if (checkpoint) {
+      saveDraft(checkpoint)
     } else if (state.status === 'CONFIRMED' || (state.status === 'IDLE' && !savedDraft)) {
       clearDraft()
     }
   }, [state, savedDraft])
+
+  // Trace: one event per step change, with the time spent in the step before it.
+  const lastStep = useRef({ status: state.status, at: traceSessionId })
+  useEffect(() => {
+    const now = Date.now()
+    if (lastStep.current.status === state.status) return
+    recordTrace({ step: state.status, at: now, ms: now - lastStep.current.at, detail: `from ${lastStep.current.status}` })
+    lastStep.current = { status: state.status, at: now }
+  }, [state.status])
 
   // Information (not warnings or errors) clears itself after a while, or as soon as the screen changes.
   useEffect(() => {
@@ -443,9 +451,14 @@ export default function App() {
   }, [settingsOpen, languageOpen, view, discardSession])
 
   const resume: ResumeSummary | null =
-    savedDraft && (savedDraft.state.status === 'CHECK' || savedDraft.state.status === 'AGREE')
+    savedDraft
       ? {
-          label: [savedDraft.state.draft.worker_name, savedDraft.state.draft.trade, formatRate(savedDraft.state.draft.rate_amount, savedDraft.state.draft.rate_unit, language)]
+          label: [
+            resumeCopy(savedDraft.state.status as 'ENROLL', language),
+            ...('draft' in savedDraft.state
+              ? [savedDraft.state.draft.worker_name, savedDraft.state.draft.trade, formatRate(savedDraft.state.draft.rate_amount, savedDraft.state.draft.rate_unit, language)]
+              : []),
+          ]
             .filter(Boolean)
             .join(' · '),
         }
@@ -581,7 +594,15 @@ export default function App() {
             onAllAgreements={() => setView('agreements')}
             onCheckReceipt={() => setView('verify')}
             onResume={() => {
-              if (savedDraft) dispatch({ type: 'RESTORE', state: savedDraft.state })
+              // Re-validated now so a sealing window starts fresh from this moment, not from when the app opened.
+              const restored = savedDraft ? restoreCheckpoint(serializeCheckpoint(savedDraft.state)) : null
+              if (restored) {
+                dispatch({ type: 'RESTORE', state: restored })
+                recordTrace({ step: 'resume', detail: restored.status })
+                if (restored.status === 'LISTENING' || restored.status === 'ENROLL') {
+                  dispatch({ type: 'NOTIFY', notice: { tone: 'info', title: resumeCopy('restartTitle', language), body: resumeCopy('restartBody', language) } })
+                }
+              }
               setSavedDraft(null)
             }}
             onDiscardResume={() => {
