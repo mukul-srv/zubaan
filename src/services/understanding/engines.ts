@@ -111,9 +111,10 @@ export const chromeEngine: UnderstandingEngine = {
 
 /* ---------- Cloud: Groq / OpenAI with a user-supplied key ---------- */
 
-const CLOUD: Record<Exclude<LlmProvider, 'none'>, { url: string; model: string }> = {
-  groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' },
-  openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
+/** `strict` = the provider enforces the JSON Schema while decoding; otherwise only valid JSON is guaranteed and coerceDraft checks the shape. */
+const CLOUD: Record<Exclude<LlmProvider, 'none'>, { url: string; model: string; strict: boolean }> = {
+  groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile', strict: false },
+  openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', strict: true },
 }
 
 export function resolveApiKey(settings: AppSettings, provider: LlmProvider): string {
@@ -139,7 +140,9 @@ export function cloudEngine(provider: Exclude<LlmProvider, 'none'>): Understandi
         body: JSON.stringify({
           model: config.model,
           temperature: 0,
-          response_format: { type: 'json_object' },
+          response_format: config.strict
+            ? { type: 'json_schema', json_schema: { name: 'agreement', strict: true, schema: INTERPRETATION_SCHEMA } }
+            : { type: 'json_object' },
           messages: [
             { role: 'system', content: buildInstructions(language) },
             { role: 'user', content: buildUserPrompt(transcript, { compact: false }) },

@@ -53,7 +53,7 @@ function formatCount(n: number): string {
 }
 
 function isNegated(text: string, start: number, end: number): boolean {
-  return NEGATION_AFTER.test(text.slice(end)) || NEGATION_BEFORE.test(text.slice(Math.max(0, start - 12), start))
+  return NEGATION_AFTER.test(text.slice(end)) || NEGATION_BEFORE.test(text.slice(Math.max(0, start - 20), start))
 }
 
 function advanceTokens(ctx: Context): NumberToken[] {
@@ -75,8 +75,8 @@ function hasCurrency(ctx: Context, token: NumberToken): boolean {
 }
 
 function unitNear(ctx: Context, token: NumberToken): RateUnit | null {
-  const after = ctx.text.slice(token.end, token.end + 32)
-  const before = ctx.text.slice(Math.max(0, token.start - 22), token.start)
+  const after = ctx.text.slice(token.end, token.end + 32).split(' . ')[0]
+  const before = ctx.text.slice(Math.max(0, token.start - 22), token.start).split(' . ').at(-1) ?? ''
   for (const window of [after, before]) {
     for (const cue of [...UNIT_CUES, ...NATIVE_UNIT_CUES]) {
       if (cue.pattern.test(window)) return cue.unit
@@ -104,7 +104,7 @@ function saidAsAgreed(ctx: Context, n: NumberToken): boolean {
   const stop = Math.min(next ? next.start : Infinity, sentenceEnd === -1 ? Infinity : sentenceEnd)
   const tail = ctx.text.slice(n.end, Number.isFinite(stop) ? stop : undefined).split(' ').slice(0, 6).join(' ')
   const head = ctx.text.slice(Math.max(0, n.start - 16), n.start)
-  return FIRM_AGREEMENT.test(tail) || FIRM_AGREEMENT.test(head) || NATIVE_AGREEMENT.test(tail)
+  return FIRM_AGREEMENT.test(tail) || FIRM_AGREEMENT.test(head) || NATIVE_AGREEMENT.test(tail) || SETTLED_HEAD.test(head) || /^\s*((sahi|thik)( hai)?|par bat paki|par paka)/.test(ctx.text.slice(n.end, n.end + 16))
 }
 
 function wageCandidates(ctx: Context, excluded: NumberToken[]): NumberToken[] {
@@ -112,6 +112,7 @@ function wageCandidates(ctx: Context, excluded: NumberToken[]): NumberToken[] {
     (n) =>
       n.value >= 50 &&
       !excluded.includes(n) &&
+      !/^\s*se (kam|jyada|zyada) nahi/.test(ctx.text.slice(n.end, n.end + 20)) &&
       (hasCurrency(ctx, n) || unitNear(ctx, n) !== null || (n.value >= 100 && !isCountOrDate(ctx, n) && saidAsAgreed(ctx, n))),
   )
 }
@@ -156,8 +157,10 @@ function extractDuration(ctx: Context, rateToken: NumberToken | null, rateUnit: 
     if (NOT_A_DURATION_AFTER.test(ctx.text.slice(unitEnd))) continue
     const before = wordsBefore(ctx.text, n.start, 1)[0] ?? ''
     if (/^(har|per|every|prati|each|a)$/.test(before)) continue
-    if (/\b(hafte|hafta|vik|mahine|mahina|month)\s+(mein|me|main|in|a)\s*$/.test(ctx.text.slice(Math.max(0, n.start - 18), n.start))) continue
-    if (rateToken && n.value === 1 && Math.abs(n.start - rateToken.end) < 24) continue
+    if (/\b(hafte|hafta|vik|mahine|mahina|month)\s+(mein|men|me|main|in|a)\s*$/.test(ctx.text.slice(Math.max(0, n.start - 18), n.start))) continue
+    if (/\b(bin|been|experience|umar|age)\b[^.]{0,25}$/.test(ctx.text.slice(Math.max(0, n.start - 40), n.start))) continue
+    const gap = rateToken ? ctx.text.slice(Math.min(n.start, rateToken.end), Math.max(n.start, rateToken.end)) : ''
+    if (rateToken && n.value === 1 && Math.abs(n.start - rateToken.end) < 24 && !gap.includes(' . ')) continue
     if (rateToken && Math.abs(n.start - rateToken.end) < 4) continue
     found.push({ n, label: localize(DURATION_LABELS[unit.kind], ctx.language)(formatCount(n.value), n.value !== 1) })
   }
@@ -166,6 +169,11 @@ function extractDuration(ctx: Context, rateToken: NumberToken | null, rateUnit: 
     const [first, ...rest] = found
     const corrected = rest.filter((d) => /(^|\s)(nahi|nahin|nai|no)(\s|$)/.test(ctx.text.slice(first.n.end, d.n.start)))
     return (corrected.at(-1) ?? first).label
+  }
+  const single = /\b(take|takes|for|lagega)\s+(a|one)\s+(vik|hafta|month|mahina|day|din)\b/.exec(ctx.text)
+  if (single) {
+    const kind = /^(vik|hafta)$/.test(single[3]) ? 'week' : /^(month|mahina)$/.test(single[3]) ? 'month' : 'day'
+    return localize(DURATION_LABELS[kind], ctx.language)('1', false)
   }
   if (ONGOING_CUE.test(ctx.text) && rateUnit === 'per_month') return localize(ONGOING_LABEL, ctx.language)
   return null
@@ -226,6 +234,14 @@ function extractSettlement(ctx: Context): string | null {
   return null
 }
 
+/** "subah ka nashta banana hai": the food is the job, not a perk. */
+function isCookingTask(text: string, index: number): boolean {
+  const start = text.lastIndexOf(' . ', index) + 1
+  const end = text.indexOf(' . ', index)
+  const sentence = text.slice(start, end === -1 ? undefined : end)
+  return /\b(banan\w*|banvan\w*|banavan\w*|cuk\w*|cook\w*)\b/.test(sentence) && !/\b(milega|milegi|denge|dunga|dungi|included|provided|free)\b/.test(sentence)
+}
+
 function extractPerks(ctx: Context, advances: NumberToken[]): string[] {
   const { text, language } = ctx
   const perks: string[] = []
@@ -233,6 +249,7 @@ function extractPerks(ctx: Context, advances: NumberToken[]): string[] {
   for (const perk of PERKS) {
     const re = new RegExp(perk.pattern.source, 'g')
     for (const m of text.matchAll(re)) {
+      if ((perk.key === 'meals' || perk.key === 'tea') && isCookingTask(text, m.index)) continue
       if (!isNegated(text, m.index, m.index + m[0].length)) {
         perks.push(localize(perk.label, language))
         break
@@ -245,7 +262,7 @@ function extractPerks(ctx: Context, advances: NumberToken[]): string[] {
     const end = start + m[0].length
     if (isNegated(text, start, end)) continue
     const count = ctx.numbers.find((n) => n.end <= start && start - n.end <= 3 && n.value < 31) ?? null
-    const day = weekdayAt(text.slice(Math.max(0, start - 16), start))[0] ?? null
+    const day = weekdayAt(text.slice(Math.max(0, start - 16), start))[0] ?? weekdayAt(text.slice(end).replace(/^\s*(har|every|each)\s+/, '').slice(0, 14))[0] ?? null
     const perMonth = /\b(mahine|mahina|month|a month)\b/.test(text.slice(Math.max(0, start - 30), end + 16))
     const weekdayLabel = day ? localizedWeekday(day.label, language) : null
     perks.push(localize(LEAVE_LABEL, language)(count ? count.value : null, perMonth, weekdayLabel))
@@ -276,14 +293,26 @@ const INTRO_PATTERNS: readonly RegExp[] = [
   /\b()([A-Za-z]+)\s+(?:naam hai|nam hai|is my name)\b/gi,
   /\b(?:naam|nam)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)\s+(?:hai|he)\b/gi,
   /\b(?:naam hai|nam hai|naam he)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)\b/gi,
-  /\b(?:mujhe|mujhko|hume)\s+()([A-Za-z]+)\s+(?:bolte|kehte|kahte|bulate)\b/gi,
+  /\b(?:mujhe|mujhko|hume)\s+(?:sab\s+|sabhi\s+|log\s+)?()([A-Za-z]+)\s+(?:bolte|kehte|kahte|bulate)\b/gi,
   /\b(?:this is|i am|i'm|myself)\s+((?:Mr|Mrs|Ms)\.?\s+)?([A-Z][a-z]{2,})\b/g,
+  /\b(?:[Mm]ain|[Mm]ai|I am|I'm|I’m)\s+((?:Mr|Mrs|Ms|Shri|Smt)\.?\s+)?([A-Z][A-Za-z']+)(?:\s+([A-Z][a-z]+))?(?!\s+(?:se|mein|me|ka|ki|ke|ko|from|in|at|here|the)\b)/g,
+  /\b()([A-Z][a-z]+)\s+here\b/g,
+  /\b(?:naam|nam)\s+()([A-Za-z]+)(?=\s*[.,!?]|$)/gi,
+  /\b(?:main|mai|i am|i'm)\s+()([A-Za-z]+)\s+(?:aunty|uncle|sir|madam|sahab|ji)\b/gi,
+  /\b(?:main|mai)\s+()([A-Za-z]+)(?=\s+[a-z]+(?:\s+[a-z]+){0,5}\s+(?:karta|karti)\s+(?:hoon|hun|hu)\b)/gi,
+  /\bcall me\s+()([A-Z][a-z]+)/g,
   new RegExp(`(?:मेरा नाम)\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})`, 'g'),
-  new RegExp(`(?:मैं)\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})(?=\\s*(?:[,।.!?]|हूँ|हूं|जी|$))`, 'g'),
+  new RegExp(`(?:मैं)\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})(?:\\s+(${DEVA_WORD}))?(?=\\s*(?:[,।.!?]|हूँ|हूं|जी|$))`, 'g'),
   new RegExp(`()(${DEVA_WORD})\\s+नाम है`, 'g'),
   new RegExp(`(?:^|\\s)नाम\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})(?:\\s+है)`, 'g'),
   new RegExp(`नाम है\\s+(${DEVA_HONORIFIC}\\s+)?(${DEVA_WORD})`, 'g'),
-  new RegExp(`मुझे\\s+()(${DEVA_WORD})\\s+(?:बोलते|कहते|बुलाते)`, 'g'),
+  new RegExp(`(?:^|\\s)नाम\\s+()(${DEVA_WORD})(?=\\s*[।,.!?]|$)`, 'g'),
+  new RegExp(`मुझे\\s+(?:सब\\s+|सभी\\s+|लोग\\s+)?()(${DEVA_WORD})\\s+(?:बोलते|कहते|बुलाते)`, 'g'),
+]
+
+/** Introductions that name the role outright ("I'm the owner, Mr. Batra"). */
+const ROLE_PATTERNS: readonly { pattern: RegExp; role: Role }[] = [
+  { pattern: /\b(?:owner|ovner|contractor|malik|employer)[,\s]+((?:mr|mrs|ms|shri|smt)\.?\s+)?([a-z]{3,})(?:\s+([A-Z][a-z]+))?/gi, role: 'employer' },
 ]
 
 const ADDRESS_PATTERNS: readonly { pattern: RegExp; role: Role }[] = [
@@ -325,10 +354,36 @@ function inferRole(original: string, index: number, end: number): Role | null {
   return worker <= employer ? 'worker' : 'employer'
 }
 
+const WORKER_VERB = /\b(kar(a)?t[ae]|kar(a)?ti|\w+ati hun|\w+ata hun|chala raha|i do|i vork|i m a|i am a|i take)\b/
+const EMPLOYER_NEED = /\b(chahiy\w*|chahie|\w+van[ae]|\w+vani|\w+vane|kar(a)?n[aei] hai|karne hain|karane hain|nids?|vant|mere|meri|mera (ghar|flat)|my (house|home|flat|mother|father|papa|wife|kids?)|ham[ei]n|hum[ei]n|hume|hame|ovner)\b/
+
+/**
+ * What the speaker says around a name tells who they are: a trade or "I do X" is a worker, "I need X done" is an
+ * employer. Looks at the same sentence first; only if that says nothing does it read the next sentence.
+ */
+function clauseRole(original: string, start: number, end: number): Role | null {
+  const verdict = (clause: string): Role | null => {
+    const text = normalizeForParsing(clause)
+    const worker = (TRADES.some((t) => new RegExp(t.pattern.source).test(text)) ? 1 : 0) + (WORKER_VERB.test(text) ? 1 : 0)
+    const employer = EMPLOYER_NEED.test(text) ? 2 : 0
+    return worker > employer ? 'worker' : employer > worker ? 'employer' : null
+  }
+  const sentenceStart = Math.max(original.slice(0, start).search(/[.?!।][^.?!।]*$/) + 1, start - 50)
+  const before = original.slice(Math.max(0, sentenceStart), start)
+  const stop = original.slice(end).search(/[.?!।]/)
+  const same = original.slice(end, stop === -1 ? end + 40 : end + Math.min(stop, 40))
+  const own = verdict(before + ' ' + same)
+  if (own || stop === -1) return own
+  const rest = original.slice(end + stop + 1)
+  if (/^\s*(main|mai|mera|my name|i am|i'm|i’m|मैं|मेरा)\s/i.test(rest)) return null
+  const next = rest.search(/[.?!।]/)
+  return verdict(before + ' ' + same + ' ' + rest.slice(0, next === -1 ? 40 : Math.min(next, 40)))
+}
+
 function cleanName(honorific: string | undefined, first: string, second: string | undefined): string | null {
   if (!isPlausibleName(first)) return null
   const parts = [first]
-  if (second && isPlausibleName(second)) parts.push(second)
+  if (second && (isPlausibleName(second) || (/^[A-Z]/.test(second) && second.length > 2 && isPlausibleName(second.toLowerCase() + 'x')))) parts.push(second)
   const name = parts.map((p) => (/[ऀ-ॿ]/.test(p) ? p : capitalizeWords(p.toLowerCase()))).join(' ')
   const title = honorific?.trim()
   if (!title) return name
@@ -343,7 +398,14 @@ function extractNames(original: string): { worker: string | null; employer: stri
     for (const m of text.matchAll(new RegExp(pattern.source, pattern.flags))) {
       const name = cleanName(m[1], m[2], m[3])
       if (!name) continue
-      hits.push({ name, index: m.index, end: m.index + m[0].length, role: inferRole(text, m.index, m.index + m[0].length) })
+      const end = m.index + m[0].length
+      hits.push({ name, index: m.index, end, role: clauseRole(text, m.index, end) ?? inferRole(text, m.index, end) })
+    }
+  }
+  for (const { pattern, role } of ROLE_PATTERNS) {
+    for (const m of text.matchAll(new RegExp(pattern.source, pattern.flags))) {
+      const name = cleanName(m[1], m[2], m[3])
+      if (name) hits.push({ name, index: m.index, end: m.index + m[0].length, role })
     }
   }
   hits.sort((a, b) => a.index - b.index)
@@ -366,7 +428,7 @@ function extractNames(original: string): { worker: string | null; employer: stri
   for (const hit of hits) {
     if (assigned.has(hit.name) || hit.role) continue
     const free: Role | null = !result.worker ? 'worker' : !result.employer ? 'employer' : null
-    if (free && (result.worker || result.employer)) {
+    if (free) {
       result[free] = hit.name
       assigned.add(hit.name)
     }
@@ -391,8 +453,10 @@ function extractNames(original: string): { worker: string | null; employer: stri
  */
 /** A counter-offer is answered with a no ('700 chalega? Nahi sahab...'). */
 const REJECTION = /(^|\s)(nahi|nahin|nai|no|nope|mat)(\s|$)/
+/** A deal word just before an amount ("thik hai 1100"). */
+const SETTLED_HEAD = /(thik hai|chalo|okay|ok|done|fine|agrid|agred|deal)\s*$/
 /** Words that close a deal, as opposed to an offer ("chalega?"). */
-const FIRM_AGREEMENT = /(^|\s)(pakka|paka|final|fix|fixed|tay|done|confirm|confirmed)(\s|$)/
+const FIRM_AGREEMENT = /(^|\s)(pakka|paka|final|fainal|fix|fixed|tay|done|confirm|confirmed)(\s|$)/
 
 export interface AmountOption {
   value: number
