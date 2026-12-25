@@ -86,6 +86,10 @@ function fieldMatches(field: EvalField, expected: Expected, got: PactDraft): boo
 const tally = (): Tally => ({ correct: 0, total: 0 })
 
 export function scoreCorpus(corpus: readonly EvalItem[] = CORPUS): EvalReport {
+  return scoreDrafts(corpus.map(item => ({ ...item, got: parseHeuristic(item.transcript, item.language) })))
+}
+
+export function scoreDrafts(rows: readonly (EvalItem & { got: PactDraft })[]): EvalReport {
   const perField = Object.fromEntries(FIELDS.map((f) => [f, tally()])) as Record<EvalField, Tally>
   const perLanguage: Record<EvalLanguage, Tally> = { hinglish: tally(), hindi: tally(), english: tally() }
   const overall = tally()
@@ -95,7 +99,6 @@ export function scoreCorpus(corpus: readonly EvalItem[] = CORPUS): EvalReport {
   const failures: FieldFailure[] = []
   let schemaInvalid = 0
 
-  const rows = corpus.map(item => ({ ...item, got: parseHeuristic(item.transcript, item.language) }))
   for (const item of rows) {
     const { got } = item
     let allRight = true
@@ -126,7 +129,7 @@ export function scoreCorpus(corpus: readonly EvalItem[] = CORPUS): EvalReport {
     }
   }
 
-  return { safety: safetyMetrics(rows), items: corpus.length, overall, fullyCorrect, perField, perLanguage, perkItems, wrongAmounts, failures, schemaInvalid }
+  return { safety: safetyMetrics(rows), items: rows.length, overall, fullyCorrect, perField, perLanguage, perkItems, wrongAmounts, failures, schemaInvalid }
 }
 
 function pct(t: Tally): string {

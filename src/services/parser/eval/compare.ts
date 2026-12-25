@@ -5,13 +5,18 @@ import { schemaErrors } from '../../understanding/schema'
 import { parseHeuristic } from '../heuristic'
 import { coerceDraft, mergeDrafts } from '../validate'
 import type { EvalItem } from './corpus'
-import { safetyMetrics } from './metrics'
+import { scoreDrafts, type EvalReport } from './score'
+
+export function aggregate({ overall, fullyCorrect, perField, safety }: EvalReport) {
+  return { overall, fullyCorrect, perField, ...safety }
+}
 
 /** Compare validated model output and its production rules merge separately. Failed attempts stay in the denominator. */
 export function scoreResponses(corpus: readonly EvalItem[], responses: readonly (string | null)[]) {
   if (responses.length !== corpus.length) throw new Error('Response count does not match corpus')
   let failed = 0, invalid = 0
-  const rows = corpus.map(({ expected, transcript, language }, i) => {
+  const rows = corpus.map((item, i) => {
+    const { transcript, language } = item
     let raw: unknown = null
     const response = responses[i]
     if (response === null) failed++
@@ -20,9 +25,13 @@ export function scoreResponses(corpus: readonly EvalItem[], responses: readonly 
       if (schemaErrors(raw).length) invalid++
     }
     const got = coerceDraft(raw, transcript)
-    return { expected, got, merged: mergeDrafts(got, parseHeuristic(transcript, language)) }
+    return { ...item, got, merged: mergeDrafts(got, parseHeuristic(transcript, language)) }
   })
-  return { failed, invalid, validated: safetyMetrics(rows), merged: safetyMetrics(rows.map(({ expected, merged }) => ({ expected, got: merged }))) }
+  return {
+    failed, invalid,
+    validated: aggregate(scoreDrafts(rows)),
+    merged: aggregate(scoreDrafts(rows.map(row => ({ ...row, got: row.merged })))),
+  }
 }
 
 /** Browser/native harness entry point. Never download models, try cloud engines or fall back silently. */
@@ -36,14 +45,24 @@ export async function compareLocal(corpus: readonly EvalItem[], engines: readonl
       continue
     }
     const responses = []
+    const latency: number[] = []
+    let timedOut = 0
     for (const { transcript, language } of corpus) {
+      const signal = AbortSignal.timeout(engine.timeoutMs)
+      const start = performance.now()
       try {
-        responses.push(await engine.interpret({ transcript, language, settings: DEFAULT_SETTINGS, signal: AbortSignal.timeout(engine.timeoutMs) }))
+        responses.push(await engine.interpret({ transcript, language, settings: DEFAULT_SETTINGS, signal }))
       } catch {
+        if (signal.aborted) timedOut++
         responses.push(null)
+      } finally {
+        latency.push(performance.now() - start)
       }
     }
-    results.push({ ...status, ...scoreResponses(corpus, responses) })
+    latency.sort((a, b) => a - b)
+    const percentile = (p: number) => latency[Math.ceil(latency.length * p) - 1] ?? null
+    const latencyMs = { attempts: latency.length, p50: percentile(.5), p95: percentile(.95) }
+    results.push({ ...status, latencyMs, timedOut, ...scoreResponses(corpus, responses) })
   }
   return results
 }
