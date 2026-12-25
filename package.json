@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "eval": "node scripts/eval.mjs",
+    "eval:compare": "node scripts/compare.mjs",
     "typecheck": "tsc -b",
     "cap:sync": "npm run build && cap sync",
     "android:apk": "npm run cap:sync && cd android && ./gradlew assembleDebug",

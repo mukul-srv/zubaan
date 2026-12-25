@@ -150,6 +150,11 @@ const T = {
   change: { hinglish: 'Badlein', hindi: 'बदलें', english: 'Change' },
   settlementLater: { hinglish: 'Paisa kab milega — baad mein tay karenge', hindi: 'पैसा कब मिलेगा — बाद में तय करेंगे', english: 'Payment day — decide later' },
   settlementLaterValue: { hinglish: 'Baad mein tay hoga', hindi: 'बाद में तय होगा', english: 'To be decided later' },
+  restartNames: {
+    hinglish: 'Naam galat ya adhoore hain? Dobara shuru karke dono apne alag naam bolein.',
+    hindi: 'नाम गलत या अधूरे हैं? फिर से शुरू करके दोनों अपने अलग-अलग नाम बोलें।',
+    english: 'Names wrong, missing or the same? Start over and give both full names.',
+  },
   noNameWarning: {
     hinglish: 'Naam nahi bola gaya. Naam ho to saboot mazboot hota hai.',
     hindi: 'नाम नहीं बोला गया। नाम हो तो सबूत मज़बूत होता है।',

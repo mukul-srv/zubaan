@@ -75,7 +75,7 @@ function hasCurrency(ctx: Context, token: NumberToken): boolean {
 }
 
 function unitNear(ctx: Context, token: NumberToken): RateUnit | null {
-  const after = ctx.text.slice(token.end, token.end + 32).split(' . ')[0]
+  const after = ctx.text.slice(token.end, token.end + 32).split(/ \. |\bnot\b/)[0]
   const before = ctx.text.slice(Math.max(0, token.start - 22), token.start).split(' . ').at(-1) ?? ''
   for (const window of [after, before]) {
     for (const cue of [...UNIT_CUES, ...NATIVE_UNIT_CUES]) {
@@ -95,7 +95,7 @@ interface RateResult {
 function isCountOrDate(ctx: Context, n: NumberToken): boolean {
   const [next] = wordsAfter(ctx.text, n.end, 1)
   if (!next) return false
-  return DURATION_UNITS.some((u) => u.pattern.test(next)) || /^(tarikh|tareekh|date|baje|ghante|ghanta|log|admi|kamre|room|rooms|floor|saal|sal|years?)$/.test(next)
+  return DURATION_UNITS.some((u) => u.pattern.test(next)) || /^(tarikh|tareekh|date|baje|ghante|ghanta|log|admi|kamre|rooms?|rums?|floor|flor|saal|sal|years?)$/.test(next)
 }
 
 function saidAsAgreed(ctx: Context, n: NumberToken): boolean {
@@ -126,8 +126,19 @@ function agreedCandidates(ctx: Context, candidates: NumberToken[]): NumberToken[
   })
 }
 
+function isRejectedAmount(ctx: Context, n: NumberToken): boolean {
+  const before = ctx.text.slice(0, n.start)
+  const after = ctx.text.slice(n.end)
+  return /\bnot (?:rs |inr )?$/.test(before) || /^\s*(?:(?:rupaye|rupe|rs) )?(?:nahi|nahin|nai)(?:$| \.| \d)/.test(after)
+}
+
 function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
-  const candidates = wageCandidates(ctx, excluded)
+  // Keep the conflict check conservative, but don't assert a rejected price or a nearby count.
+  const candidates = wageCandidates(ctx, excluded).filter((n) => {
+    if (isRejectedAmount(ctx, n)) return false
+    // These Hindi rate expressions also start with a duration word.
+    return !isCountOrDate(ctx, n) || /^\s*(?:din (?:ka|ke)|mahina|mahine)\b/.test(ctx.text.slice(n.end))
+  })
   if (candidates.length === 0) return { amount: null, unit: null, token: null }
 
   const agreed = agreedCandidates(ctx, candidates)
@@ -136,7 +147,7 @@ function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
   let unit = unitNear(ctx, chosen)
   // "Poore kaam ka 2000? ... 1800 final": the agreed figure keeps the basis the offers were made on.
   if (!unit) unit = candidates.filter((n) => n !== chosen).map((n) => unitNear(ctx, n)).filter((u): u is RateUnit => u !== null).at(-1) ?? null
-  if (!unit) {
+  if (!unit && !ctx.numbers.some((n) => isRejectedAmount(ctx, n))) {
     const present = [...UNIT_CUES, ...NATIVE_UNIT_CUES].filter((cue) => cue.pattern.test(ctx.text))
     if (present.length === 1) unit = present[0].unit
   }
@@ -213,7 +224,18 @@ function extractSettlement(ctx: Context): string | null {
   const everyWord: Localized = { hinglish: 'Har', hindi: 'हर', english: 'Every', marathi: 'दर', urdu: 'ہر', punjabi: 'ਹਰ', gujarati: 'દર' }
   const days = weekdayAt(text).filter((d) => !isLeaveContext(text, d.index, d.end))
 
-  const withCue = days.find((d) => SETTLEMENT_CUE.test(text.slice(Math.max(0, d.index - 40), d.end + 40)))
+  // Keep a work start out of the payment slot, even if the next sentence mentions pay.
+  const candidates = days.filter(({ index, end }) => {
+    const before = text.slice(0, index)
+    const after = text.slice(end)
+    return !/\b(?:(?:vork|job|shift) (?:starts?|begins?)|join(?:ing)?)(?: on| from)?\s*$/.test(before)
+      && !/^\s+se\s+(?:kam|shuru|suru|start|join)\b/.test(after)
+  })
+  const withCue = candidates.find(({ index, end }) => {
+    const before = text.slice(Math.max(0, index - 40), index).split('.').pop() ?? ''
+    const after = text.slice(end, end + 40).split('.')[0]
+    return SETTLEMENT_CUE.test(before) || SETTLEMENT_CUE.test(after)
+  })
   const pickDay = (d: { label: string; index: number }) => {
     const label = localizedWeekday(d.label, language)
     return EVERY_CUE.test(text.slice(Math.max(0, d.index - 12), d.index)) ? `${localize(everyWord, language)} ${label}` : label
@@ -230,7 +252,7 @@ function extractSettlement(ctx: Context): string | null {
     if (entry.pattern.test(text)) return localize(entry.label, language)
   }
 
-  if (days.length > 0) return pickDay(days[days.length - 1])
+  if (candidates.length > 0) return pickDay(candidates[candidates.length - 1])
   return null
 }
 
@@ -282,6 +304,7 @@ interface NameHit {
   index: number
   end: number
   role: Role | null
+  inferred?: boolean
 }
 
 const DEVA_WORD = '[\\u0900-\\u0963\\u0966-\\u097F]+'
@@ -294,6 +317,7 @@ const INTRO_PATTERNS: readonly RegExp[] = [
   /\b(?:naam|nam)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)\s+(?:hai|he)\b/gi,
   /\b(?:naam hai|nam hai|naam he)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)\b/gi,
   /\b(?:mujhe|mujhko|hume)\s+(?:sab\s+|sabhi\s+|log\s+)?()([A-Za-z]+)\s+(?:bolte|kehte|kahte|bulate)\b/gi,
+  /\b(?:this is|myself)\s+((?:mr|mrs|ms)\.?\s+)?([a-z]{3,})(?=\s*[,!.?]\s*(?:i|we)\b)/gi,
   /\b(?:this is|i am|i'm|myself)\s+((?:Mr|Mrs|Ms)\.?\s+)?([A-Z][a-z]{2,})\b/g,
   /\b(?:[Mm]ain|[Mm]ai|I am|I'm|I’m)\s+((?:Mr|Mrs|Ms|Shri|Smt)\.?\s+)?([A-Z][A-Za-z']+)(?:\s+([A-Z][a-z]+))?(?!\s+(?:se|mein|me|ka|ki|ke|ko|from|in|at|here|the)\b)/g,
   /\b()([A-Z][a-z]+)\s+here\b/g,
@@ -364,6 +388,8 @@ const EMPLOYER_NEED = /\b(chahiy\w*|chahie|\w+van[ae]|\w+vani|\w+vane|kar(a)?n[a
 function clauseRole(original: string, start: number, end: number): Role | null {
   const verdict = (clause: string): Role | null => {
     const text = normalizeForParsing(clause)
+    // The person hiring or paying can mention a trade without practising it.
+    if (/\b(?:i|ve) (?:vil |l )?(?:pay|hire)\b|\b(?:karvaunga|karvaungi|rakhna hai)\b/.test(text)) return 'employer'
     const worker = (TRADES.some((t) => new RegExp(t.pattern.source).test(text)) ? 1 : 0) + (WORKER_VERB.test(text) ? 1 : 0)
     const employer = EMPLOYER_NEED.test(text) ? 2 : 0
     return worker > employer ? 'worker' : employer > worker ? 'employer' : null
@@ -392,14 +418,15 @@ function cleanName(honorific: string | undefined, first: string, second: string 
 }
 
 function extractNames(original: string): { worker: string | null; employer: string | null } {
-  const text = original.normalize('NFC')
+  const text = original.normalize('NFC').replace(/’/g, "'")
   const hits: NameHit[] = []
   for (const pattern of INTRO_PATTERNS) {
     for (const m of text.matchAll(new RegExp(pattern.source, pattern.flags))) {
       const name = cleanName(m[1], m[2], m[3])
       if (!name) continue
       const end = m.index + m[0].length
-      hits.push({ name, index: m.index, end, role: clauseRole(text, m.index, end) ?? inferRole(text, m.index, end) })
+      const local = clauseRole(text, m.index, end)
+      hits.push({ name, index: m.index, end, role: local ?? inferRole(text, m.index, end), inferred: !local })
     }
   }
   for (const { pattern, role } of ROLE_PATTERNS) {
@@ -408,8 +435,15 @@ function extractNames(original: string): { worker: string | null; employer: stri
       if (name) hits.push({ name, index: m.index, end: m.index + m[0].length, role })
     }
   }
-  hits.sort((a, b) => a.index - b.index)
+  // Overlapping introduction patterns can recognize both a full name and its
+  // first name. They describe one speaker, not the two sides of the agreement.
+  hits.sort((a, b) => a.index - b.index || b.end - a.end)
+  for (let i = hits.length - 1; i > 0; i--) {
+    if (hits[i].index < hits[i - 1].end) hits.splice(i, 1)
+  }
 
+  // Give a speaker's own clause priority over cues borrowed from the other speaker.
+  hits.sort((a, b) => Number(!!a.inferred) - Number(!!b.inferred))
   const result: Record<Role, string | null> = { worker: null, employer: null }
   const assigned = new Set<string>()
   for (const hit of hits) {
@@ -492,6 +526,39 @@ export function findAmountConflict(transcript: string, language: Language): Amou
     value: Math.round(n.value),
     quote: [...wordsBefore(text, n.start, 4), text.slice(n.start, n.end), ...wordsAfter(text, n.end, 4)].join(' ').trim(),
   }))
+}
+
+function hasNegatedAgreement(ctx: Context, token: NumberToken): boolean {
+  const previous = ctx.numbers.filter((n) => n.end < token.start).at(-1)
+  const next = ctx.numbers.find((n) => n.start > token.end)
+  const head = ctx.text.slice(previous?.end ?? 0, token.start).split(' . ').at(-1) ?? ''
+  const tail = ctx.text.slice(token.end, next?.start).split(' . ')[0]
+  return /\b(not|never|no|nahi|nahin|nai|nhi|mat|isn t|isnt)\b/.test(`${head} ${tail}`)
+}
+
+function monthlyDateCount(text: string): number {
+  const dates = new Set<number>()
+  for (const match of text.matchAll(new RegExp(MONTH_DATE, 'g'))) {
+    dates.add(Number(match[1]))
+    // Alternatives can share a date marker: “1st or 5th of every month”, “1 ya 5 tarikh”.
+    const alternative = /\b(\d{1,2})(?:st|nd|rd|th)? (?:or|ya|aur|and) $/.exec(text.slice(0, match.index))
+    if (alternative) dates.add(Number(alternative[1]))
+  }
+  return dates.size
+}
+
+export function ambiguousTerms(transcript: string) {
+  const text = normalizeForParsing(transcript)
+  const ctx: Context = { text, numbers: findNumbers(text), language: 'hinglish' }
+  const { token } = extractRate(ctx, advanceTokens(ctx))
+  const units = new Set([...UNIT_CUES, ...NATIVE_UNIT_CUES].filter((cue) => cue.pattern.test(text)).map((cue) => cue.unit))
+  const days = weekdayAt(text).filter((d) => !isLeaveContext(text, d.index, d.end))
+  const schedules = SETTLEMENT_PATTERNS.filter((entry) => entry.pattern.test(text)).length
+  return {
+    rate_amount: !!token && (!saidAsAgreed(ctx, token) || hasNegatedAgreement(ctx, token) || isCountOrDate(ctx, token) || !Number.isSafeInteger(token.value)),
+    rate_unit: units.size > 1 || (!!token && !unitNear(ctx, token)),
+    settlement_day: new Set(days.map((d) => d.label)).size + schedules + monthlyDateCount(text) > 1 || (days.length > 0 && !SETTLEMENT_CUE.test(text)),
+  }
 }
 
 export function parseHeuristic(transcript: string, language: Language): PactDraft {

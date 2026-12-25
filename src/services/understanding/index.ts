@@ -1,6 +1,6 @@
 import { hasNativeAI, OnDeviceAI } from '../../platform/onDeviceAI'
-import type { AppSettings, ParseOutcome, ParserEngine } from '../../types/pact'
-import { parseHeuristic } from '../parser/heuristic'
+import { CRITICAL_FIELDS, type AppSettings, type CriticalEvidence, type PactDraft, type ParseOutcome, type ParserEngine } from '../../types/pact'
+import { ambiguousTerms, parseHeuristic } from '../parser/heuristic'
 import { coerceDraft, coerceInsights, EMPTY_INSIGHTS, mergeDrafts } from '../parser/validate'
 import { chromeEngine, cloudEngine, nativeEngine, type EngineStatus, type UnderstandingEngine } from './engines'
 import { extractJsonObject } from './json'
@@ -27,6 +27,26 @@ export type EngineTrace =
 
 const MAX_ATTEMPTS = 2
 
+/** Model-only terms are suggestions, not independent evidence of what was agreed. */
+export function criticalEvidence(rules: PactDraft, model?: PactDraft): CriticalEvidence {
+  const evidence: CriticalEvidence = {}
+  const ambiguous = ambiguousTerms(rules.raw_transcript)
+  for (const field of CRITICAL_FIELDS) {
+    const suggested = model?.[field] ?? null
+    const local = rules[field]
+    const differs = suggested !== null && suggested !== local
+    const role = field === 'worker_name' || field === 'employer_name'
+    evidence[field] = {
+      source: suggested === null ? 'rules' : 'model',
+      pending: differs || role || ambiguous[field] ||
+        (field === 'rate_amount' && typeof local === 'number' && (rules.rate_unit === null || local > 1000000 ||
+          (rules.rate_unit === 'per_day' && local > 5000) || (rules.rate_unit === 'per_month' && local > 150000))),
+      ...(differs && local !== null ? { alternative: local } : {}),
+    }
+  }
+  return evidence
+}
+
 /**
  * Understands a conversation: the first available language model reads it and its answer is grounded
  * against the transcript; if no model is available (or all fail) the deterministic rules are used
@@ -42,6 +62,7 @@ export async function understandTranscript(
   const heuristic = parseHeuristic(transcript, settings.language)
   const basic = (warning: string | null): ParseOutcome => ({
     draft: heuristic,
+    evidence: criticalEvidence(heuristic),
     engine: 'heuristic',
     tier: 'basic',
     insights: EMPTY_INSIGHTS,
@@ -63,8 +84,10 @@ export async function understandTranscript(
       try {
         const text = await engine.interpret({ transcript, language: settings.language, settings, signal })
         const raw = extractJsonObject(text)
+        const model = coerceDraft(raw, transcript)
         const outcome: ParseOutcome = {
-          draft: mergeDrafts(coerceDraft(raw, transcript), heuristic),
+          draft: mergeDrafts(model, heuristic),
+          evidence: criticalEvidence(heuristic, model),
           engine: status.engine,
           tier: 'ai',
           insights: coerceInsights(raw, transcript),

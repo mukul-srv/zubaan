@@ -30,6 +30,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: node --test scripts/voice-calibration.test.mjs
       - name: Parser accuracy gate (fails the build when accuracy drops below the floors in src/services/parser/eval/*.test.ts)
         run: |
           npm run eval

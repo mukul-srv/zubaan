@@ -162,7 +162,7 @@ A read-only helper on the **Ask** tab, by voice or text: *"Ramesh ka kitna baaki
 
 <p align="center"><img src="docs/readme/trust.svg" alt="The sealed receipt holds a SHA-256 fingerprint of terms, consent, audio digest and history, signed with the phone's ECDSA key. Each hisaab row points at the one before it and is confirmed by voice. If row 3 is edited from 500 to 5,000 rupees the chain breaks at row 3. The other phone recomputes the fingerprint, checks the signature and re-walks every row." width="100%"></p>
 
-- **No tap consent for real agreements.** A tap can be faked by whoever holds the phone. The final *haan* is accepted only from the matching enrolled voice (MFCC + pitch signature, `src/services/voice/signature.ts`). If the words are misheard but the voice matches, a button can confirm it, and the clip is kept as proof.
+- **No tap consent for real agreements.** A tap can be faked by whoever holds the phone. The final *haan* is accepted only from the matching enrolled voice (MFCC + pitch signature, `src/services/voice/signature.ts`). If the words are misheard but the voice matches, a button can confirm it, and the clip is kept for review. A match cannot establish identity or understanding.
 - **The fingerprint covers everything that was agreed.** `SHA-256(terms, consent, audio digest, history)`, signed with ECDSA P-256 by a non-extractable key on the phone.
 - **The phone that sealed it is named.** Receipts carry the signing key's short id. An edited and re-hashed receipt fails the check, and a re-signed forgery shows a different phone id.
 - **Chain of custody.** Every agreement keeps an append-only, signed trail of what happened to its proof after sealing: copy sent (and how), statement sent, printed, evidence pack made, backed up, restored. A clock moved back between entries is flagged. Contents are never logged, only events.
@@ -305,7 +305,7 @@ CI builds both on every push (an unsigned iOS simulator build on a macOS runner)
 - **It is not a registered legal contract.** It is a record in both parties' own voices, made to be shown as evidence to a labour office, union or Lok Adalat, and the paper says so.
 - **A model never decides a number.** Model output is cross-checked against the transcript; the hisaab and Ask only ever show numbers computed from confirmed rows.
 - **It does not prove who owns a phone.** A signature names the phone, not the person. The app says this on every receipt.
-- **Voice matching is not yet calibrated on real people.** The thresholds were checked on synthesised voices only. The field-test screen (Settings → Advanced) and `scripts/voice-calibration.mjs` exist to calibrate them with 20+ real pairs.
+- **Voice matching is a consistency check, not proof of identity.** It has not yet been calibrated on real people. The thresholds were checked on synthesised voices only. The field-test screen (Settings → Advanced) and `scripts/voice-calibration.mjs` exist to calibrate them with 20+ real pairs.
 - **The 11 non-core translations are machine translations** and need native-speaker review. On the landing page, only Hindi, English, Hinglish, Bengali, Marathi and Tamil re-tune; the other stations fall back to English with a note.
 - **The native speech plugin's own-mic mode has not yet run on a physical device**; the receipt says "voice matching unavailable" if a phone cannot provide audio.
 - **Stored data is not encrypted on the phone.** The PIN lock hides every screen, but someone with the unlocked phone and developer tools could read it (see [`docs/SECURITY.md`](docs/SECURITY.md)).

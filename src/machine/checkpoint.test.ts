@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { restoreCheckpoint, serializeCheckpoint } from './checkpoint'
-import { initialMachine, pactReducer, SEAL_UNDO_MS, type AppMachine, type MachineEvent, type MachineState } from './pactMachine'
+import { initialMachine, pactReducer, releasableRecordingIds, SEAL_UNDO_MS, type AppMachine, type MachineEvent, type MachineState } from './pactMachine'
 import type { CaptureResult, ConsentRecord, ParseOutcome } from '../types/pact'
 
 const capture: CaptureResult = { transcript: 'painter 800 roz do hafte hisaab shanivar', source: 'mic', recordingId: 'r1', peaks: [1], durationMs: 5 }
@@ -19,11 +19,22 @@ const ENROLLED: MachineEvent = {
   type: 'ENROLLED',
   at: 2,
   voices: { worker: { v: 1, vector: [0.1, 0.2], voicedFrames: 9, sampleRate: 16000 }, employer: null },
-  recordingConsent: null as never,
+  recordingConsent: {
+    worker: { name: 'Raju', heard: 'haan', at: 'now', clipId: 'worker', clipDigest: 'w' },
+    employer: { name: 'Verma', heard: 'haan', at: 'now', clipId: 'employer', clipDigest: 'e' },
+    keepAudio: true,
+    voicesDistinct: true,
+  },
 }
 const start: MachineEvent = { type: 'START', source: 'mic', presetId: null, at: 1 }
 const toCheck: MachineEvent[] = [start, ENROLLED, { type: 'FINISH', capture }, { type: 'PARSED', outcome }]
-const toAgree: MachineEvent[] = [...toCheck, { type: 'PROCEED' }]
+const toAgree: MachineEvent[] = [
+  ...toCheck,
+  { type: 'EDIT', edit: { field: 'rate_amount', value: 800 } },
+  { type: 'EDIT', edit: { field: 'rate_unit', value: 'per_day' } },
+  { type: 'EDIT', edit: { field: 'settlement_day', value: 'Shanivar' } },
+  { type: 'PROCEED' },
+]
 const steps: Record<string, MachineEvent[]> = {
   ENROLL: [start],
   LISTENING: [start, ENROLLED],
@@ -63,6 +74,38 @@ describe('checkpoint', () => {
     expect(restoreCheckpoint({ v: 1, state })?.status).toBe('CHECK')
   })
 
+  it.each(['AGREE', 'SEALING'])('cannot resume %s using draft names without enrolment', (status) => {
+    const state = run(steps[status]).state
+    const saved = restoreCheckpoint({ v: status === 'AGREE' ? 1 : 2, state: { ...state, recordingConsent: null } })
+    if (!saved) throw new Error('Expected a readable checkpoint')
+    const resumed = run([{ type: 'RESTORE', state: saved }, { type: 'PROCEED' }]).state
+    expect(resumed).toMatchObject({ status: 'CHECK', draft: { worker_name: null, employer_name: null } })
+    expect(resumed).not.toHaveProperty('consent')
+  })
+
+  it('resumes partial enrolment at CHECK and releases only dropped consent audio', () => {
+    const state = run(steps.AGREE).state
+    const saved = restoreCheckpoint({ v: 2, state: {
+      ...state, recordingConsent: { worker: ENROLLED.recordingConsent.worker },
+      consent: { worker: { voice: { clipId: 'agreement' } }, employer: null },
+    } })
+    if (!saved) throw new Error('Expected a readable checkpoint')
+    expect(releasableRecordingIds(saved, [], true)).toEqual(['agreement'])
+    expect(run([{ type: 'RESTORE', state: saved }, { type: 'PROCEED' }]).state).toMatchObject({
+      status: 'CHECK', draft: { worker_name: 'Raju', employer_name: null },
+    })
+  })
+
+  it('discards partial enrolment without deleting malformed or sealed recording IDs', () => {
+    const state = run(steps.SEALING).state
+    const saved = restoreCheckpoint({ v: 2, state: {
+      ...state, recordingConsent: { employer: ENROLLED.recordingConsent.employer },
+      consent: { worker: { voice: { clipId: 42 } }, employer: { voice: { clipId: ' ' } } },
+    } })
+    if (!saved) throw new Error('Expected a readable checkpoint')
+    expect(releasableRecordingIds(saved, ['r1'], false)).toEqual(['employer'])
+  })
+
   it('returns null for corrupt, old or partial input', () => {
     const { state } = run(steps.AGREE)
     const broken = [
@@ -71,6 +114,7 @@ describe('checkpoint', () => {
       { v: 2, state: { ...state, draft: null } },
       { v: 2, state: { ...state, consent: null } },
       { v: 2, state: { ...state, capture: {} } },
+      { v: 2, state: { ...state, recordingConsent: { worker: { name: 42 } } } },
     ]
     for (const raw of broken) expect(restoreCheckpoint(raw)).toBeNull()
     const sealing = run(steps.SEALING).state

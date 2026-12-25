@@ -1,7 +1,42 @@
 import { describe, expect, it } from 'vitest'
 import { findPreset } from '../../data/presets'
 import { findNumbers, normalizeForParsing, transliterate } from '../../lib/hindi'
-import { parseHeuristic } from './heuristic'
+import { ambiguousTerms, parseHeuristic } from './heuristic'
+
+describe('ambiguousTerms', () => {
+  it.each(['₹800 per day not final', '800 roz final nahi', '८०० रुपये पक्का नहीं है', 'not yet confirmed ₹800 per day'])('requires wage confirmation: %s', (text) => {
+    expect(ambiguousTerms(text).rate_amount).toBe(true)
+  })
+
+  it.each(['1st of every month or 5th of every month', '1st or 5th of every month', '1 tareekh ya 5 tareekh', 'हर महीने की १ या ५ तारीख'])('requires settlement review: %s', (text) => {
+    expect(ambiguousTerms(text).settlement_day).toBe(true)
+  })
+
+  it('does not flag a repeated date or an unrelated negation in another sentence', () => {
+    expect(ambiguousTerms('₹800 per day final. No tea. Pay 1 tareekh, 1 tareekh.')).toMatchObject({ rate_amount: false, settlement_day: false })
+  })
+})
+
+describe('speaker and payment context', () => {
+  it('prioritizes the second speaker’s hiring statement over a nearby trade', () => {
+    expect(parseHeuristic('I’m Tara. I’m Neha, I will hire a painter.', 'english')).toMatchObject({ worker_name: 'Tara', employer_name: 'Neha' })
+  })
+
+  it('does not assign a full name and its short form to opposite parties', () => {
+    expect(parseHeuristic('I am Ravi Kumar, a plumber.', 'english')).toMatchObject({ worker_name: 'Ravi Kumar', employer_name: null })
+  })
+
+  it('recognizes lowercase speaker introductions', () => {
+    expect(parseHeuristic('this is nisha, I need a plumber.', 'english').employer_name).toBe('Nisha')
+  })
+
+  it('distinguishes a start day from payday without suppressing review', () => {
+    const text = 'Work starts Monday. Payment on Friday.'
+    expect(parseHeuristic(text, 'english').settlement_day).toBe('Friday')
+    expect(ambiguousTerms(text).settlement_day).toBe(true)
+    expect(parseHeuristic('Work starts Monday.', 'english').settlement_day).toBeNull()
+  })
+})
 
 describe('hindi utilities', () => {
   it('transliterates Devanagari with schwa deletion', () => {
@@ -141,6 +176,18 @@ describe('guardrails', () => {
     expect(d.rate_amount).toBe(700)
     expect(d.perks).toContain('Advance ₹2,000')
     expect(d.duration).toBe('5 din')
+  })
+
+  it('does not let a nearby unit turn a count into the wage', () => {
+    expect(parseHeuristic('800 per day for 100 days', 'english')).toMatchObject({ rate_amount: 800, rate_unit: 'per_day' })
+    expect(parseHeuristic('100 rooms total', 'english')).toMatchObject({ rate_amount: null, rate_unit: null })
+  })
+
+  it('ignores explicitly rejected alternatives and their units', () => {
+    expect(parseHeuristic('Monthly 9000 not 800 per day', 'english')).toMatchObject({ rate_amount: 9000, rate_unit: 'per_month' })
+    expect(parseHeuristic('800 roz, 700 nahi', 'hinglish')).toMatchObject({ rate_amount: 800, rate_unit: 'per_day' })
+    expect(parseHeuristic('9000 final not 800 per day', 'english')).toMatchObject({ rate_amount: 9000, rate_unit: null })
+    expect(parseHeuristic('Not ₹900 per day', 'english')).toMatchObject({ rate_amount: null, rate_unit: null })
   })
 
   it('respects negated perks', () => {
