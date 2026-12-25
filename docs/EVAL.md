@@ -26,7 +26,7 @@ Every parser output must also match the interpretation JSON Schema (`INTERPRETAT
 Read this honestly: the 99.1% is on conversations the fixes were written from. On conversations nobody tuned to the
 rule parser scores 73–80%, and the fixes (name roles from the surrounding clause, completion / daily settlement
 phrases, experience vs job length, "X se kam nahin" limits, materials) did not lift that. Rules do not generalise to
-noisy text in these samples. Whether a model improves on rules remains unmeasured.
+noisy text in these samples. One desktop model did worse than the rules (below). This does not measure phone or cloud models.
 
 ## Safety and release decisions
 
@@ -46,8 +46,13 @@ Synthetic speech tests are regression checks only. Use fictional agreements and 
 
 `INTERPRETATION_SCHEMA` is strict (all keys required, no extra keys). Chrome built-in AI already enforced it
 (`responseConstraint`); the OpenAI path now sends it as `json_schema` strict. Groq's model has no strict schema
-decoding, so it stays `json_object` and `coerceDraft` checks the shape. Model accuracy is not measured here (it needs
-keys and a model); the eval measures the offline parser only.
+decoding, so it stays `json_object` and `coerceDraft` checks the shape. The normal eval measures the offline parser only.
+
+### Opt-in desktop comparison
+
+On the same 40 fictional holdout transcripts at `cbaadda`, local Ollama `qwen2.5:7b-instruct` (digest prefix `845dbda0ea48`) scored 39.7% fields after validation and 54.4% after merging with rules. Neither produced an exact draft. They made 21 and 26 critical draft errors respectively, versus 17 for the rules. All 40 responses met the schema. Median request latency was 4.69 seconds and p95 was 9.31 seconds. This is not a reason to switch the production engine.
+
+To reproduce with the model already installed and running locally, set `OLLAMA_HOLDOUT=1` for `npm exec --offline -- vitest run src/services/parser/eval/ollama.test.ts` only. The test sends fictional input to loopback and prints aggregates. Results may differ across hardware, model revisions and parser versions.
 
 ## Rules
 
