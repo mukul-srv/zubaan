@@ -194,11 +194,18 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
 
       <InsightsPanel engine={engine} tier={tier} insights={insights} />
 
-      <DraftPactCard draft={draft} onEdit={onEdit} />
+      <DraftPactCard draft={draft} namesLocked={source === 'mic'} onEdit={onEdit} />
+      {source === 'mic' && (
+        <Button variant="secondary" block onClick={() => setConfirmDiscard(true)}>
+          <Txt k="restartNames" />
+        </Button>
+      )}
 
       {pending.map((field) => {
         if (isFieldMissing(draft, field) || (field === 'rate_amount' && amountConflict)) return null
-        const options = [draft[field], review.evidence?.[field]?.alternative]
+        const locked = source === 'mic' && (field === 'worker_name' || field === 'employer_name')
+        if (locked && (namesMissing || draft.worker_name?.trim().toLowerCase() === draft.employer_name?.trim().toLowerCase())) return null
+        const options = locked ? [draft[field]] : [draft[field], review.evidence?.[field]?.alternative]
         return options.map((value) => {
           if (value === undefined || value === null) return null
           const label = field === 'rate_unit' ? rateUnitLabel(value as RateUnit, language)
@@ -230,7 +237,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
         </p>
       )}
 
-      {namesMissing && (
+      {source === 'demo' && namesMissing && (
         <p role="note" className="text-base">
           <Txt k="noNameWarning" />
         </p>

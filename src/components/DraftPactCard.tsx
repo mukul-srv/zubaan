@@ -14,6 +14,7 @@ import { TRADES } from '../services/parser/dictionaries'
 
 interface DraftPactCardProps {
   draft: PactDraft
+  namesLocked: boolean
   onEdit: (edit: FieldEdit) => void
 }
 
@@ -77,7 +78,7 @@ function PerksEditor({ perks, onChange }: { perks: string[]; onChange: (perks: s
 }
 
 /** The physical-looking "Kaccha Chittha" (draft pact) with tap-to-edit terms. */
-export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
+export function DraftPactCard({ draft, namesLocked, onEdit }: DraftPactCardProps) {
   const language = useLanguage()
   const title = bilingual('draftPact', language)
   const textField = (field: 'worker_name' | 'employer_name' | 'trade' | 'duration' | 'settlement_day') => ({
@@ -149,8 +150,14 @@ export function DraftPactCard({ draft, onEdit }: DraftPactCardProps) {
         <EditableField labelKey="settlement" icon={<TermIcon field="settlement_day" />} suggestions={t('settlementSuggestions', language).split('|')} {...textField('settlement_day')} />
         <PerksEditor perks={draft.perks} onChange={(perks) => onEdit({ field: 'perks', value: perks })} />
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-          <EditableField labelKey="worker" {...textField('worker_name')} />
-          <EditableField labelKey="employer" {...textField('employer_name')} />
+          {(['worker', 'employer'] as const).map((party) => {
+            const field = `${party}_name` as const
+            return namesLocked ? (
+              <p key={party} className="px-3 py-2 text-lg">
+                {bilingual(party, language).primary}: <strong>{draft[field] || '—'}</strong>
+              </p>
+            ) : <EditableField key={party} labelKey={party} {...textField(field)} />
+          })}
         </div>
       </div>
     </article>
