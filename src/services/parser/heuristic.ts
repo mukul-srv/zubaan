@@ -75,7 +75,7 @@ function hasCurrency(ctx: Context, token: NumberToken): boolean {
 }
 
 function unitNear(ctx: Context, token: NumberToken): RateUnit | null {
-  const after = ctx.text.slice(token.end, token.end + 32).split(' . ')[0]
+  const after = ctx.text.slice(token.end, token.end + 32).split(/ \. |\bnot\b/)[0]
   const before = ctx.text.slice(Math.max(0, token.start - 22), token.start).split(' . ').at(-1) ?? ''
   for (const window of [after, before]) {
     for (const cue of [...UNIT_CUES, ...NATIVE_UNIT_CUES]) {
@@ -95,7 +95,7 @@ interface RateResult {
 function isCountOrDate(ctx: Context, n: NumberToken): boolean {
   const [next] = wordsAfter(ctx.text, n.end, 1)
   if (!next) return false
-  return DURATION_UNITS.some((u) => u.pattern.test(next)) || /^(tarikh|tareekh|date|baje|ghante|ghanta|log|admi|kamre|room|rooms|floor|saal|sal|years?)$/.test(next)
+  return DURATION_UNITS.some((u) => u.pattern.test(next)) || /^(tarikh|tareekh|date|baje|ghante|ghanta|log|admi|kamre|rooms?|rums?|floor|flor|saal|sal|years?)$/.test(next)
 }
 
 function saidAsAgreed(ctx: Context, n: NumberToken): boolean {
@@ -126,8 +126,19 @@ function agreedCandidates(ctx: Context, candidates: NumberToken[]): NumberToken[
   })
 }
 
+function isRejectedAmount(ctx: Context, n: NumberToken): boolean {
+  const before = ctx.text.slice(0, n.start)
+  const after = ctx.text.slice(n.end)
+  return /\bnot (?:rs |inr )?$/.test(before) || /^\s*(?:(?:rupaye|rupe|rs) )?(?:nahi|nahin|nai)(?:$| \.| \d)/.test(after)
+}
+
 function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
-  const candidates = wageCandidates(ctx, excluded)
+  // Keep the conflict check conservative, but don't assert a rejected price or a nearby count.
+  const candidates = wageCandidates(ctx, excluded).filter((n) => {
+    if (isRejectedAmount(ctx, n)) return false
+    // These Hindi rate expressions also start with a duration word.
+    return !isCountOrDate(ctx, n) || /^\s*(?:din (?:ka|ke)|mahina|mahine)\b/.test(ctx.text.slice(n.end))
+  })
   if (candidates.length === 0) return { amount: null, unit: null, token: null }
 
   const agreed = agreedCandidates(ctx, candidates)
@@ -136,7 +147,7 @@ function extractRate(ctx: Context, excluded: NumberToken[]): RateResult {
   let unit = unitNear(ctx, chosen)
   // "Poore kaam ka 2000? ... 1800 final": the agreed figure keeps the basis the offers were made on.
   if (!unit) unit = candidates.filter((n) => n !== chosen).map((n) => unitNear(ctx, n)).filter((u): u is RateUnit => u !== null).at(-1) ?? null
-  if (!unit) {
+  if (!unit && !ctx.numbers.some((n) => isRejectedAmount(ctx, n))) {
     const present = [...UNIT_CUES, ...NATIVE_UNIT_CUES].filter((cue) => cue.pattern.test(ctx.text))
     if (present.length === 1) unit = present[0].unit
   }

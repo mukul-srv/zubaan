@@ -143,6 +143,18 @@ describe('guardrails', () => {
     expect(d.duration).toBe('5 din')
   })
 
+  it('does not let a nearby unit turn a count into the wage', () => {
+    expect(parseHeuristic('800 per day for 100 days', 'english')).toMatchObject({ rate_amount: 800, rate_unit: 'per_day' })
+    expect(parseHeuristic('100 rooms total', 'english')).toMatchObject({ rate_amount: null, rate_unit: null })
+  })
+
+  it('ignores explicitly rejected alternatives and their units', () => {
+    expect(parseHeuristic('Monthly 9000 not 800 per day', 'english')).toMatchObject({ rate_amount: 9000, rate_unit: 'per_month' })
+    expect(parseHeuristic('800 roz, 700 nahi', 'hinglish')).toMatchObject({ rate_amount: 800, rate_unit: 'per_day' })
+    expect(parseHeuristic('9000 final not 800 per day', 'english')).toMatchObject({ rate_amount: 9000, rate_unit: null })
+    expect(parseHeuristic('Not ₹900 per day', 'english')).toMatchObject({ rate_amount: null, rate_unit: null })
+  })
+
   it('respects negated perks', () => {
     const d = parseHeuristic('600 roz milega, khana nahi milega, 2 din ka kaam.', 'hinglish')
     expect(d.perks).not.toContain('Khana milega')
