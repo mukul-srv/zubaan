@@ -175,6 +175,36 @@ describe('critical review', () => {
     expect(buildReadbackWithUnclear(completeDraft, 'english', [])).toContain('800')
   })
 
+  it('rejects renaming either enrolled speaker, including parsed alternatives', () => {
+    const m = toCheck({ ...completeDraft, worker_name: 'Other', employer_name: 'Someone' })
+    expect(pactReducer(m, { type: 'EDIT', edit: { field: 'worker_name', value: 'Other' } })).toBe(m)
+    expect(pactReducer(m, { type: 'EDIT', edit: { field: 'employer_name', value: 'Third' } })).toBe(m)
+    expect(pactReducer(m, { type: 'PROCEED' })).toBe(m)
+  })
+
+  it('rebinds a renamed restored agreement and drops stale consent until confirmed again', () => {
+    const { state } = pactReducer(toAgree(), { type: 'CONSENT', party: 'worker', record: voice('yes'), at: 1 })
+    if (state.status !== 'AGREE') throw new Error('wrong state')
+    const stale = { ...state, draft: { ...state.draft, worker_name: 'Other' } }
+    const m = pactReducer(initialMachine, { type: 'RESTORE', state: stale })
+    expect(m.state).toMatchObject({ status: 'CHECK', draft: { worker_name: 'Ramesh' } })
+    expect(m.state).not.toHaveProperty('consent')
+    expect(pactReducer(m, { type: 'PROCEED' })).toBe(m)
+    const checked = pactReducer(m, { type: 'EDIT', edit: { field: 'worker_name', value: 'Ramesh' } })
+    expect(pactReducer(checked, { type: 'PROCEED' }).state).toMatchObject({ status: 'AGREE', consent: { worker: null, employer: null } })
+  })
+
+  it('never borrows a missing enrolled name from a renewal or the conversation', () => {
+    const renewOf = { contract: { ...completeDraft, worker_name: 'Previous' } } as SealedPact
+    let m = pactReducer(initialMachine, { type: 'START', source: 'mic', presetId: null, at: 0, renewOf })
+    m = pactReducer(m, { type: 'ENROLLED', recordingConsent: { ...recordingConsent, worker: enrol(null, 'w') }, voices: { worker: null, employer: null }, at: 1 })
+    m = pactReducer(m, { type: 'FINISH', capture })
+    m = pactReducer(m, parsed({ ...completeDraft, worker_name: 'Guessed' }))
+    expect(m.state).toMatchObject({ status: 'CHECK', draft: { worker_name: null } })
+    expect(pactReducer(m, { type: 'PROCEED' })).toBe(m)
+    expect(pactReducer(m, { type: 'CANCEL' }).state.status).toBe('IDLE')
+  })
+
   it('requires a decision per disputed field; unrelated edits and resume do not clear it', () => {
     let m = toCheck({ ...completeDraft, worker_name: 'Sharma', employer_name: 'Ramesh' })
     if (m.state.status !== 'CHECK') throw new Error('wrong state')
@@ -198,7 +228,7 @@ describe('critical review', () => {
 
   it('does not silently accept invalid amounts, identical roles or a carried payment day', () => {
     for (const amount of [0, -1, NaN, Infinity, 0.1]) expect(readyToAgree({ ...completeDraft, rate_amount: amount }, false)).toBe(false)
-    const same = pactReducer(toCheck(completeDraft), { type: 'EDIT', edit: { field: 'worker_name', value: ' Sharma ' } })
+    const same = pactReducer(toCheck({ ...completeDraft, employer_name: 'Sharma' }, 'demo'), { type: 'EDIT', edit: { field: 'worker_name', value: ' Sharma ' } })
     expect(pactReducer(same, { type: 'PROCEED' })).toBe(same)
     const renewed = toCheck({ ...completeDraft, settlement_day: null }, 'mic', { contract: completeDraft } as SealedPact)
     expect(pactReducer(renewed, { type: 'PROCEED' })).toBe(renewed)

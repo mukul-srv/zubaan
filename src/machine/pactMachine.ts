@@ -183,7 +183,7 @@ export function unresolved(review: ReviewData): CriticalField[] {
     if (field === 'settlement_day' && review.settlementLater) return false
     if (field === 'rate_amount' && review.amountConflict) return true
     if (field === 'worker_name' || field === 'employer_name') {
-      if (sameName || (review.source === 'mic' && isFieldMissing(draft, field))) return true
+      if (sameName || (review.source === 'mic' && (isFieldMissing(draft, field) || draft[field] !== enrolledName(review, field)))) return true
     }
     return !!evidence?.[field]?.pending
   })
@@ -197,7 +197,7 @@ function reviewEvidence(outcome: ParseOutcome, base: SessionBase, draft: PactDra
   const evidence: CriticalEvidence = {}
   for (const field of CRITICAL_FIELDS) {
     const original = outcome.draft[field]
-    const enrolled = field === 'worker_name' ? base.recordingConsent?.worker.name : field === 'employer_name' ? base.recordingConsent?.employer.name : null
+    const enrolled = field === 'worker_name' || field === 'employer_name' ? enrolledName(base, field) : null
     const parsed = outcome.evidence?.[field]
     if (enrolled) {
       const differs = typeof original === 'string' && original.trim().toLowerCase() !== enrolled.trim().toLowerCase()
@@ -257,15 +257,16 @@ export function mergeRenewal(parsed: PactDraft, old: PactContract): PactDraft {
   }
 }
 
-/** Names spoken during the recording-consent step fill in the names the conversation did not mention. */
-function withEnrolledNames(draft: PactDraft, consent: RecordingConsent | null): PactDraft {
-  if (!consent) return draft
-  return {
-    ...draft,
-    // What each person said about themselves ("Mera naam Sharma hai") beats a name guessed from the conversation.
-    worker_name: consent.worker.name ?? draft.worker_name,
-    employer_name: consent.employer.name ?? draft.employer_name,
-  }
+const NAME_FIELDS = ['worker_name', 'employer_name'] as const
+
+function enrolledName(base: SessionBase, field: typeof NAME_FIELDS[number]): string | null {
+  const party = field === 'worker_name' ? 'worker' : 'employer'
+  return base.recordingConsent?.[party]?.name?.trim() || null
+}
+
+function withEnrolledNames(draft: PactDraft, base: SessionBase): PactDraft {
+  if (base.source !== 'mic') return draft
+  return { ...draft, worker_name: enrolledName(base, 'worker_name'), employer_name: enrolledName(base, 'employer_name') }
 }
 
 const MIC_NOTICES: Record<MicFailure, Notice> = {
@@ -351,8 +352,8 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       const notice: Notice | null = event.outcome.warning
         ? { tone: 'warning', titleKey: 'aiNotice', title: 'AI warning', body: event.outcome.warning }
         : machine.notice
-      let draft = withEnrolledNames(event.outcome.draft, base.recordingConsent)
-      if (base.renewOf) draft = mergeRenewal(draft, base.renewOf.contract)
+      const terms = base.renewOf ? mergeRenewal(event.outcome.draft, base.renewOf.contract) : event.outcome.draft
+      const draft = withEnrolledNames(terms, base)
       return {
         ...machine,
         notice,
@@ -373,6 +374,11 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
     }
     case 'EDIT': {
       if (state.status !== 'CHECK') return machine
+      const { field } = event.edit
+      if (state.source === 'mic' && (field === 'worker_name' || field === 'employer_name')) {
+        const name = enrolledName(state, field)
+        if (!name || event.edit.value !== name) return machine
+      }
       let value = event.edit.value
       if (event.edit.field === 'duration' && typeof value === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(value)) {
         const n = Number(value)
@@ -466,6 +472,13 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
         review.evidence = Object.fromEntries(CRITICAL_FIELDS.map((field) => [field, { source: 'legacy', pending: true }]))
         review.amountConflict = findAmountConflict(review.capture.transcript, 'hinglish')
       }
+      const bound = withEnrolledNames(review.draft, review)
+      for (const field of NAME_FIELDS) {
+        if (bound[field] !== review.draft[field]) {
+          review.evidence = { ...review.evidence, [field]: { source: 'enrolment', pending: true } }
+        }
+      }
+      review.draft = bound
       return { ...machine, state: reviewReady(review) ? event.state : { ...review, status: 'CHECK' } }
     }
     case 'CANCEL':
