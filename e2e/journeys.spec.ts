@@ -114,8 +114,11 @@ test('demo routes: moving between screens by address never leaves a "discard?" d
   await page.goto('/#/check')
   await expect(page.getByRole('heading', { level: 1, name: 'Shartein jaanchiye' })).toBeVisible()
   for (const [route, heading] of [
-    ['agree', 'Dono ki Haan'],
-    ['sealing', 'Samjhauta pakka ho raha hai…'],
+    ['ask', 'Zubaan se poochhein'],
+    // Restored samples without review evidence must return to Check before consent or sealing.
+    ['agree', 'Shartein jaanchiye'],
+    ['ask', 'Zubaan se poochhein'],
+    ['sealing', 'Shartein jaanchiye'],
     ['receipt', /Samjhauta #ZBN/],
     ['hisaab', 'Hisaab'],
     ['paper', /Kaam ka samjhauta aur hisaab/],
@@ -151,6 +154,12 @@ test('with an app lock, deleting everything also needs the right PIN', async ({ 
 test('a microphone failure while agreeing explains itself in the app language, not with an error code', async ({ page }) => {
   await seedSettings(page, { language: 'english' })
   await page.goto('/#/agree')
+  const proceed = page.getByRole('button', { name: 'All correct — continue' })
+  await expect(proceed).toBeDisabled()
+  for (const value of ['Ramesh', 'Sharma', '₹800', 'per day', 'Shanivar']) {
+    await page.getByRole('button', { name: new RegExp(`^✓ .*: ${value}$`) }).click()
+  }
+  await proceed.click()
   const banner = page.getByRole('alert').filter({ hasText: 'Voice matching unavailable' })
   await expect(banner).toBeVisible({ timeout: 20_000 })
   await expect(banner).toContainText(/Please try again\.|Allow the microphone|Chrome/)

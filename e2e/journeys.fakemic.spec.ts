@@ -46,7 +46,12 @@ test('english: a real agreement, then "Change or renew" makes a new one that rep
   await expect(page.getByText(/₹700.*→.*₹800/)).toBeVisible()
   // Terms not spoken again are carried over.
   await expect(page.locator('article')).toContainText('Saturday')
-  await page.getByRole('button', { name: 'All correct — continue' }).click()
+  const proceed = page.getByRole('button', { name: EN.allCorrect })
+  await expect(proceed).toBeDisabled()
+  await page.getByRole('button', { name: /^✓ .*: Saturday$/ }).click()
+  await expect(proceed).toBeDisabled()
+  await page.getByRole('button', { name: '✓ Pay: ₹800', exact: true }).click()
+  await proceed.click()
   await expect(page.getByRole('heading', { level: 1, name: /Agreement saved.*ZBN/ })).toBeVisible({ timeout: 30_000 })
   const second = /ZBN-\d{4}-\d{4}/.exec((await page.getByRole('heading', { level: 1 }).textContent()) ?? '')?.[0] ?? ''
   expect(second).not.toBe(first)
