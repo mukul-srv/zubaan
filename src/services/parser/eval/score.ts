@@ -1,4 +1,5 @@
 import type { PactDraft } from '../../../types/pact'
+import { safetyMetrics } from './metrics'
 import { parseHeuristic } from '../heuristic'
 import { schemaErrors } from '../../understanding/schema'
 import { CORPUS, type EvalItem, type EvalLanguage, type Expected } from './corpus'
@@ -30,6 +31,7 @@ interface FieldFailure {
 }
 
 export interface EvalReport {
+  safety: ReturnType<typeof safetyMetrics>
   items: number
   /** All fields of all items. */
   overall: Tally
@@ -93,8 +95,9 @@ export function scoreCorpus(corpus: readonly EvalItem[] = CORPUS): EvalReport {
   const failures: FieldFailure[] = []
   let schemaInvalid = 0
 
-  for (const item of corpus) {
-    const got = parseHeuristic(item.transcript, item.language)
+  const rows = corpus.map(item => ({ ...item, got: parseHeuristic(item.transcript, item.language) }))
+  for (const item of rows) {
+    const { got } = item
     let allRight = true
     const { raw_transcript: _t, ...fields } = got
     if (schemaErrors({ ...fields, summary: null, conditions: [], unclear_points: [] }).length > 0) schemaInvalid++
@@ -123,7 +126,7 @@ export function scoreCorpus(corpus: readonly EvalItem[] = CORPUS): EvalReport {
     }
   }
 
-  return { items: corpus.length, overall, fullyCorrect, perField, perLanguage, perkItems, wrongAmounts, failures, schemaInvalid }
+  return { safety: safetyMetrics(rows), items: corpus.length, overall, fullyCorrect, perField, perLanguage, perkItems, wrongAmounts, failures, schemaInvalid }
 }
 
 function pct(t: Tally): string {
@@ -160,10 +163,15 @@ export function toMarkdown(report: EvalReport, opts: { date?: string; withFailur
     `Perks one by one: precision ${truePositive}/${given}, recall ${truePositive}/${expected}.`,
     '',
     `**Wrong amounts** (parser gave a wage that is not the agreed one; a missing wage is not counted): ${report.wrongAmounts.length}` +
-      (report.wrongAmounts.length > 0
+      (opts.withFailures && report.wrongAmounts.length > 0
         ? ` (${report.wrongAmounts.map((w) => `${w.id}: expected ${w.expected}, got ${w.got}`).join('; ')})`
         : ''),
   )
+  lines.push('', '| Conversation measure | Count | Rate | Wilson 95% CI |', '| --- | --- | --- | --- |')
+  for (const [key, { count, total, fraction, ci95 }] of Object.entries(report.safety)) {
+    const percent = (n: number) => `${(100 * n).toFixed(1)}%`
+    lines.push(`| ${key} | ${count}/${total} | ${fraction === null ? '–' : percent(fraction)} | ${ci95?.map(percent).join('–') ?? '–'} |`)
+  }
   if (opts.withFailures) {
     lines.push('', `## Failures (${report.failures.length})`, '', '| id | field | expected | parser gave |', '| --- | --- | --- | --- |')
     for (const f of report.failures) lines.push(`| ${f.id} | ${f.field} | ${cell(f.expected)} | ${cell(f.got)} |`)
