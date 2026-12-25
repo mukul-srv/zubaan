@@ -497,17 +497,16 @@ export function pactReducer(machine: AppMachine, event: MachineEvent): AppMachin
 
 /** Recording ids a session owns, so a discarded session can delete its audio. */
 export function sessionRecordingIds(state: MachineState): string[] {
-  const ids: string[] = []
   const consent = sessionOf(state)?.recordingConsent
-  if (consent) ids.push(...[consent.worker.clipId, consent.employer.clipId].filter((v): v is string => !!v))
+  const ids: unknown[] = [consent?.worker?.clipId, consent?.employer?.clipId]
   if (state.status === 'PARSING' || reviewOf(state)) {
     const capture = (state as { capture: CaptureResult }).capture
-    if (capture.recordingId) ids.push(capture.recordingId)
+    ids.push(capture.recordingId)
   }
   if (state.status === 'AGREE' || state.status === 'SEALING') {
-    for (const record of [state.consent.worker, state.consent.employer]) if (record?.voice?.clipId) ids.push(record.voice.clipId)
+    for (const record of [state.consent.worker, state.consent.employer]) ids.push(record?.voice?.clipId)
   }
-  return ids
+  return ids.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
 }
 
 /** On resume only release clips dropped by RESTORE; sealed pacts may still own the same ids. */
