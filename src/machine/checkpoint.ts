@@ -26,7 +26,13 @@ export function restoreCheckpoint(raw: unknown, now = Date.now()): MachineState 
   const status = s.status as Status
   if (!SAVED.includes(status) || s.source !== 'mic' || !isObj(s.voices)) return null
   if (s.renewOf !== null && !isObj(s.renewOf)) return null
-  if (s.recordingConsent !== null && !isObj(s.recordingConsent)) return null
+  if (s.recordingConsent !== null) {
+    if (!isObj(s.recordingConsent)) return null
+    for (const party of ['worker', 'employer']) {
+      const entry = s.recordingConsent[party]
+      if (entry != null && (!isObj(entry) || (entry.name != null && typeof entry.name !== 'string'))) return null
+    }
+  }
   if (status === 'PARSING' || REVIEW.includes(status)) {
     if (!isObj(s.capture) || typeof s.capture.transcript !== 'string') return null
   }
