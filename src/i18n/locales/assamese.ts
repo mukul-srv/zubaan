@@ -81,6 +81,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   change: 'সলনি কৰক',
   settlementLater: 'টকা কেতিয়া — পিছত ঠিক কৰা হ’ব',
   settlementLaterValue: 'পিছত ঠিক হ’ব',
+  restartNames: 'নাম ভুল হৈছে, বাদ পৰিছে নে দুয়োৰে নাম একে হৈছে? আকৌ আৰম্ভ কৰি দুয়োজনে নিজৰ নিজৰ সম্পূৰ্ণ নাম কওক।',
   noNameWarning: 'কাৰো নাম কোৱা হোৱা নাই। নাম থাকিলে প্ৰমাণ টান হয়।',
   allCorrect: 'সকলো ঠিক — আগবাঢ়ক',
   whyLocked: 'প্ৰথমে এইবোৰ ভৰাওক: {f}',
