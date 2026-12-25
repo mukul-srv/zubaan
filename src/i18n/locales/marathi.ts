@@ -81,6 +81,7 @@ export const ui: Partial<Record<UiKey, string>> = {
   change: 'बदला',
   settlementLater: 'पैसे कधी — नंतर ठरवू',
   settlementLaterValue: 'नंतर ठरेल',
+  restartNames: 'नाव चुकलंय, राहून गेलंय की दोघांचं नाव सारखंच आहे? पुन्हा सुरुवात करून दोघांनी आपापलं पूर्ण नाव सांगा.',
   noNameWarning: 'कोणाचं नाव सांगितलं नाही. नाव असलं तर पुरावा पक्का होतो.',
   allCorrect: 'सगळं बरोबर — पुढे',
   whyLocked: 'आधी हे भरा: {f}',
