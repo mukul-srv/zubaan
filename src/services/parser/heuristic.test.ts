@@ -17,6 +17,27 @@ describe('ambiguousTerms', () => {
   })
 })
 
+describe('speaker and payment context', () => {
+  it('prioritizes the second speaker’s hiring statement over a nearby trade', () => {
+    expect(parseHeuristic('I’m Tara. I’m Neha, I will hire a painter.', 'english')).toMatchObject({ worker_name: 'Tara', employer_name: 'Neha' })
+  })
+
+  it('does not assign a full name and its short form to opposite parties', () => {
+    expect(parseHeuristic('I am Ravi Kumar, a plumber.', 'english')).toMatchObject({ worker_name: 'Ravi Kumar', employer_name: null })
+  })
+
+  it('recognizes lowercase speaker introductions', () => {
+    expect(parseHeuristic('this is nisha, I need a plumber.', 'english').employer_name).toBe('Nisha')
+  })
+
+  it('distinguishes a start day from payday without suppressing review', () => {
+    const text = 'Work starts Monday. Payment on Friday.'
+    expect(parseHeuristic(text, 'english').settlement_day).toBe('Friday')
+    expect(ambiguousTerms(text).settlement_day).toBe(true)
+    expect(parseHeuristic('Work starts Monday.', 'english').settlement_day).toBeNull()
+  })
+})
+
 describe('hindi utilities', () => {
   it('transliterates Devanagari with schwa deletion', () => {
     expect(transliterate('दिन')).toBe('din')

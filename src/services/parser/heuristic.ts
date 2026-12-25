@@ -224,7 +224,18 @@ function extractSettlement(ctx: Context): string | null {
   const everyWord: Localized = { hinglish: 'Har', hindi: 'हर', english: 'Every', marathi: 'दर', urdu: 'ہر', punjabi: 'ਹਰ', gujarati: 'દર' }
   const days = weekdayAt(text).filter((d) => !isLeaveContext(text, d.index, d.end))
 
-  const withCue = days.find((d) => SETTLEMENT_CUE.test(text.slice(Math.max(0, d.index - 40), d.end + 40)))
+  // Keep a work start out of the payment slot, even if the next sentence mentions pay.
+  const candidates = days.filter(({ index, end }) => {
+    const before = text.slice(0, index)
+    const after = text.slice(end)
+    return !/\b(?:(?:vork|job|shift) (?:starts?|begins?)|join(?:ing)?)(?: on| from)?\s*$/.test(before)
+      && !/^\s+se\s+(?:kam|shuru|suru|start|join)\b/.test(after)
+  })
+  const withCue = candidates.find(({ index, end }) => {
+    const before = text.slice(Math.max(0, index - 40), index).split('.').pop() ?? ''
+    const after = text.slice(end, end + 40).split('.')[0]
+    return SETTLEMENT_CUE.test(before) || SETTLEMENT_CUE.test(after)
+  })
   const pickDay = (d: { label: string; index: number }) => {
     const label = localizedWeekday(d.label, language)
     return EVERY_CUE.test(text.slice(Math.max(0, d.index - 12), d.index)) ? `${localize(everyWord, language)} ${label}` : label
@@ -241,7 +252,7 @@ function extractSettlement(ctx: Context): string | null {
     if (entry.pattern.test(text)) return localize(entry.label, language)
   }
 
-  if (days.length > 0) return pickDay(days[days.length - 1])
+  if (candidates.length > 0) return pickDay(candidates[candidates.length - 1])
   return null
 }
 
@@ -293,6 +304,7 @@ interface NameHit {
   index: number
   end: number
   role: Role | null
+  inferred?: boolean
 }
 
 const DEVA_WORD = '[\\u0900-\\u0963\\u0966-\\u097F]+'
@@ -305,6 +317,7 @@ const INTRO_PATTERNS: readonly RegExp[] = [
   /\b(?:naam|nam)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)\s+(?:hai|he)\b/gi,
   /\b(?:naam hai|nam hai|naam he)\s+((?:mr|mrs|ms|shri|smt)\.?\s+)?([A-Za-z]+)\b/gi,
   /\b(?:mujhe|mujhko|hume)\s+(?:sab\s+|sabhi\s+|log\s+)?()([A-Za-z]+)\s+(?:bolte|kehte|kahte|bulate)\b/gi,
+  /\b(?:this is|myself)\s+((?:mr|mrs|ms)\.?\s+)?([a-z]{3,})(?=\s*[,!.?]\s*(?:i|we)\b)/gi,
   /\b(?:this is|i am|i'm|myself)\s+((?:Mr|Mrs|Ms)\.?\s+)?([A-Z][a-z]{2,})\b/g,
   /\b(?:[Mm]ain|[Mm]ai|I am|I'm|I’m)\s+((?:Mr|Mrs|Ms|Shri|Smt)\.?\s+)?([A-Z][A-Za-z']+)(?:\s+([A-Z][a-z]+))?(?!\s+(?:se|mein|me|ka|ki|ke|ko|from|in|at|here|the)\b)/g,
   /\b()([A-Z][a-z]+)\s+here\b/g,
@@ -375,6 +388,8 @@ const EMPLOYER_NEED = /\b(chahiy\w*|chahie|\w+van[ae]|\w+vani|\w+vane|kar(a)?n[a
 function clauseRole(original: string, start: number, end: number): Role | null {
   const verdict = (clause: string): Role | null => {
     const text = normalizeForParsing(clause)
+    // The person hiring or paying can mention a trade without practising it.
+    if (/\b(?:i|ve) (?:vil |l )?(?:pay|hire)\b|\b(?:karvaunga|karvaungi|rakhna hai)\b/.test(text)) return 'employer'
     const worker = (TRADES.some((t) => new RegExp(t.pattern.source).test(text)) ? 1 : 0) + (WORKER_VERB.test(text) ? 1 : 0)
     const employer = EMPLOYER_NEED.test(text) ? 2 : 0
     return worker > employer ? 'worker' : employer > worker ? 'employer' : null
@@ -403,14 +418,15 @@ function cleanName(honorific: string | undefined, first: string, second: string 
 }
 
 function extractNames(original: string): { worker: string | null; employer: string | null } {
-  const text = original.normalize('NFC')
+  const text = original.normalize('NFC').replace(/’/g, "'")
   const hits: NameHit[] = []
   for (const pattern of INTRO_PATTERNS) {
     for (const m of text.matchAll(new RegExp(pattern.source, pattern.flags))) {
       const name = cleanName(m[1], m[2], m[3])
       if (!name) continue
       const end = m.index + m[0].length
-      hits.push({ name, index: m.index, end, role: clauseRole(text, m.index, end) ?? inferRole(text, m.index, end) })
+      const local = clauseRole(text, m.index, end)
+      hits.push({ name, index: m.index, end, role: local ?? inferRole(text, m.index, end), inferred: !local })
     }
   }
   for (const { pattern, role } of ROLE_PATTERNS) {
@@ -419,8 +435,15 @@ function extractNames(original: string): { worker: string | null; employer: stri
       if (name) hits.push({ name, index: m.index, end: m.index + m[0].length, role })
     }
   }
-  hits.sort((a, b) => a.index - b.index)
+  // Overlapping introduction patterns can recognize both a full name and its
+  // first name. They describe one speaker, not the two sides of the agreement.
+  hits.sort((a, b) => a.index - b.index || b.end - a.end)
+  for (let i = hits.length - 1; i > 0; i--) {
+    if (hits[i].index < hits[i - 1].end) hits.splice(i, 1)
+  }
 
+  // Give a speaker's own clause priority over cues borrowed from the other speaker.
+  hits.sort((a, b) => Number(!!a.inferred) - Number(!!b.inferred))
   const result: Record<Role, string | null> = { worker: null, employer: null }
   const assigned = new Set<string>()
   for (const hit of hits) {
