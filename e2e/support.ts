@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
+export async function confirmPaymentTerms(page: Page) {
+  const prompts = page.getByRole('button', { name: /^✓ .+: .+/ })
+  await expect(prompts).toHaveCount(3, { timeout: 20_000 })
+  for (let remaining = 3; remaining > 0; remaining--) {
+    await prompts.first().click()
+    await expect(prompts).toHaveCount(remaining - 1)
+  }
+}
+
 /** Skip the first-run welcome and silence spoken prompts so tests run quickly and deterministically. */
 export async function seedSettings(page: Page, overrides: Record<string, unknown> = {}) {
   await page.addInitScript((extra: Record<string, unknown>) => {

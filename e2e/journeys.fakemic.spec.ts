@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { installSpeechSessions, installVoices, seedSettings } from './support'
+import { confirmPaymentTerms, installSpeechSessions, installVoices, seedSettings } from './support'
 
 test.use({ viewport: { width: 390, height: 844 } })
 
@@ -8,6 +8,7 @@ async function enrolTalkAndAgree(page: Page, l: { start: string; next: string; d
   await page.getByRole('button', { name: l.next }).click({ timeout: 20_000 })
   await expect(page.getByText(lastWords).first()).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: l.done, exact: true }).click()
+  await confirmPaymentTerms(page)
   await page.getByRole('button', { name: l.allCorrect }).click({ timeout: 20_000 })
   await expect(page.getByRole('heading', { level: 1, name: l.saved })).toBeVisible({ timeout: 30_000 })
   return /ZBN-\d{4}-\d{4}/.exec((await page.getByRole('heading', { level: 1 }).textContent()) ?? '')?.[0] ?? ''
@@ -51,6 +52,8 @@ test('english: a real agreement, then "Change or renew" makes a new one that rep
   await page.getByRole('button', { name: /^✓ .*: Saturday$/ }).click()
   await expect(proceed).toBeDisabled()
   await page.getByRole('button', { name: '✓ Pay: ₹800', exact: true }).click()
+  await expect(proceed).toBeDisabled()
+  await page.getByRole('button', { name: /^✓ .*: per day$/i }).click()
   await proceed.click()
   await expect(page.getByRole('heading', { level: 1, name: /Agreement saved.*ZBN/ })).toBeVisible({ timeout: 30_000 })
   const second = /ZBN-\d{4}-\d{4}/.exec((await page.getByRole('heading', { level: 1 }).textContent()) ?? '')?.[0] ?? ''

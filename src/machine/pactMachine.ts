@@ -180,10 +180,14 @@ export function unresolved(review: ReviewData): CriticalField[] {
   const { draft, evidence } = review
   const sameName = draft.worker_name?.trim().toLowerCase() === draft.employer_name?.trim().toLowerCase() && !!draft.worker_name
   return CRITICAL_FIELDS.filter((field) => {
-    if (field === 'settlement_day' && review.settlementLater) return false
+    if (field === 'settlement_day' && review.settlementLater && draft.settlement_day === null) return false
     if (field === 'rate_amount' && review.amountConflict) return true
     if (field === 'worker_name' || field === 'employer_name') {
       if (sameName || (review.source === 'mic' && (isFieldMissing(draft, field) || draft[field] !== enrolledName(review, field)))) return true
+    } else if (review.source === 'mic') {
+      // Even a confident extraction (including older saved reviews) is not a decision.
+      const source = evidence?.[field]?.source
+      if (source !== 'manual' && !(field === 'rate_amount' && source === 'choice')) return true
     }
     return !!evidence?.[field]?.pending
   })
