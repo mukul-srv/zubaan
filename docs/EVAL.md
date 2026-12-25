@@ -26,7 +26,21 @@ Every parser output must also match the interpretation JSON Schema (`INTERPRETAT
 Read this honestly: the 99.1% is on conversations the fixes were written from. On conversations nobody tuned to the
 rule parser scores 73–80%, and the fixes (name roles from the surrounding clause, completion / daily settlement
 phrases, experience vs job length, "X se kam nahin" limits, materials) did not lift that. Rules do not generalise to
-noisy speech-to-text; the model engines are the route to higher unseen accuracy.
+noisy text in these samples. Whether a model improves on rules remains unmeasured.
+
+## Safety and release decisions
+
+`npm run eval:compare -- --set holdout` reports aggregate results without sending data to cloud services. Use `--set corpus` for development or `--set challenge` for the synthetic stress test. To replay existing responses, append a local JSON path with `{engine, inputSha256, responses}`. Use the printed input fingerprint and one raw response string or null per input in order. Do not check private responses into Git. An unavailable engine has no accuracy score.
+
+The initial 40-case holdout contained 17 drafts with an asserted wrong wage component or named party. Both wage components were present in 34 cases and correct in 26 of those. Both role fields matched in 16 of 37 cases with at least one named party. Missing values lower coverage or recall. These measures concern drafts, not sealed records; the critical count does not cover wrong payment dates or omitted terms.
+
+The additional challenge contains 18 fictional negotiation scenarios in three languages with ten cast/price variations each. Its initial score was 3,387/4,320 fields, 72/540 exact drafts and 109/540 drafts with a critical error. Variations share wording; they are not 540 independent observations. CI guards these baselines against regressions. Passing is not a release certification.
+
+Proposed release targets: 95% fields, 85% exact drafts, 99% precision on populated wage pairs, 98% role accuracy, 99% clarification of ambiguous critical terms and zero observed critical errors after confirmation. Check coverage alongside precision. Test clarification and final consent on real phones against separately recorded participant intent, not parser output. The current evidence does not establish these targets.
+
+## Voice consistency, not identity
+
+Synthetic speech tests are regression checks only. Use fictional agreements and informed consent. Calibrate on at least 20 pairs, then freeze thresholds and use at least 50 different pairs for validation. Run `node scripts/voice-calibration.mjs --validate held-out.csv` on separate, non-overlapping exports; the command does not fit thresholds or verify participant independence. Report false accepts, false rejects, blocked enrolments and failed attempts by device and noise condition. No human validation results are available yet.
 
 ## Schema-constrained output
 
