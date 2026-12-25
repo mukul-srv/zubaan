@@ -509,3 +509,13 @@ export function sessionRecordingIds(state: MachineState): string[] {
   }
   return ids
 }
+
+/** On resume only release clips dropped by RESTORE; sealed pacts may still own the same ids. */
+export function releasableRecordingIds(state: MachineState, sealedIds: string[], resume: boolean): string[] {
+  const keep = new Set(sealedIds)
+  if (resume) {
+    const restored = pactReducer(initialMachine, { type: 'RESTORE', state }).state
+    for (const id of sessionRecordingIds(restored)) keep.add(id)
+  }
+  return sessionRecordingIds(state).filter((id) => !keep.has(id))
+}

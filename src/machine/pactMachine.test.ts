@@ -10,6 +10,7 @@ import {
   pactReducer,
   readyToAgree,
   unresolved,
+  releasableRecordingIds,
   sessionRecordingIds,
   type AppMachine,
   type FieldEdit,
@@ -191,6 +192,20 @@ describe('critical review', () => {
     expect(pactReducer(m, { type: 'EDIT', edit: { field: 'worker_name', value: 'Other' } })).toBe(m)
     expect(pactReducer(m, { type: 'EDIT', edit: { field: 'employer_name', value: 'Third' } })).toBe(m)
     expect(pactReducer(m, { type: 'PROCEED' })).toBe(m)
+  })
+
+  it('releases only invalidated, unsealed voice clips on resume', () => {
+    const agree = pactReducer(toAgree(), { type: 'CONSENT', party: 'worker', record: voice('c-w'), at: 6 })
+    const sealing = pactReducer(agree, { type: 'CONSENT', party: 'employer', record: voice('c-e'), at: 7 })
+    for (const { state } of [agree, sealing]) {
+      if (state.status !== 'AGREE' && state.status !== 'SEALING') throw new Error('wrong state')
+      expect(releasableRecordingIds(state, [], true)).toEqual([])
+      const stale = { ...state, draft: { ...state.draft, worker_name: 'Other' } }
+      expect(releasableRecordingIds(stale, [], true)).toEqual(state.status === 'AGREE' ? ['c-w'] : ['c-w', 'c-e'])
+      expect(releasableRecordingIds(stale, ['c-e'], true)).toEqual(['c-w'])
+      const restored = pactReducer(initialMachine, { type: 'RESTORE', state: stale }).state
+      expect(releasableRecordingIds(restored, ['rec-1'], false).sort()).toEqual(['clip-e', 'clip-w'])
+    }
   })
 
   it('rebinds a renamed restored agreement and drops stale consent until confirmed again', () => {

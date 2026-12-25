@@ -21,7 +21,7 @@ import {
   initialMachine,
   pactReducer,
   SEAL_UNDO_MS,
-  sessionRecordingIds,
+  releasableRecordingIds,
   type FieldEdit,
   type MachineState,
   type MicFailure,
@@ -108,6 +108,12 @@ function pactRecordingIds(pact: SealedPact, chain: LedgerEntry[] = []): string[]
     pact.recordingConsent?.worker.clipId,
     pact.recordingConsent?.employer.clipId,
   ].filter((id): id is string => !!id)
+}
+
+function releaseSessionAudio(state: MachineState, action: 'resume' | 'discard') {
+  const chains = loadLedger()
+  const sealedIds = loadPacts().flatMap((pact) => pactRecordingIds(pact, chains[pact.id]))
+  for (const id of releasableRecordingIds(state, sealedIds, action === 'resume')) void deleteRecording(id)
 }
 
 export default function App() {
@@ -304,7 +310,7 @@ export default function App() {
   }, [])
 
   const discardSession = useCallback(() => {
-    for (const id of sessionRecordingIds(machineRef.current.state)) void deleteRecording(id)
+    releaseSessionAudio(machineRef.current.state, 'discard')
     clearDraft()
     setBackConfirm(false)
     dispatch({ type: 'CANCEL' })
@@ -597,6 +603,7 @@ export default function App() {
               // Re-validated now so a sealing window starts fresh from this moment, not from when the app opened.
               const restored = savedDraft ? restoreCheckpoint(serializeCheckpoint(savedDraft.state)) : null
               if (restored) {
+                releaseSessionAudio(restored, 'resume')
                 dispatch({ type: 'RESTORE', state: restored })
                 recordTrace({ step: 'resume', detail: restored.status })
                 if (restored.status === 'LISTENING' || restored.status === 'ENROLL') {
@@ -606,7 +613,7 @@ export default function App() {
               setSavedDraft(null)
             }}
             onDiscardResume={() => {
-              if (savedDraft) for (const id of sessionRecordingIds(savedDraft.state)) void deleteRecording(id)
+              if (savedDraft) releaseSessionAudio(savedDraft.state, 'discard')
               clearDraft()
               setSavedDraft(null)
             }}
@@ -621,7 +628,7 @@ export default function App() {
             onEnrolled={(recordingConsent, voices) => dispatch({ type: 'ENROLLED', recordingConsent, voices, at: Date.now() })}
             onCancel={discardSession}
             onMicFailure={(kind) => {
-              for (const id of sessionRecordingIds(machineRef.current.state)) void deleteRecording(id)
+              releaseSessionAudio(machineRef.current.state, 'discard')
               handleMicFailure(kind)
             }}
           />
