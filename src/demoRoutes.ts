@@ -51,6 +51,13 @@ function sampleReview(): ReviewData {
       conditions: ['Pehle 900 maanga, 800 roz par tay hua'],
       unclear: [],
     },
+    evidence: {
+      worker_name: { source: 'enrolment', pending: false },
+      employer_name: { source: 'enrolment', pending: false },
+      rate_amount: { source: 'manual', pending: false },
+      rate_unit: { source: 'manual', pending: false },
+      settlement_day: { source: 'manual', pending: false },
+    },
     settlementLater: false,
     amountConflict: null,
     history: [],
