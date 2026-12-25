@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
-import { missingMandatory, settlementDecided } from '../../../machine/pactMachine'
+import { initialMachine, missingMandatory, pactReducer, settlementDecided, unresolved } from '../../../machine/pactMachine'
 import { criticalEvidence } from '../../understanding'
-import { findAmountConflict, parseHeuristic } from '../heuristic'
+import { parseHeuristic } from '../heuristic'
+import { EMPTY_INSIGHTS } from '../validate'
 import { CHALLENGE } from './challenge'
 import type { EvalItem } from './corpus'
 import { HOLDOUT } from './corpus.holdout'
@@ -17,34 +18,43 @@ function measure(rows: readonly EvalItem[]) {
   const counts = { drafts: rows.length, wrongWages: 0, missedWages: 0, wrongSettlements: 0, missedSettlements: 0 }
   for (const { transcript, language, expected } of rows) {
     const draft = parseHeuristic(transcript, language)
-    const evidence = criticalEvidence(draft)
-    const missing = missingMandatory(draft)
-    // The machine detects competing amounts in Hinglish regardless of display language.
-    const conflict = findAmountConflict(transcript, 'hinglish')
+    const { state } = pactReducer({
+      ...initialMachine,
+      state: {
+        status: 'PARSING', source: 'mic', presetId: null, renewOf: null, recordingConsent: null,
+        voices: { worker: null, employer: null },
+        capture: { source: 'mic', transcript, recordingId: null, peaks: [], durationMs: 0 },
+      },
+    }, {
+      type: 'PARSED',
+      outcome: { draft, evidence: criticalEvidence(draft), engine: 'heuristic', tier: 'basic', insights: EMPTY_INSIGHTS, warning: null },
+    })
+    if (state.status !== 'CHECK') throw new Error('Expected offline review')
+    const pending = unresolved(state)
+    const missing = missingMandatory(state.draft)
     const amountWrong = draft.rate_amount !== null && draft.rate_amount !== expected.rate_amount
     const unitWrong = draft.rate_unit !== null && draft.rate_unit !== expected.rate_unit
-    const amountPrompt = evidence.rate_amount?.pending || conflict || missing.includes('rate_amount')
-    const unitPrompt = evidence.rate_unit?.pending || missing.includes('rate_unit')
+    const amountPrompt = pending.includes('rate_amount') || missing.includes('rate_amount')
+    const unitPrompt = pending.includes('rate_unit') || missing.includes('rate_unit')
     // Count each wage once; both wrong components need their own prompt.
     if (amountWrong || unitWrong) counts.wrongWages++
     if ((amountWrong && !amountPrompt) || (unitWrong && !unitPrompt)) counts.missedWages++
     if (draft.settlement_day !== null && settlement(draft.settlement_day) !== settlement(expected.settlement_day)) {
       counts.wrongSettlements++
-      if (!evidence.settlement_day?.pending && settlementDecided(draft, false)) counts.missedSettlements++
+      if (!pending.includes('settlement_day') && settlementDecided(state.draft, state.settlementLater)) counts.missedSettlements++
     }
   }
   return counts
 }
 
-// Frozen aggregate ceilings, not safety targets. Keep coverage gates separate.
-for (const [name, rows, wages, settlements] of [
-  ['holdout', HOLDOUT, 0, 4],
-  ['challenge', CHALLENGE, 12, 0],
+for (const [name, rows] of [
+  ['holdout', HOLDOUT],
+  ['challenge', CHALLENGE],
 ] as const) {
   it(`limits wrong offline assertions without field-specific prompts: ${name}`, () => {
     const counts = measure(rows)
     console.info(name, counts)
-    expect(counts.missedWages).toBeLessThanOrEqual(wages)
-    expect(counts.missedSettlements).toBeLessThanOrEqual(settlements)
+    expect(counts.missedWages).toBe(0)
+    expect(counts.missedSettlements).toBe(0)
   })
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectNoA11yViolations, installSpeechSessions, installVoices, seedSettings } from './support'
+import { confirmPaymentTerms, expectNoA11yViolations, installSpeechSessions, installVoices, seedSettings } from './support'
 
 const ENROL_WORKER = ['Main Raju, haan theek hai.']
 const ENROL_EMPLOYER = ['Main Verma, haan koi dikkat nahi.']
@@ -35,6 +35,7 @@ test('real agreement: voice enrolment, check, each party says yes in their own v
 
   const card = page.locator('article')
   for (const text of ['Safai (Cleaning)', '₹1,200', 'poore kaam ka', '2 din', 'Kaam khatam hone par', 'Raju', 'Verma']) await expect(card).toContainText(text)
+  await confirmPaymentTerms(page)
   await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Dono ki Haan' })).toBeVisible()
@@ -124,6 +125,7 @@ test("the employer cannot say the worker's yes: a different voice is refused", a
   await installSpeechSessions(page, [ENROL_WORKER, ENROL_EMPLOYER, CONVERSATION, YES])
   await installVoices(page, ['W', 'E', 'E'])
   await enrolAndTalk(page)
+  await confirmPaymentTerms(page)
   await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
   await expect(page.getByRole('alert')).toContainText('Yeh awaaz Karigar ki nahi lagti', { timeout: 15_000 })
   await expect(page.getByText('0 / 2 ne Haan kaha')).toBeVisible()
@@ -217,6 +219,7 @@ test('"Next agreement" on the done screen starts the next recording', async ({ p
   await installSpeechSessions(page, [ENROL_WORKER, ENROL_EMPLOYER, CONVERSATION, YES, YES])
   await installVoices(page, ['W', 'E', 'W', 'E'])
   await enrolAndTalk(page)
+  await confirmPaymentTerms(page)
   await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
   await expect(page.getByRole('heading', { level: 1, name: /Samjhauta pakka.*ZBN/ })).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Agla samjhauta' }).click()
@@ -242,6 +245,7 @@ test('two different agreed amounts must be resolved before anyone can agree', as
   await expect(conflict).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Sab sahi hai — aage' })).toBeDisabled()
   await page.getByRole('button', { name: /^✓ .*: poore kaam ka$/ }).click()
+  await page.getByRole('button', { name: /^✓ .*: Kaam khatam hone par$/ }).click()
   await expect(page.locator('article')).toContainText('₹1,200')
   await expect(page.getByRole('button', { name: 'Sab sahi hai — aage' })).toBeEnabled()
 })
@@ -303,6 +307,7 @@ test('a misheard yes in the right voice can be confirmed with a button; the wron
   await installSpeechSessions(page, [ENROL_WORKER, ENROL_EMPLOYER, CONVERSATION, ['aan main sahmat hoon'], ['aan main sahmat hoon']])
   await installVoices(page, ['W', 'E', 'W', 'W'])
   await enrolAndTalk(page)
+  await confirmPaymentTerms(page)
   await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
   const confirm = page.getByRole('alert').filter({ hasText: 'Kya aapne Haan kaha?' })
   await expect(confirm).toContainText('aan main sahmat hoon', { timeout: 15_000 })
@@ -327,6 +332,7 @@ test('each person enrols and agrees in their own language', async ({ page }) => 
   await page.getByRole('button', { name: 'Ab baat shuru karein' }).click({ timeout: 15_000 })
   await expect(page.getByText(/Kaam khatam hone ke baad paisa/).first()).toBeVisible({ timeout: 10_000 })
   await page.getByRole('button', { name: 'Ho gaya' }).click()
+  await confirmPaymentTerms(page)
   await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click({ timeout: 20_000 })
   // The worker's turn is shown in Tamil even though the app is in Hinglish.
   const turn = page.locator('section[lang="ta-IN"]')

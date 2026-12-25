@@ -28,7 +28,13 @@ const ENROLLED: MachineEvent = {
 }
 const start: MachineEvent = { type: 'START', source: 'mic', presetId: null, at: 1 }
 const toCheck: MachineEvent[] = [start, ENROLLED, { type: 'FINISH', capture }, { type: 'PARSED', outcome }]
-const toAgree: MachineEvent[] = [...toCheck, { type: 'PROCEED' }]
+const toAgree: MachineEvent[] = [
+  ...toCheck,
+  { type: 'EDIT', edit: { field: 'rate_amount', value: 800 } },
+  { type: 'EDIT', edit: { field: 'rate_unit', value: 'per_day' } },
+  { type: 'EDIT', edit: { field: 'settlement_day', value: 'Shanivar' } },
+  { type: 'PROCEED' },
+]
 const steps: Record<string, MachineEvent[]> = {
   ENROLL: [start],
   LISTENING: [start, ENROLLED],
