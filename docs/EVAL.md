@@ -36,6 +36,10 @@ The initial 40-case holdout contained 17 drafts with an asserted wrong wage comp
 
 The additional challenge contains 18 fictional negotiation scenarios in three languages with ten cast/price variations each. Its initial score was 3,387/4,320 fields, 72/540 exact drafts and 109/540 drafts with a critical error. Variations share wording; they are not 540 independent observations. CI guards these baselines against regressions. Passing is not a release certification.
 
+After the speaker and payment-day changes, the holdout stayed at 234/320 fields, 4/40 exact drafts and 17/40 critical errors. The challenge reached 3,397/4,320 fields, 72/540 exact drafts and 99/540 critical errors.
+
+Real microphone agreements now require a decision on amount, rate unit and payment timing, including on renewal or recovery. The review regression test found no missing field prompts for the 8 wrong wages and 4 wrong settlement assertions on the holdout or the 62 wrong wages on the challenge. This measures whether the software asks, not whether people notice or correct mistakes. Payment timing can still be explicitly deferred.
+
 Proposed release targets: 95% fields, 85% exact drafts, 99% precision on populated wage pairs, 98% role accuracy, 99% clarification of ambiguous critical terms and zero observed critical errors after confirmation. Check coverage alongside precision. Test clarification and final consent on real phones against separately recorded participant intent, not parser output. The current evidence does not establish these targets.
 
 ## Voice consistency, not identity
