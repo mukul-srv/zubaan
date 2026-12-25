@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { findPreset } from '../../data/presets'
 import { findNumbers, normalizeForParsing, transliterate } from '../../lib/hindi'
-import { parseHeuristic } from './heuristic'
+import { ambiguousTerms, parseHeuristic } from './heuristic'
+
+describe('ambiguousTerms', () => {
+  it.each(['₹800 per day not final', '800 roz final nahi', '८०० रुपये पक्का नहीं है', 'not yet confirmed ₹800 per day'])('requires wage confirmation: %s', (text) => {
+    expect(ambiguousTerms(text).rate_amount).toBe(true)
+  })
+
+  it.each(['1st of every month or 5th of every month', '1st or 5th of every month', '1 tareekh ya 5 tareekh', 'हर महीने की १ या ५ तारीख'])('requires settlement review: %s', (text) => {
+    expect(ambiguousTerms(text).settlement_day).toBe(true)
+  })
+
+  it('does not flag a repeated date or an unrelated negation in another sentence', () => {
+    expect(ambiguousTerms('₹800 per day final. No tea. Pay 1 tareekh, 1 tareekh.')).toMatchObject({ rate_amount: false, settlement_day: false })
+  })
+})
 
 describe('hindi utilities', () => {
   it('transliterates Devanagari with schwa deletion', () => {

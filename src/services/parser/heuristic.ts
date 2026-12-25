@@ -505,6 +505,25 @@ export function findAmountConflict(transcript: string, language: Language): Amou
   }))
 }
 
+function hasNegatedAgreement(ctx: Context, token: NumberToken): boolean {
+  const previous = ctx.numbers.filter((n) => n.end < token.start).at(-1)
+  const next = ctx.numbers.find((n) => n.start > token.end)
+  const head = ctx.text.slice(previous?.end ?? 0, token.start).split(' . ').at(-1) ?? ''
+  const tail = ctx.text.slice(token.end, next?.start).split(' . ')[0]
+  return /\b(not|never|no|nahi|nahin|nai|nhi|mat|isn t|isnt)\b/.test(`${head} ${tail}`)
+}
+
+function monthlyDateCount(text: string): number {
+  const dates = new Set<number>()
+  for (const match of text.matchAll(new RegExp(MONTH_DATE, 'g'))) {
+    dates.add(Number(match[1]))
+    // Alternatives can share a date marker: “1st or 5th of every month”, “1 ya 5 tarikh”.
+    const alternative = /\b(\d{1,2})(?:st|nd|rd|th)? (?:or|ya|aur|and) $/.exec(text.slice(0, match.index))
+    if (alternative) dates.add(Number(alternative[1]))
+  }
+  return dates.size
+}
+
 export function ambiguousTerms(transcript: string) {
   const text = normalizeForParsing(transcript)
   const ctx: Context = { text, numbers: findNumbers(text), language: 'hinglish' }
@@ -513,9 +532,9 @@ export function ambiguousTerms(transcript: string) {
   const days = weekdayAt(text).filter((d) => !isLeaveContext(text, d.index, d.end))
   const schedules = SETTLEMENT_PATTERNS.filter((entry) => entry.pattern.test(text)).length
   return {
-    rate_amount: !!token && (!saidAsAgreed(ctx, token) || isCountOrDate(ctx, token) || !Number.isSafeInteger(token.value)),
+    rate_amount: !!token && (!saidAsAgreed(ctx, token) || hasNegatedAgreement(ctx, token) || isCountOrDate(ctx, token) || !Number.isSafeInteger(token.value)),
     rate_unit: units.size > 1 || (!!token && !unitNear(ctx, token)),
-    settlement_day: new Set(days.map((d) => d.label)).size + schedules + Number(MONTH_DATE.test(text)) > 1 || (days.length > 0 && !SETTLEMENT_CUE.test(text)),
+    settlement_day: new Set(days.map((d) => d.label)).size + schedules + monthlyDateCount(text) > 1 || (days.length > 0 && !SETTLEMENT_CUE.test(text)),
   }
 }
 
