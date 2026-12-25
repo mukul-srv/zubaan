@@ -59,7 +59,6 @@ test('on-device AI understands the deal, shows conditions and points to confirm'
   await expect(page.getByText('Kaam subah kitne baje shuru hoga, yeh tay nahi hua').first()).toBeVisible()
   // "2000" was never spoken, so that point is discarded by the grounding check.
   await expect(page.getByText('Diwali bonus 2000 milega')).toHaveCount(0)
-  await expect(page.getByText(/Pehle yeh pakka kar lein: Kaam subah kitne baje shuru hoga/)).toBeVisible()
   await expect(page.getByText(/Seedhe niyam se bhara/)).toHaveCount(0)
 
   const calls = await page.evaluate(() => (window as unknown as { __zubaanModelCalls: { system: string; prompt: string; constrained: boolean }[] }).__zubaanModelCalls)
@@ -68,10 +67,29 @@ test('on-device AI understands the deal, shows conditions and points to confirm'
   expect(calls[0].system).toContain('FINAL terms')
   expect(calls[0].prompt).toContain('800 rupaye roz pakka')
 
-  await page.getByRole('button', { name: 'Sab sahi hai — aage' }).click()
+  const proceed = page.getByRole('button', { name: 'Sab sahi hai — aage' })
+  await expect(proceed).toBeDisabled()
+  for (const term of ['Ramesh', 'Sharma', 'roz ka', 'Shanivar', '₹800']) {
+    await page.getByRole('button', { name: new RegExp(`^✓ .*: ${term}$`) }).click()
+  }
+  await expect(page.getByText(/Pehle yeh pakka kar lein: Kaam subah kitne baje shuru hoga/)).toBeVisible()
+  await proceed.click()
   await page.getByRole('button', { name: 'Practice: Karigar ki Haan' }).click()
   await page.getByRole('button', { name: 'Practice: Malik ki Haan' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Practice poori' })).toBeVisible({ timeout: 10_000 })
+})
+
+test('a model that picks the opening offer must be corrected before consent', async ({ page }) => {
+  await installOnDeviceModel(page, { rate_amount: 900 })
+  await runPaintingPractice(page)
+  const card = page.locator('article')
+  const proceed = page.getByRole('button', { name: 'Sab sahi hai — aage' })
+  await expect(card).toContainText('₹900')
+  await expect(proceed).toBeDisabled()
+  await page.getByRole('button', { name: /^✓ .*: ₹800$/ }).click()
+  await expect(card).toContainText('₹800')
+  await proceed.click()
+  await expect(page.getByRole('button', { name: 'Practice: Karigar ki Haan' })).toBeVisible()
 })
 
 test('settings show on-device AI status and basic mode turns AI off', async ({ page }) => {
