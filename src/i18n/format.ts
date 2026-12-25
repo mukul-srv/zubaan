@@ -223,7 +223,11 @@ const READBACK: Localized<ReadbackTemplate> = {
 }
 
 /** The readback, followed by any points the AI could not settle so both people hear them before agreeing. */
-export function buildReadbackWithUnclear(draft: PactDraft, language: Language, unclear: string[]): string {
+export function buildReadbackWithUnclear(draft: PactDraft, language: Language, unclear: string[], pending: DraftField[] = []): string {
+  if (pending.length) {
+    const fields = [...new Set([...pending, ...missingMandatory(draft)])]
+    return localize(READBACK, language).confirmFirst(fields.map((field) => fieldLabel(field, language)).join(', '))
+  }
   const base = buildReadback(draft, language, { names: true })
   if (unclear.length === 0 || missingMandatory(draft).length > 0) return base
   return `${base} ${localize(READBACK, language).confirmFirst(unclear.slice(0, 2).join('; '))}`

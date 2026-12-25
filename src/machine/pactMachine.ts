@@ -4,6 +4,9 @@ import { DURATION_LABELS } from '../services/parser/dictionaries'
 import { findAmountConflict, type AmountOption } from '../services/parser/heuristic'
 import type { VoiceSignature } from '../services/voice/signature'
 import {
+  CRITICAL_FIELDS,
+  type CriticalEvidence,
+  type CriticalField,
   MANDATORY_FIELDS,
   type CaptureResult,
   type CaptureSource,
@@ -58,6 +61,7 @@ interface SessionBase {
 }
 
 export interface ReviewData extends SessionBase {
+  evidence?: CriticalEvidence
   capture: CaptureResult
   draft: PactDraft
   engine: ParserEngine
@@ -148,6 +152,9 @@ const NO_VOICES: EnrolledVoices = { worker: null, employer: null }
 
 export function isFieldMissing(draft: PactDraft, field: DraftField): boolean {
   const value = draft[field]
+  if (field === 'rate_amount') return typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0
+  if (field === 'rate_unit') return value !== 'per_day' && value !== 'per_month' && value !== 'fixed_job'
+  if (value === undefined) return true
   if (Array.isArray(value)) return false
   if (typeof value === 'string') return value.trim() === ''
   return value === null
@@ -167,6 +174,45 @@ export function settlementDecided(draft: PactDraft, settlementLater: boolean): b
 
 export function readyToAgree(draft: PactDraft, settlementLater: boolean, amountConflict: AmountOption[] | null = null): boolean {
   return missingMandatory(draft).length === 0 && settlementDecided(draft, settlementLater) && !amountConflict
+}
+
+export function unresolved(review: ReviewData): CriticalField[] {
+  const { draft, evidence } = review
+  const sameName = draft.worker_name?.trim().toLowerCase() === draft.employer_name?.trim().toLowerCase() && !!draft.worker_name
+  return CRITICAL_FIELDS.filter((field) => {
+    if (field === 'settlement_day' && review.settlementLater) return false
+    if (field === 'rate_amount' && review.amountConflict) return true
+    if (field === 'worker_name' || field === 'employer_name') {
+      if (sameName || (review.source === 'mic' && isFieldMissing(draft, field))) return true
+    }
+    return !!evidence?.[field]?.pending
+  })
+}
+
+export function reviewReady(review: ReviewData): boolean {
+  return readyToAgree(review.draft, review.settlementLater, review.amountConflict) && !unresolved(review).length
+}
+
+function reviewEvidence(outcome: ParseOutcome, base: SessionBase, draft: PactDraft): CriticalEvidence {
+  const evidence: CriticalEvidence = {}
+  for (const field of CRITICAL_FIELDS) {
+    const original = outcome.draft[field]
+    const enrolled = field === 'worker_name' ? base.recordingConsent?.worker.name : field === 'employer_name' ? base.recordingConsent?.employer.name : null
+    const parsed = outcome.evidence?.[field]
+    if (enrolled) {
+      const differs = typeof original === 'string' && original.trim().toLowerCase() !== enrolled.trim().toLowerCase()
+      evidence[field] = { source: 'enrolment', pending: differs || parsed?.alternative !== undefined, ...(differs ? { alternative: original } : {}) }
+    } else if (base.source === 'demo' && (field === 'worker_name' || field === 'employer_name') && parsed?.source === 'rules') {
+      // Practice scripts don't enrol speakers or produce a real agreement.
+      evidence[field] = { ...parsed, pending: false }
+    } else if (base.renewOf && original === null && draft[field] !== null) {
+      evidence[field] = { source: 'renewal', pending: true }
+    } else {
+      evidence[field] = parsed ?? { source: outcome.tier === 'basic' ? 'rules' : 'model', pending: outcome.tier === 'ai' }
+    }
+    if (outcome.insights.unclear.length) evidence[field] = { ...evidence[field], pending: true }
+  }
+  return evidence
 }
 
 /** Builds the strict contract; returns null while any mandatory term is pending. */
@@ -255,7 +301,7 @@ function sessionOf(state: MachineState): SessionBase | null {
 function reviewOf(state: MachineState): ReviewData | null {
   if (state.status !== 'CHECK' && state.status !== 'AGREE' && state.status !== 'SEALING') return null
   const { capture, draft, engine, tier, insights, settlementLater, amountConflict, history } = state
-  return { ...sessionOf(state)!, capture, draft, engine, tier, insights, settlementLater, amountConflict, history: history ?? [] }
+  return { ...sessionOf(state)!, capture, draft, engine, tier, insights, evidence: state.evidence, settlementLater, amountConflict, history: history ?? [] }
 }
 
 function transition(machine: AppMachine, event: MachineEvent): AppMachine {
@@ -319,8 +365,8 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
           tier: event.outcome.tier,
           insights: event.outcome.insights,
           settlementLater: false,
-          // A renewal only speaks about changes, so its amounts are not compared with each other.
-          amountConflict: base.renewOf ? null : findAmountConflict(state.capture.transcript, 'hinglish'),
+          evidence: reviewEvidence(event.outcome, base, draft),
+          amountConflict: findAmountConflict(state.capture.transcript, 'hinglish'),
           history: [],
         },
       }
@@ -342,20 +388,24 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       const settlementLater = event.edit.field === 'settlement_day' ? false : state.settlementLater
       // Typing the wage by hand is an explicit choice that settles a conflict.
       const amountConflict = event.edit.field === 'rate_amount' ? null : state.amountConflict
-      return { ...machine, state: { ...state, draft, settlementLater, amountConflict, history } }
+      const evidence = { ...state.evidence }
+      for (const field of CRITICAL_FIELDS) {
+        if (event.edit.field === field) evidence[field] = { source: 'manual', pending: isFieldMissing(draft, field) }
+      }
+      return { ...machine, state: { ...state, evidence, draft, settlementLater, amountConflict, history } }
     }
     case 'CHOOSE_AMOUNT': {
       if (state.status !== 'CHECK' || !state.amountConflict?.some((o) => o.value === event.value)) return machine
       const history: HistoryEntry[] = [...(state.history ?? []), { kind: 'chosen', at: new Date().toISOString(), to: String(event.value) }]
-      return { ...machine, state: { ...state, draft: { ...state.draft, rate_amount: event.value }, amountConflict: null, history } }
+      return { ...machine, state: { ...state, draft: { ...state.draft, rate_amount: event.value }, evidence: { ...state.evidence, rate_amount: { source: 'choice', pending: false } }, amountConflict: null, history } }
     }
     case 'SETTLEMENT_LATER': {
       if (state.status !== 'CHECK') return machine
       const draft = event.on ? { ...state.draft, settlement_day: null } : state.draft
-      return { ...machine, state: { ...state, draft, settlementLater: event.on } }
+      return { ...machine, state: { ...state, draft, settlementLater: event.on, evidence: { ...state.evidence, settlement_day: { source: 'later', pending: !event.on } } } }
     }
     case 'PROCEED': {
-      if (state.status !== 'CHECK' || !readyToAgree(state.draft, state.settlementLater, state.amountConflict)) return machine
+      if (state.status !== 'CHECK' || !reviewReady(state)) return machine
       return { ...machine, state: { ...state, status: 'AGREE', consent: EMPTY_CONSENT } }
     }
     case 'BACK_TO_CHECK': {
@@ -364,7 +414,7 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
       return { ...machine, state: { status: 'CHECK', ...review } }
     }
     case 'CONSENT': {
-      if (state.status !== 'AGREE' || nextParty(state.consent) !== event.party) return machine
+      if (state.status !== 'AGREE' || !reviewReady(state) || nextParty(state.consent) !== event.party) return machine
       const consent = { ...state.consent, [event.party]: event.record }
       if (bothConsented(consent)) {
         return { ...machine, state: { ...reviewOf(state)!, status: 'SEALING', consent, sealAt: event.at + (event.undoMs ?? SEAL_UNDO_MS) } }
@@ -409,8 +459,15 @@ function transition(machine: AppMachine, event: MachineEvent): AppMachine {
     }
     case 'OPEN_PACT':
       return { ...machine, notice: null, state: { status: 'CONFIRMED', pact: event.pact, fresh: false, practice: false } }
-    case 'RESTORE':
-      return { ...machine, state: event.state }
+    case 'RESTORE': {
+      const review = reviewOf(event.state)
+      if (!review) return { ...machine, state: event.state }
+      if (CRITICAL_FIELDS.some((field) => typeof review.evidence?.[field]?.pending !== 'boolean')) {
+        review.evidence = Object.fromEntries(CRITICAL_FIELDS.map((field) => [field, { source: 'legacy', pending: true }]))
+        review.amountConflict = findAmountConflict(review.capture.transcript, 'hinglish')
+      }
+      return { ...machine, state: reviewReady(review) ? event.state : { ...review, status: 'CHECK' } }
+    }
     case 'CANCEL':
       return { ...machine, state: { status: 'IDLE' } }
   }
