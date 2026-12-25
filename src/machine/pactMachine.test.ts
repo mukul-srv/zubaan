@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { buildReadbackWithUnclear } from '../i18n/format'
 import type { CaptureResult, ConsentRecord, PactContract, PactDraft, RecordingConsent, SealedPact } from '../types/pact'
 import {
   SEAL_UNDO_MS,
@@ -163,6 +164,46 @@ describe('pact state machine', () => {
     expect(sessionRecordingIds(m.state).sort()).toEqual(['c-w', 'clip-e', 'clip-w', 'rec-1'])
     m = pactReducer(m, { type: 'CANCEL' })
     expect(m.state.status).toBe('IDLE')
+  })
+})
+
+describe('critical review', () => {
+  it('does not read a disputed wage as settled', () => {
+    const pending = buildReadbackWithUnclear(completeDraft, 'english', [], ['rate_unit'])
+    expect(pending).toMatch(/confirm/i)
+    expect(pending).not.toContain('800')
+    expect(buildReadbackWithUnclear(completeDraft, 'english', [])).toContain('800')
+  })
+
+  it('requires a decision per disputed field; unrelated edits and resume do not clear it', () => {
+    let m = toCheck({ ...completeDraft, worker_name: 'Sharma', employer_name: 'Ramesh' })
+    if (m.state.status !== 'CHECK') throw new Error('wrong state')
+    expect(m.state.evidence?.worker_name).toMatchObject({ source: 'enrolment', pending: true, alternative: 'Sharma' })
+    m = pactReducer(m, { type: 'EDIT', edit: { field: 'worker_name', value: 'Ramesh' } })
+    m = pactReducer(initialMachine, { type: 'RESTORE', state: JSON.parse(JSON.stringify(m.state)) })
+    expect(pactReducer(m, { type: 'PROCEED' })).toBe(m)
+    m = pactReducer(m, { type: 'EDIT', edit: { field: 'employer_name', value: 'Sharma' } })
+    expect(pactReducer(m, { type: 'PROCEED' }).state.status).toBe('AGREE')
+  })
+
+  it('does not restore an unresolved agreement with stale consent', () => {
+    const { state } = toAgree()
+    if (state.status !== 'AGREE') throw new Error('wrong state')
+    const restored = pactReducer(initialMachine, { type: 'RESTORE', state: { ...state, evidence: { ...state.evidence, rate_unit: { source: 'model', pending: true } } } })
+    expect(restored.state.status).toBe('CHECK')
+    expect(pactReducer(restored, { type: 'PROCEED' })).toBe(restored)
+    const edited = pactReducer(restored, { type: 'EDIT', edit: { field: 'rate_unit', value: 'fixed_job' } })
+    expect(pactReducer(edited, { type: 'PROCEED' }).state).toMatchObject({ status: 'AGREE', consent: { worker: null, employer: null } })
+  })
+
+  it('does not silently accept invalid amounts, identical roles or a carried payment day', () => {
+    for (const amount of [0, -1, NaN, Infinity, 0.1]) expect(readyToAgree({ ...completeDraft, rate_amount: amount }, false)).toBe(false)
+    const same = pactReducer(toCheck(completeDraft), { type: 'EDIT', edit: { field: 'worker_name', value: ' Sharma ' } })
+    expect(pactReducer(same, { type: 'PROCEED' })).toBe(same)
+    const renewed = toCheck({ ...completeDraft, settlement_day: null }, 'mic', { contract: completeDraft } as SealedPact)
+    expect(pactReducer(renewed, { type: 'PROCEED' })).toBe(renewed)
+    const later = pactReducer(renewed, { type: 'SETTLEMENT_LATER', on: true })
+    expect(pactReducer(later, { type: 'PROCEED' }).state.status).toBe('AGREE')
   })
 })
 

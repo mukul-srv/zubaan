@@ -4,15 +4,15 @@ import { DraftPactCard } from '../components/DraftPactCard'
 import { InsightsPanel } from '../components/InsightsPanel'
 import { ConfirmDialog, ScreenHeading, Steps, Txt } from '../components/ui'
 import { usePrefs } from '../components/prefs'
-import { buildReadbackWithUnclear, fieldLabel, formatRate } from '../i18n/format'
+import { buildReadbackWithUnclear, fieldLabel, formatRate, rateUnitLabel } from '../i18n/format'
 import { languageInfo, synthesisLang } from '../i18n/languages'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useSunnuState } from '../mascot/sunnuStore'
 import { t } from '../i18n/ui'
-import { isFieldMissing, missingMandatory, readyToAgree, settlementDecided, type FieldEdit, type ReviewData } from '../machine/pactMachine'
+import { isFieldMissing, missingMandatory, reviewReady, unresolved, settlementDecided, type FieldEdit, type ReviewData } from '../machine/pactMachine'
 import { cancelSpeech, isSynthesisSupported, speak } from '../services/speech/synthesis'
 import { getRecording } from '../services/storage/audioStore'
-import type { DraftField, PactContract, PactDraft } from '../types/pact'
+import type { DraftField, PactContract, PactDraft, RateUnit } from '../types/pact'
 
 interface CheckScreenProps {
   review: ReviewData
@@ -41,7 +41,10 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
-  const readback = buildReadbackWithUnclear(draft, language, insights.unclear)
+  const pending = unresolved(review)
+  const pendingReadback = [...pending]
+  if (!settlementDecided(draft, settlementLater) && !pending.includes('settlement_day')) pendingReadback.push('settlement_day')
+  const readback = buildReadbackWithUnclear(draft, language, insights.unclear, pendingReadback)
   const latest = useRef(readback)
   useEffect(() => {
     latest.current = readback
@@ -87,8 +90,9 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
 
   const missing = missingMandatory(draft)
   const needsSettlement = !settlementDecided(draft, settlementLater)
-  const ready = readyToAgree(draft, settlementLater, amountConflict)
+  const ready = reviewReady(review)
   const blockers = [
+    ...pending.filter((f) => !missing.includes(f) && !(f === 'settlement_day' && needsSettlement)).map((f) => fieldLabel(f, language)),
     ...(amountConflict ? [t('conflictBlocker', language)] : []),
     ...missing.map((f) => fieldLabel(f, language)),
     ...(needsSettlement ? [fieldLabel('settlement_day', language)] : []),
@@ -131,7 +135,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
                 key={lang}
                 variant="secondary"
                 disabled={speaking}
-                onClick={() => void speak(buildReadbackWithUnclear(draft, lang, insights.unclear), { lang: synthesisLang(lang), rate: speechRate })}
+                onClick={() => void speak(buildReadbackWithUnclear(draft, lang, insights.unclear, pendingReadback), { lang: synthesisLang(lang), rate: speechRate })}
               >
                 {t('hearIn', language, { lang: languageInfo(lang).native })}
               </Button>
@@ -180,7 +184,7 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
           {amountConflict.map((option) => (
             <Button key={option.value} size="lg" block variant="secondary" onClick={() => onChooseAmount(option.value)}>
               <span className="flex flex-col">
-                <span>{formatRate(option.value, draft.rate_unit, language)}</span>
+                <span>{formatRate(option.value, null, language)}</span>
                 <span className="text-base">{t('conflictHeardAt', language, { quote: option.quote })}</span>
               </span>
             </Button>
@@ -192,7 +196,22 @@ export function CheckScreen({ review, onEdit, onSettlementLater, onChooseAmount,
 
       <DraftPactCard draft={draft} onEdit={onEdit} />
 
-      {(needsSettlement || settlementLater) && (
+      {pending.map((field) => {
+        if (isFieldMissing(draft, field) || (field === 'rate_amount' && amountConflict)) return null
+        const options = [draft[field], review.evidence?.[field]?.alternative]
+        return options.map((value) => {
+          if (value === undefined || value === null) return null
+          const label = field === 'rate_unit' ? rateUnitLabel(value as RateUnit, language)
+            : typeof value === 'number' ? formatRate(value, null, language) : value
+          return (
+            <Button key={`${field}:${value}`} variant="secondary" block onClick={() => onEdit({ field, value } as FieldEdit)}>
+              ✓ {fieldLabel(field, language)}: {label}
+            </Button>
+          )
+        })
+      })}
+
+      {(needsSettlement || settlementLater || pending.includes('settlement_day')) && (
         <Button variant="secondary" block aria-pressed={settlementLater} onClick={() => onSettlementLater(!settlementLater)}>
           {settlementLater ? '✓ ' : ''}
           <Txt k="settlementLater" />

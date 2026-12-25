@@ -494,6 +494,20 @@ export function findAmountConflict(transcript: string, language: Language): Amou
   }))
 }
 
+export function ambiguousTerms(transcript: string) {
+  const text = normalizeForParsing(transcript)
+  const ctx: Context = { text, numbers: findNumbers(text), language: 'hinglish' }
+  const { token } = extractRate(ctx, advanceTokens(ctx))
+  const units = new Set([...UNIT_CUES, ...NATIVE_UNIT_CUES].filter((cue) => cue.pattern.test(text)).map((cue) => cue.unit))
+  const days = weekdayAt(text).filter((d) => !isLeaveContext(text, d.index, d.end))
+  const schedules = SETTLEMENT_PATTERNS.filter((entry) => entry.pattern.test(text)).length
+  return {
+    rate_amount: !!token && (!saidAsAgreed(ctx, token) || isCountOrDate(ctx, token) || !Number.isSafeInteger(token.value)),
+    rate_unit: units.size > 1 || (!!token && !unitNear(ctx, token)),
+    settlement_day: new Set(days.map((d) => d.label)).size + schedules + Number(MONTH_DATE.test(text)) > 1 || (days.length > 0 && !SETTLEMENT_CUE.test(text)),
+  }
+}
+
 export function parseHeuristic(transcript: string, language: Language): PactDraft {
   const text = normalizeForParsing(transcript)
   const ctx: Context = { text, numbers: findNumbers(text), language }

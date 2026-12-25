@@ -39,6 +39,25 @@ const AI_REPLY = JSON.stringify({
 })
 
 describe('understandTranscript', () => {
+  it('retains disagreement with the rules instead of treating model guesses as confirmed', async () => {
+    const answer = JSON.stringify({ rate_amount: 500, rate_unit: 'per_month', settlement_day: 'Sunday' })
+    const result = await understandTranscript('800 rupees per day final. Advance 500. Payment on Friday.', settings, [fakeEngine('gemini-nano', answer)])
+    expect(result.evidence).toMatchObject({
+      rate_amount: { source: 'model', pending: true, alternative: 800 },
+      rate_unit: { source: 'model', pending: true, alternative: 'per_day' },
+      settlement_day: { source: 'model', pending: true },
+    })
+  })
+
+  it('marks unagreed offers, mixed bases and ambiguous weekdays offline', async () => {
+    const result = await understandTranscript('800 per day or per month? Payment Friday or Sunday.', settings, [])
+    expect(result.evidence).toMatchObject({
+      rate_amount: { source: 'rules', pending: true },
+      rate_unit: { source: 'rules', pending: true },
+      settlement_day: { source: 'rules', pending: true },
+    })
+  })
+
   it('uses the first available AI engine and keeps its insights', async () => {
     const outcome = await understandTranscript(TRANSCRIPT, settings, [
       fakeEngine('gemini-nano', 'unused', false),

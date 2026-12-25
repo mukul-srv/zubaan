@@ -170,7 +170,16 @@ export interface CaptureResult {
   durationMs: number
 }
 
+export const CRITICAL_FIELDS = ['rate_amount', 'rate_unit', 'worker_name', 'employer_name', 'settlement_day'] as const
+export type CriticalField = (typeof CRITICAL_FIELDS)[number]
+export type CriticalEvidence = Partial<Record<CriticalField, {
+  source: 'rules' | 'model' | 'enrolment' | 'renewal' | 'manual' | 'choice' | 'later' | 'legacy'
+  pending: boolean
+  alternative?: string | number
+}>>
+
 export interface ParseOutcome {
+  evidence?: CriticalEvidence
   draft: PactDraft
   engine: ParserEngine
   tier: ExtractionTier
