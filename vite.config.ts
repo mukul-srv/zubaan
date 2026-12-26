@@ -14,5 +14,5 @@ export default defineConfig({
       input: { app: resolve(import.meta.dirname, 'index.html'), site: resolve(import.meta.dirname, 'site/index.html') },
     },
   },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: { environment: 'node', include: ['src/**/*.test.ts', 'tests/**/*.test.ts'] },
 })

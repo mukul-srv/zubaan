@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { POST } from '../../../api/tts'
 
 describe('hosted voice address', () => {
   beforeEach(() => {
@@ -19,13 +18,5 @@ describe('hosted voice address', () => {
     const { cloudVoiceSupports } = await import('./cloudVoice')
     expect(await cloudVoiceSupports('hi-IN')).toBe(true)
     expect(fetchMock).toHaveBeenCalledWith(`${origin}/api/tts`, expect.anything())
-  })
-
-  it.each([
-    ['https://zubaan.mukulsrv.dev', 400],
-    ['https://zubaan.mukulsrv.dev.evil.example', 403],
-  ])('POST from %s with no text answers %i', async (origin, status) => {
-    const response = await POST(new Request('https://zubaan.mukulsrv.dev/api/tts', { method: 'POST', headers: { origin }, body: '{}' }))
-    expect(response.status).toBe(status)
   })
 })
