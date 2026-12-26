@@ -70,7 +70,8 @@ function endpoint(): string | null {
     return `${location.origin}/api/tts`
   }
   const base = publicBaseUrl()
-  return base ? `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}api/tts` : null
+  // The function is always at the site root, but the app itself is served under /app on the hosted site.
+  return base ? new URL('/api/tts', base).href : null
 }
 
 function checkHealth(): Promise<Health | null> {

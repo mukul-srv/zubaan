@@ -22,6 +22,13 @@ test.describe('first run', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'New agreement' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Start talking' })).toBeVisible()
   })
+
+  test('welcome: sample agreements open without asking for the microphone', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('radio', { name: 'English' }).click()
+    await page.getByRole('button', { name: 'Try with sample data' }).click()
+    await expect(page.getByRole('button', { name: 'Remove sample data' })).toBeVisible()
+  })
 })
 
 test.describe('practice runs', () => {

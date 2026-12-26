@@ -10,6 +10,8 @@ import type { Language } from '../types/pact'
 interface WelcomeScreenProps {
   onLanguage: (language: Language) => void
   onDone: () => void
+  /** Skip setup and look around with sample agreements; the microphone is asked for only when it is needed. */
+  onSample: () => void
 }
 
 async function askMic(): Promise<void> {
@@ -22,7 +24,7 @@ async function askMic(): Promise<void> {
 }
 
 /** First run: pick a language, hear how it works, allow the microphone. */
-export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
+export function WelcomeScreen({ onLanguage, onDone, onSample }: WelcomeScreenProps) {
   const language = useLanguage()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const stepHeading = useRef<HTMLHeadingElement>(null)
@@ -47,6 +49,9 @@ export function WelcomeScreen({ onLanguage, onDone }: WelcomeScreenProps) {
           <LanguageToggle value={language} onChange={onLanguage} />
           <Button size="lg" block onClick={() => setStep(2)}>
             <Txt k="next" />
+          </Button>
+          <Button variant="secondary" block onClick={onSample}>
+            <Txt k="sampleTry" />
           </Button>
         </section>
       )}

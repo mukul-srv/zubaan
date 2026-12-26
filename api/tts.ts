@@ -39,6 +39,7 @@ function allowedOrigin(origin: string | null): string | null {
   const extra = (env('ZUBAAN_ALLOWED_ORIGINS') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
   const ok =
     extra.includes(origin) ||
+    origin === 'https://zubaan.mukulsrv.dev' ||
     /^https:\/\/zubaan[\w-]*\.vercel\.app$/.test(origin) ||
     origin === 'capacitor://localhost' ||
     origin === 'https://localhost' ||

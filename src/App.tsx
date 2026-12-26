@@ -494,7 +494,16 @@ export default function App() {
 
   let body: React.ReactNode
   if ((demoRoute === 'welcome' && !(locked && settings.pinHash)) || (!settings.onboarded && !demoRoute)) {
-    body = <WelcomeScreen onLanguage={(l) => updateSettings({ language: l })} onDone={() => updateSettings({ onboarded: true })} />
+    body = (
+      <WelcomeScreen
+        onLanguage={(l) => updateSettings({ language: l })}
+        onDone={() => updateSettings({ onboarded: true })}
+        onSample={() => {
+          updateSettings({ onboarded: true })
+          void addSample()
+        }}
+      />
+    )
   } else if (locked && settings.pinHash) {
     body = (
       <LockScreen
